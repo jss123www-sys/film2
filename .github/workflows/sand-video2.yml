@@ -7,14 +7,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { path: repo }
-      - uses: actions/download-artifact@v4
-        with: { path: fr, pattern: 'fr-?', merge-multiple: true, run-id: 48053713844, github-token: '${{ github.token }}' }
-      - uses: actions/download-artifact@v4
-        with: { path: fr, pattern: 'fr-??', merge-multiple: true, run-id: 48053713844, github-token: '${{ github.token }}' }
-      - uses: actions/download-artifact@v4
-        with: { path: fr, pattern: 'fr-???', merge-multiple: true, run-id: 48053713844, github-token: '${{ github.token }}' }
-      - uses: actions/download-artifact@v4
-        with: { path: vo, name: voice, run-id: 48053713844, github-token: '${{ github.token }}' }
+      - name: fetch artifacts
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p fr vo dl
+          gh api --paginate "repos/${{ github.repository }}/actions/runs/48053713844/artifacts?per_page=100" -q '.artifacts[]|"\(.id) \(.name)"' > list.txt
+          wc -l list.txt
+          cat list.txt | xargs -P 8 -L1 sh -c 'gh api "repos/${{ github.repository }}/actions/artifacts/$0/zip" > dl/$1.zip'
+          for z in dl/fr-*.zip; do unzip -q -o $z -d fr; done
+          unzip -q -o dl/voice.zip -d vo
+          ls fr | wc -l
       - run: |
           set -e
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
