@@ -262,8 +262,8 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
     sk=pm("sock",(0.5,0.12,0.14),0.55,sss=0.5,bumps=(("noise",20,0.4,None),("voro",70,0.2,None)))
-    bpy.ops.mesh.primitive_torus_add(location=(0,0.55,0.0),rotation=(math.pi/2,0,0),major_radius=1.55,minor_radius=0.42,major_segments=96,minor_segments=32); put(bpy.context.object,sk)
-    bpy.ops.mesh.primitive_torus_add(location=(0,0.35,0.0),rotation=(math.pi/2,0,0),major_radius=1.25,minor_radius=0.22,major_segments=96,minor_segments=32); put(bpy.context.object,pinkB)
+    bpy.ops.mesh.primitive_torus_add(location=(0,1.1,-0.4),rotation=(math.pi/2,0,0),major_radius=1.45,minor_radius=0.3,major_segments=96,minor_segments=32); put(bpy.context.object,sk)
+    bpy.ops.mesh.primitive_torus_add(location=(0,0.95,-0.4),rotation=(math.pi/2,0,0),major_radius=1.22,minor_radius=0.16,major_segments=96,minor_segments=32); put(bpy.context.object,pinkB)
     xs=np.linspace(-9,9,120); vv=[]; ff=[]
     for i,x in enumerate(xs):
         vv.append((x,1.4,lidz(x)-0.05)); vv.append((x,1.4,-9.0))
