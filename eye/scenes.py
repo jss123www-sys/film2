@@ -190,11 +190,11 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         P0=path(0.0); n=len(P0)
         c1,c2=n//3,2*n//3
         for w in range(n-2):
-            u=(w+1)/(n-1); rr_=0.08+0.1*math.sin(math.pi*u)**0.8
+            u=(w+1)/(n-1); rr_=0.045+0.06*math.sin(math.pi*u)**0.8
             tubeN(P0[w:w+3],rr_,musB)
-        for fo_ in (-0.07,-0.025,0.025,0.07):
+        for fo_ in (-0.045,-0.015,0.015,0.045):
             Pf=path(fo_)
-            tubeN([(p[0],p[1]-0.14,p[2]) for p in Pf],0.02,musP if fo_<=0 else musD)
+            tubeN([(p[0],p[1]-0.09,p[2]) for p in Pf],0.012,musP if fo_<=0 else musD)
         Q=[(sx*1.12*math.cos(math.radians(36)),-0.06,1.12*math.sin(math.radians(36))),
            (sx*1.02*math.cos(math.radians(40)),-0.11,1.02*math.sin(math.radians(40))),
            (sx*0.94*math.cos(math.radians(43)),-0.14,0.94*math.sin(math.radians(43)))]
@@ -258,8 +258,8 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.07,radius2=0.0,depth=0.2,location=(sx*1.5,-0.05,1.02),rotation=(math.pi,0,0)); put(bpy.context.object,tiss)
     # eyelid layers + lashes
-    def lidz(x): return 1.3-0.2*(x/2.0)**2-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
-    for (yy,mm,rd) in ((-0.03,lidO,0.085),(0.04,lidI,0.095)):
+    def lidz(x): return 1.2-0.2*(x/2.0)**2-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
+    for (yy,mm,rd) in ((-0.03,lidO,0.04),(0.04,lidI,0.045)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
     xs=np.linspace(-9,9,120); vv=[]; ff=[]
