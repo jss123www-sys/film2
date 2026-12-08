@@ -181,19 +181,18 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
         def path(off,rb=1.2,ea=36):
-            P=[(sx*(2.5+off),0.7,-4.0),(sx*(2.15+off),0.4,-2.9),(sx*(1.8+off*0.8),0.12,-1.95)]
-            for a_ in (-72,-60,-48,-36,-24,-12,0,12,24,36):
+            P=[(sx*(0.5+off),0.3,-1.65),(sx*(0.8+off),0.15,-1.45),(sx*(1.0+off),0.0,-1.15)]
+            for a_ in (-46,-36,-26,-16,-6,4,14,24,36):
                 if a_>ea: break
-                k=max(0.0,min(1.0,(a_+72)/108.0)); r=rb+off-(0.09*k)
+                k=max(0.0,min(1.0,(a_+46)/82.0)); r=rb+off-(0.08*k)
                 P.append((sx*r*math.cos(math.radians(a_)),-0.05,r*math.sin(math.radians(a_))))
             return P
         P0=path(0.0); n=len(P0)
         c1,c2=n//3,2*n//3
-        tubeN(P0[:c1+2],0.06,musB); tubeN(P0[c1:c2+2],0.115,musB); tubeN(P0[c2:],0.07,musB)
-        for fi in range(8):
-            fo_=(fi-3.5)*0.028; rd=0.017
-            Pf=path(fo_*1.3)
-            tubeN([(p[0]+sx*(fo_*0.2),p[1]-0.085-0.01*abs(fi-3.5),p[2]) for p in Pf],rd,musP if fi%2==0 else musD)
+        tubeN(P0[:c1+2],0.07,musB); tubeN(P0[c1:c2+2],0.12,musB); tubeN(P0[c2:],0.075,musB)
+        for fo_ in (-0.045,0.0,0.045):
+            Pf=path(fo_)
+            tubeN([(p[0],p[1]-0.1,p[2]) for p in Pf],0.018,musP if fo_<=0 else musD)
         Q=[(sx*1.12*math.cos(math.radians(36)),-0.06,1.12*math.sin(math.radians(36))),
            (sx*1.02*math.cos(math.radians(40)),-0.11,1.02*math.sin(math.radians(40))),
            (sx*0.94*math.cos(math.radians(43)),-0.14,0.94*math.sin(math.radians(43)))]
@@ -261,9 +260,6 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for (yy,mm,rd) in ((-0.03,lidO,0.085),(0.04,lidI,0.095)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
-    sk=pm("sock",(0.5,0.12,0.14),0.55,sss=0.5,bumps=(("noise",20,0.4,None),("voro",70,0.2,None)))
-    bpy.ops.mesh.primitive_torus_add(location=(0,1.1,-0.4),rotation=(math.pi/2,0,0),major_radius=1.45,minor_radius=0.3,major_segments=96,minor_segments=32); put(bpy.context.object,sk)
-    bpy.ops.mesh.primitive_torus_add(location=(0,0.95,-0.4),rotation=(math.pi/2,0,0),major_radius=1.22,minor_radius=0.16,major_segments=96,minor_segments=32); put(bpy.context.object,pinkB)
     xs=np.linspace(-9,9,120); vv=[]; ff=[]
     for i,x in enumerate(xs):
         vv.append((x,1.4,lidz(x)-0.05)); vv.append((x,1.4,-9.0))
