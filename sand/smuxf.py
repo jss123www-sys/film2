@@ -7,7 +7,7 @@ F=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",int(
 chunks=[];cur=[]
 for w in words:
     cur.append(w)
-    if len(cur)>=3 or re.search(r"[.,?!]$",w[2]): chunks.append(cur);cur=[]
+    if len(cur)>=3 or sum(len(x[2]) for x in cur)>=13 or re.search(r"[.,?!]$",w[2]): chunks.append(cur);cur=[]
 if cur: chunks.append(cur)
 CAPS=[]
 for i,c in enumerate(chunks):
