@@ -129,7 +129,7 @@ def pm(name,col,rough=0.5,sss=0.0,sss_rad=(1.0,0.4,0.25),coat=0.0,trans=0.0,ior=
 # ---------- materials (eye world) ----------
 sky=mat("sky",(0.5,0.74,0.95),0.9,emit=(0.45,0.7,0.95),es=0.6)
 cloud=mat("cloud",(0.8,0.9,1.0),0.8)
-pinkB=pm("pinkB",(0.86,0.36,0.32),0.5,sss=0.5,emit=(0.6,0.15,0.1),es=0.12,bumps=(("noise",14,0.5,None),("voro",50,0.3,None),("noise",60,0.15,None)))
+pinkB=pm("pinkB",(0.92,0.46,0.5),0.55,sss=0.3,bumps=(("noise",30,0.25,None),("voro",90,0.15,None)))
 fatM=pm("fatM",(0.85,0.6,0.15),0.35,sss=0.7,coat=0.3,bumps=(("noise",60,0.3,None),)); fatO=mat("fatO",(0.5,0.34,0.1),0.6)
 lidO=pm("lidO",(0.55,0.28,0.17),0.5,sss=0.4,bumps=(("noise",300,0.4,None),("voro",200,0.2,None))); lidI=pm("lidI",(0.6,0.15,0.17),0.4,sss=0.3,coat=0.3)
 musM=pm("musM",(0.5,0.08,0.1),0.4,sss=0.3,coat=0.3,bumps=(("wave",60,0.6,"Z"),("noise",40,0.2,None))); outl=mat("outl",(0.25,0.08,0.1),0.7)
@@ -150,7 +150,7 @@ EYEROOT=bpy.data.objects.new('eyeroot',None); bpy.context.collection.objects.lin
 def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # back planes
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(14,8,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
-    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
     rr=random.Random(2)
     for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
     # orbital fat: irregular lobules separated by thin septa
@@ -254,8 +254,8 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.07,radius2=0.0,depth=0.2,location=(sx*1.5,-0.05,1.02),rotation=(math.pi,0,0)); put(bpy.context.object,tiss)
     # eyelid layers + lashes
-    def lidz(x): return 1.22+0.05*math.sin(x*2.6)-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
-    for (yy,mm,rd) in ((-0.03,lidO,0.06),(0.04,lidI,0.07)):
+    def lidz(x): return 1.3-0.2*(x/2.0)**2-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
+    for (yy,mm,rd) in ((-0.03,lidO,0.085),(0.04,lidI,0.095)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
     tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
@@ -281,7 +281,7 @@ def finger(x,z,tilt=-18):
     p1=Vector((0,0,0)); p0=c*L
     os_=finger_obj("fg",tuple(p0),tuple(p1),0.0092,0.0080,up=(0,-1,0),nail=True,curl=0.0,crease=1.3,mt=FSK)
     for o in os_: o.parent=emp
-    emp.scale=(FK,FK,FK); emp.location=(x,-0.1,z)
+    emp.scale=(FK*1.3,FK*1.15,FK); emp.location=(x,-0.1,z)
 def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0,mouth=0.0):
     K=1.3
     emp=bpy.data.objects.new("e",None); bpy.context.collection.objects.link(emp)
