@@ -12,6 +12,7 @@ if OUT.endswith(".jpg"): S.render.image_settings.file_format='JPEG'; S.render.im
 else: S.render.image_settings.file_format='PNG'
 W=bpy.data.worlds.new("w"); S.world=W; W.use_nodes=True
 bg=W.node_tree.nodes["Background"]; bg.inputs[0].default_value=(0.020,0.012,0.010,1); bg.inputs[1].default_value=1.0
+vn=W.node_tree.nodes.new('ShaderNodeVolumeScatter'); vn.inputs['Density'].default_value=0.0035; vn.inputs['Color'].default_value=(1.0,0.82,0.6,1); W.node_tree.links.new(vn.outputs[0],W.node_tree.nodes['World Output'].inputs['Volume'])
 def clamp(x,a=0.0,b=1.0): return max(a,min(b,x))
 def seg(t,a,b): return clamp((t-a)/(b-a))
 def sm(x): x=clamp(x); return x*x*(3-2*x)
@@ -37,20 +38,20 @@ def woodshader():
     mp.inputs["Scale"].default_value=(1.0,0.12,1.0)  # stretch grain along x
     nt.links.new(tc.outputs["Object"],mp.inputs["Vector"])
     nz=N("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=1.2; nz.inputs["Detail"].default_value=10; nt.links.new(mp.outputs[0],nz.inputs["Vector"])
-    wv=N("ShaderNodeTexWave"); wv.wave_type='BANDS'; wv.bands_direction='Y'; wv.inputs["Scale"].default_value=1.7; wv.inputs["Distortion"].default_value=7; wv.inputs["Detail"].default_value=3
+    wv=N("ShaderNodeTexWave"); wv.wave_type='BANDS'; wv.bands_direction='Y'; wv.inputs["Scale"].default_value=9; wv.inputs["Distortion"].default_value=2.2; wv.inputs["Detail"].default_value=3
     nt.links.new(tc.outputs["Object"],wv.inputs["Vector"])
-    cr=N("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.20,0.085,0.03,1); cr.color_ramp.elements[1].color=(0.72,0.36,0.14,1)
+    cr=N("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.26,0.11,0.04,1); cr.color_ramp.elements[1].color=(0.78,0.42,0.17,1)
     ad=N("ShaderNodeMath"); ad.operation='ADD'; nt.links.new(wv.outputs["Fac"],ad.inputs[0]); nt.links.new(nz.outputs["Fac"],ad.inputs[1])
-    mu=N("ShaderNodeMath"); mu.operation='MULTIPLY'; mu.inputs[1].default_value=0.55; nt.links.new(ad.outputs[0],mu.inputs[0])
+    mu=N("ShaderNodeMath"); mu.operation='MULTIPLY'; mu.inputs[1].default_value=0.62; nt.links.new(ad.outputs[0],mu.inputs[0])
     nt.links.new(mu.outputs[0],cr.inputs["Fac"])
     # plank seams
     br=N("ShaderNodeTexBrick"); br.inputs["Scale"].default_value=1.0; br.inputs["Mortar Size"].default_value=0.012; br.inputs["Brick Width"].default_value=3.0; br.inputs["Row Height"].default_value=0.55
     br.offset=0.5; br.inputs["Mortar Smooth"].default_value=0.3
     nt.links.new(tc.outputs["Object"],br.inputs["Vector"])
-    mx=N("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; nt.links.new(br.outputs["Fac"],mx.inputs["Factor"])
+    mx=N("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MIX'; nt.links.new(br.outputs["Fac"],mx.inputs["Factor"])
     mx.inputs["Factor"].default_value=1.0
     nt.links.new(br.outputs["Fac"],mx.inputs[0]) 
-    mx.inputs[6].default_value=(0.02,0.01,0.005,1); nt.links.new(cr.outputs[0],mx.inputs[7])
+    mx.inputs[7].default_value=(0.02,0.01,0.005,1); nt.links.new(cr.outputs[0],mx.inputs[6])
     nt.links.new(mx.outputs[2],pb.inputs["Base Color"])
     bp=N("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.25; bp.inputs["Distance"].default_value=0.01; nt.links.new(nz.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs[0],pb.inputs["Normal"])
     pb.inputs["Roughness"].default_value=0.55; pb.inputs["Coat Weight"].default_value=0.08; pb.inputs["Coat Roughness"].default_value=0.3
@@ -62,8 +63,8 @@ BRASS=mat("brass",(0.85,0.62,0.2),0.28,Metallic=1.0)
 WAX=mat("wax",(0.95,0.9,0.78),0.55,**{"Subsurface Weight":0.4,"Subsurface Radius":(0.6,0.4,0.2)})
 FLAME=emis("flame",(1.0,0.55,0.15),30)
 GLOW=emis("glow",(0.4,0.8,1.0),14)
-GLOWG=emis("glowg",(1.0,0.78,0.3),14)
-SPARK=emis("spark",(1.0,0.7,0.2),60)
+GLOWG=emis("glowg",(1.0,0.78,0.3),30)
+SPARK=emis("spark",(1.0,0.65,0.15),45)
 WOODB=mat("woodb",(0.55,0.32,0.14),0.5)
 # ---------- dreidel
 def lathe_cone(r1,r2,h,z0,v=4,rot=math.pi/4,m=BLUE):
@@ -104,6 +105,8 @@ def place_dreidel(loc=(0,0,0),theta=0.0,phi=0.0,spin_a=0.0,spin_w=0.0,scale=1.0)
         sp.rotation_euler=(0,0,spin_a); S.frame_set(1)
     return pv,tl,sp
 # ---------- set
+def wall():
+    bpy.ops.mesh.primitive_plane_add(size=40,location=(0,11,10),rotation=(math.pi/2,0,0)); w=bpy.context.object; w.data.materials.append(mat('wall',(0.10,0.055,0.04),0.7))
 def table():
     bpy.ops.mesh.primitive_plane_add(size=60,location=(0,0,0)); t=bpy.context.object; t.data.materials.append(woodshader()); return t
 def candle(x,y,h=1.6,lit=True,r=0.11):
@@ -139,7 +142,7 @@ def cam(loc,tgt,lens=50,fstop=2.8):
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); S.camera=o
     d.dof.focus_distance=(Vector(tgt)-Vector(loc)).length
 def set_dressing(wide=False):
-    table(); menorah(0.5,6.5,1.5 if not wide else 1.4); candle(-3.2,4.2,1.7); candle(3.4,3.8,1.3); candle(-1.6,5.0,1.0,lit=False); coins(2.0,1.2); coins(-2.3,2.6)
+    table(); wall(); menorah(0.5,6.5,1.5 if not wide else 1.4); candle(-3.2,4.2,1.7); candle(3.4,3.8,1.3); candle(-1.6,5.0,1.0,lit=False); coins(2.0,1.2); coins(-2.3,2.6)
 def trail(points,r=0.018,m=None):
     cu=bpy.data.curves.new("tr",'CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; cu.bevel_resolution=3; cu.use_fill_caps=True
     sp=cu.splines.new('POLY'); sp.points.add(len(points)-1)
@@ -149,7 +152,7 @@ def top_point(theta,phi,z=2.33):
     v=Vector((0,0,z)); v=Matrix.Rotation(theta,3,'X')@v; v=Matrix.Rotation(phi,3,'Z')@v; return tuple(v)
 # ---------- scenes
 def sc1():
-    set_dressing(); place_dreidel(spin_a=T*40,spin_w=1.2); a=lerp(-1.2,-0.1,sm(T)); d=lerp(7.2,5.4,T)
+    set_dressing(); place_dreidel(spin_a=T*40,spin_w=1.2); a=lerp(-1.2,-0.1,sm(T)); d=lerp(8.6,6.6,T)
     cam((d*math.sin(a),-d*math.cos(a),lerp(2.6,1.7,T)),(0,0,1.15),62,3.2)
 def sc2():
     set_dressing(); place_dreidel(spin_a=T*30,spin_w=1.0)
@@ -165,28 +168,28 @@ def sc3():
     if k>0: th=0.42*math.exp(-5.0*k)*math.cos(11*k)
     elif T>0.32: th=0.42*sm(seg(T,0.32,0.45))*0.6
     place_dreidel(theta=th,phi=0.5,spin_a=T*30,spin_w=1.0)
-    bx=lerp(-2.6,-0.62,sm(seg(T,0.0,0.43))) if T<0.5 else lerp(-0.62,-2.4,sm(seg(T,0.5,1.0)))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3,location=(bx,0.0,0.3+(0.7 if True else 0)),segments=32,ring_count=16); bl=bpy.context.object; bl.data.materials.append(WOODB); smooth(bl)
-    cam((lerp(2.2,1.4,T),-6.2,1.2),(-0.7,0,1.0),50,3.2)
+    bx=lerp(-2.8,-0.82,sm(seg(T,0.0,0.43))) if T<0.5 else lerp(-0.82,-2.6,sm(seg(T,0.5,1.0)))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3,location=(bx,-0.35,0.3+0.65),segments=32,ring_count=16); bl=bpy.context.object; bl.data.materials.append(WOODB); smooth(bl)
+    cam((lerp(-0.6,0.0,T),-6.6,1.3),(-0.45,0,1.0),50,3.6)
 def sc4():
     set_dressing(); w=lerp(1.2,0.3,T); place_dreidel(spin_a=T*10,spin_w=w)
     rnd=random.Random(2)
-    for i in range(26):
-        a=rnd.uniform(0,6.28); u=(T*2.2+rnd.random())%1; rr=0.05+0.7*u; z=0.04+0.35*u*(1-u)*2
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.012,location=(rr*math.cos(a),rr*math.sin(a),z),segments=8,ring_count=4); s=bpy.context.object; s.data.materials.append(SPARK)
-    cam((lerp(1.5,1.0,T),-1.7,0.34),(0,0,0.14),85,4.5)
+    for i in range(60):
+        a=rnd.uniform(0,6.28); u=(T*2.2+rnd.random())%1; rr=0.03+0.55*u; z=0.02+0.25*u*(1-u)*2
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022,location=(rr*math.cos(a),rr*math.sin(a),z),segments=8,ring_count=4); s=bpy.context.object; s.data.materials.append(SPARK)
+    cam((lerp(1.6,1.1,T),-1.9,0.30),(0,0,0.07),70,6.5)
 def sc5():
     set_dressing(); th=0.36; phi=T*DUR*1.35+0.4
     place_dreidel(theta=th,phi=phi,spin_a=T*10,spin_w=0.4)
     pts=[top_point(th,0.4+i*(phi-0.4)/60) for i in range(61)] if phi>0.5 else [top_point(th,0.4),top_point(th,0.5)]
-    trail(pts,0.02)
+    trail(pts,0.035,GLOWG)
     a=lerp(-0.7,0.4,T); cam((6.2*math.sin(a),-6.2*math.cos(a),2.1),(0,0,1.35),48,3.2)
 def sc6():
     set_dressing(); fall=0.6
     if T<fall:
         k=T/fall; th=0.45+1.0*k**2.2; phi=T*DUR*1.5+1.0; loc=(0,0,0)
         place_dreidel(loc,th,phi,T*8,0.35)
-        pts=[top_point(0.45+0.5*(i/60),phi-1.5+1.5*i/60) for i in range(61)]; trail(pts,0.015)
+        pts=[top_point(0.45+0.5*(i/60),phi-1.5+1.5*i/60) for i in range(61)]; trail(pts,0.03,GLOWG)
     else:
         k=seg(T,fall,1.0); s=0.2+k*2.6*(1-0.4*k); hgt=0.5*(abs(math.cos(s))+abs(math.sin(s)))*1.0
         loc=(0.5*s,0,hgt); place_dreidel(loc,math.pi/2,0.0,s,0.0)
@@ -196,3 +199,4 @@ def sc7():
     a=lerp(-0.45,0.25,sm(T)); d=lerp(5.2,8.8,sm(T)); cam((d*math.sin(a),-d*math.cos(a),lerp(1.5,2.4,T)),(0,1.0,1.3),42,2.2)
 D={1:sc1,2:sc2,3:sc3,4:sc4,5:sc5,6:sc6,7:sc7}
 lights(); D[SCN](); bpy.ops.render.render(write_still=True)
+
