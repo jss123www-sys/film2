@@ -21,7 +21,7 @@ jobs:
             f=$(( ${{ matrix.g }} * 6 + k ))
             [ $f -ge 164 ] && continue
             read sc t du <<< $(python3 sshot.py $f)
-            python3 sscene.py $sc "$PWD/out/f$(printf %04d $f).png" 50 24 $t $du 2>&1 | tail -1
+            python3 rscene.py $sc "$PWD/out/f$(printf %04d $f).png" 50 24 $t $du 2>&1 | tail -1
           done
       - uses: actions/upload-artifact@v4
         with: { name: 'fr-${{ matrix.g }}', path: 'sand/out/*.png', retention-days: 3, if-no-files-found: error }
