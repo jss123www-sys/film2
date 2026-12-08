@@ -158,8 +158,8 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.98,0.9,0.62),(0.99,0.93,0.7),(0.96,0.86,0.55)))]
     def lobule(x,z):
         for k in range(2):
-            ox=(k-0.5)*0.4+rr.uniform(-0.04,0.04); oz=rr.uniform(-0.03,0.03)
-            o=sph((x+ox,1.05,z+oz),(rr.uniform(0.2,0.28),0.1,rr.uniform(0.06,0.085)),rr.choice(fatM),24)
+            ox=(k-0.5)*0.85+rr.uniform(-0.04,0.04); oz=rr.uniform(-0.03,0.03)
+            o=sph((x+ox,1.05,z+oz),(rr.uniform(0.34,0.46),0.12,rr.uniform(0.09,0.115)),rr.choice(fatM),24)
             o.rotation_euler=(0,rr.uniform(-0.12,0.12),0)
     MP=[]
     for sx_ in (-1,1):
