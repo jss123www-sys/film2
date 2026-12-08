@@ -269,7 +269,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         tubeN(pts,0.012,vm,order=3)
     xs=np.linspace(-9,9,120); vv=[]; ff=[]
     for i,x in enumerate(xs):
-        vv.append((x,1.4,lidz(x)-0.05)); vv.append((x,1.4,-9.0))
+        vv.append((x,1.4,lidz(x)+0.04)); vv.append((x,1.4,-9.0))
     for i in range(len(xs)-1): ff.append((2*i,2*i+1,2*i+3,2*i+2))
     me=bpy.data.meshes.new("flesh"); me.from_pydata(vv,[],ff); me.update(); fo=bpy.data.objects.new("flesh",me); bpy.context.collection.objects.link(fo); put(fo,pinkB)
     tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
