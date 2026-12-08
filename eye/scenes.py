@@ -156,7 +156,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     rr=random.Random(2)
     fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.9,0.74,0.34),(0.93,0.78,0.4),(0.86,0.7,0.3)))]
     def lobule(x,z):
-        o=sph((x,1.05,z),(rr.uniform(0.17,0.22),0.12,rr.uniform(0.13,0.17)),rr.choice(fatM),24)
+        o=sph((x,1.33,z),(rr.uniform(0.17,0.22),0.1,rr.uniform(0.13,0.17)),rr.choice(fatM),24)
         o.rotation_euler=(0,rr.uniform(-0.3,0.3),0)
     MP=[]
     for sx_ in (-1,1):
@@ -173,9 +173,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             xx_+=0.46
         zz_-=0.36; row+=1
     # muscles around the ball
-    musP=pm("musP",(0.9,0.42,0.42),0.35,sss=0.8,coat=0.4,bumps=(("noise",80,0.3,None),))
-    musD=pm("musD",(0.72,0.2,0.24),0.4,sss=0.6,coat=0.3)
-    musB=mat("musB",(0.5,0.14,0.16),0.6)
+    musP=pm("musP",(0.86,0.3,0.32),0.4,sss=0.9,coat=0.3,bumps=(("noise",160,0.5,None),("voro",220,0.25,None)))
+    musD=pm("musD",(0.62,0.12,0.17),0.45,sss=0.7,coat=0.25,bumps=(("noise",160,0.5,None),))
+    musB=pm("musB",(0.72,0.2,0.24),0.45,sss=0.8,coat=0.25,bumps=(("noise",120,0.4,None),("voro",200,0.2,None)))
     tend=pm("tend",(0.99,0.93,0.78),0.3,sss=0.3,coat=0.6,bumps=(("noise",90,0.15,None),))
     angs=(12,2,-10,-24,-40,-58,-74)
     for sx in (-1,1):
@@ -187,9 +187,13 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
                 k=max(0.0,min(1.0,(a_+72)/108.0)); r=rb+off-(0.09*k)
                 P.append((sx*r*math.cos(math.radians(a_)),-0.05,r*math.sin(math.radians(a_))))
             return P
-        tubeN(path(0.0),0.125,musB)
-        for fo_ in (-0.03,0.03):
-            tubeN([(p[0],p[1]-0.1,p[2]) for p in path(fo_*1.6)],0.03,musP if fo_<0 else musD)
+        P0=path(0.0); n=len(P0)
+        c1,c2=n//3,2*n//3
+        tubeN(P0[:c1+2],0.06,musB); tubeN(P0[c1:c2+2],0.115,musB); tubeN(P0[c2:],0.07,musB)
+        for fi in range(8):
+            fo_=(fi-3.5)*0.028; rd=0.017
+            Pf=path(fo_*1.3)
+            tubeN([(p[0]+sx*(fo_*0.2),p[1]-0.085-0.01*abs(fi-3.5),p[2]) for p in Pf],rd,musP if fi%2==0 else musD)
         Q=[(sx*1.12*math.cos(math.radians(36)),-0.06,1.12*math.sin(math.radians(36))),
            (sx*1.02*math.cos(math.radians(40)),-0.11,1.02*math.sin(math.radians(40))),
            (sx*0.94*math.cos(math.radians(43)),-0.14,0.94*math.sin(math.radians(43)))]
@@ -257,6 +261,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for (yy,mm,rd) in ((-0.03,lidO,0.085),(0.04,lidI,0.095)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
+    sk=pm("sock",(0.5,0.12,0.14),0.55,sss=0.5,bumps=(("noise",20,0.4,None),("voro",70,0.2,None)))
+    bpy.ops.mesh.primitive_torus_add(location=(0,0.55,0.0),rotation=(math.pi/2,0,0),major_radius=1.55,minor_radius=0.42,major_segments=96,minor_segments=32); put(bpy.context.object,sk)
+    bpy.ops.mesh.primitive_torus_add(location=(0,0.35,0.0),rotation=(math.pi/2,0,0),major_radius=1.25,minor_radius=0.22,major_segments=96,minor_segments=32); put(bpy.context.object,pinkB)
     xs=np.linspace(-9,9,120); vv=[]; ff=[]
     for i,x in enumerate(xs):
         vv.append((x,1.4,lidz(x)-0.05)); vv.append((x,1.4,-9.0))
