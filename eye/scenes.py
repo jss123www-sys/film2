@@ -156,7 +156,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     rr=random.Random(2)
     fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.9,0.74,0.34),(0.93,0.78,0.4),(0.86,0.7,0.3)))]
     def lobule(x,z):
-        o=sph((x,1.33,z),(rr.uniform(0.17,0.22),0.1,rr.uniform(0.13,0.17)),rr.choice(fatM),24)
+        o=sph((x,1.33,z),(rr.uniform(0.15,0.23),0.1,rr.uniform(0.12,0.17)),rr.choice(fatM),24)
         o.rotation_euler=(0,rr.uniform(-0.3,0.3),0)
     MP=[]
     for sx_ in (-1,1):
@@ -167,11 +167,11 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     while zz_>-6.2:
         xx_=-3.6+(0.23 if row%2 else 0.0)
         while xx_<3.7:
-            x,z=xx_+rr.uniform(-0.04,0.04),zz_
+            x,z=xx_+rr.uniform(-0.06,0.06),zz_+rr.uniform(-0.04,0.04)
             ok=math.hypot(x,z)>1.7 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
             if ok and all(math.hypot(x-p[0],z-p[1])>0.38 for p in MP): lobule(x,z)
-            xx_+=0.46
-        zz_-=0.36; row+=1
+            xx_+=0.42
+        zz_-=0.33; row+=1
     # muscles around the ball
     musP=pm("musP",(0.86,0.3,0.32),0.4,sss=0.9,coat=0.3,bumps=(("noise",160,0.5,None),("voro",220,0.25,None)))
     musD=pm("musD",(0.62,0.12,0.17),0.45,sss=0.7,coat=0.25,bumps=(("noise",160,0.5,None),))
@@ -189,7 +189,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             return P
         P0=path(0.0); n=len(P0)
         c1,c2=n//3,2*n//3
-        tubeN(P0[:c1+2],0.1,musB); tubeN(P0[c1:c2+2],0.17,musB); tubeN(P0[c2:],0.1,musB)
+        for w in range(n-2):
+            u=(w+1)/(n-1); rr_=0.08+0.1*math.sin(math.pi*u)**0.8
+            tubeN(P0[w:w+3],rr_,musB)
         for fo_ in (-0.07,-0.025,0.025,0.07):
             Pf=path(fo_)
             tubeN([(p[0],p[1]-0.14,p[2]) for p in Pf],0.02,musP if fo_<=0 else musD)
