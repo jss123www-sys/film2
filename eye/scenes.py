@@ -176,7 +176,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     musP=pm("musP",(0.9,0.42,0.42),0.35,sss=0.8,coat=0.4,bumps=(("noise",80,0.3,None),))
     musD=pm("musD",(0.72,0.2,0.24),0.4,sss=0.6,coat=0.3)
     musB=mat("musB",(0.5,0.14,0.16),0.6)
-    tend=pm("tend",(0.98,0.94,0.88),0.3,sss=0.3,coat=0.6,bumps=(("noise",90,0.15,None),))
+    tend=pm("tend",(0.99,0.93,0.78),0.3,sss=0.3,coat=0.6,bumps=(("noise",90,0.15,None),))
     angs=(12,2,-10,-24,-40,-58,-74)
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
@@ -196,13 +196,17 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             Q=[(p[0]+sx*0.07*math.sin(k*1.4+ph),p[1]-0.07,p[2]+0.07*math.cos(k*1.4+ph)) for k,p in enumerate(P)]
             tubeN(Q,0.016,musD if fi%2 else musP,order=3)
         # tendon: white strands fanning onto the globe
-        for fi in range(7):
-            off=(fi-3)*0.05; fan=(fi-3)*6
-            Q=[(sx*(1.04+0.0*abs(off))*math.cos(math.radians(a_+fan)),-0.06,(1.04)*math.sin(math.radians(a_+fan))) for a_ in (38,30,22,14,10)]
-            Q=[(sx*(1.16)*math.cos(math.radians(12)),-0.08,1.16*math.sin(math.radians(12)))]+[(sx*1.045*math.cos(math.radians(a_+fan)),-0.06,1.045*math.sin(math.radians(a_+fan))) for a_ in (32,44,56)]
-            o=tubeN(Q,0.02,tend); 
-            try: o.parent=EYEROOT
-            except Exception: pass
+        for fi in range(3):
+            d=(fi-1)*5
+            Q=[(sx*1.15*math.cos(math.radians(14+d)),-0.06,1.15*math.sin(math.radians(14+d))),
+               (sx*1.06*math.cos(math.radians(24+d)),-0.1,1.06*math.sin(math.radians(24+d))),
+               (sx*0.97*math.cos(math.radians(32+d)),-0.14,0.97*math.sin(math.radians(32+d))),
+               (sx*0.89*math.cos(math.radians(38+d)),-0.15,0.89*math.sin(math.radians(38+d)))]
+            o=tubeN(Q,0.045-0.008*abs(fi-1),tend,order=3)
+            e=sph(Q[-1],(0.05,0.035,0.05),tend,12)
+            for ob in (o,e):
+                try: ob.parent=EYEROOT
+                except Exception: pass
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.6,0.32,0.3),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
