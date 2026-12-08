@@ -155,11 +155,11 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
-    fatM=[pm("lob%d"%i,c,0.35,sss=0.25,coat=0.5,emit=(1.0,0.7,0.2),es=0.18,bumps=(("noise",45,0.35,None),("voro",16,0.2,None))) for i,c in enumerate(((1.0,0.74,0.24),(1.0,0.8,0.32),(0.98,0.68,0.2)))]
+    fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.99,0.82,0.42),(1.0,0.86,0.5),(0.97,0.78,0.38)))]
     def lobule(x,z):
-        for k in range(rr.randint(4,6)):
-            ox,oz=rr.uniform(-0.26,0.26),rr.uniform(-0.2,0.2); r_=rr.uniform(0.09,0.17)
-            o=sph((x+ox,1.05,z+oz),(r_*rr.uniform(0.9,1.3),0.12,r_*rr.uniform(0.8,1.1)),rr.choice(fatM),18)
+        for k in range(rr.randint(5,7)):
+            ox,oz=rr.uniform(-0.26,0.26),rr.uniform(-0.2,0.2); r_=rr.uniform(0.12,0.21)
+            o=sph((x+ox,1.05,z+oz),(r_*rr.uniform(0.9,1.3),0.12,r_*rr.uniform(0.8,1.1)),rr.choice(fatM),28)
             o.rotation_euler=(0,rr.uniform(0,3),0)
     MP=[]
     for sx_ in (-1,1):
@@ -186,10 +186,10 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         def path(off,rb=1.17):
             P=[(sx*(rb+off)*math.cos(math.radians(a_)),-0.05,(rb+off)*math.sin(math.radians(a_))) for a_ in angs]
             P.append((endp[0]+off*0.5,endp[1],endp[2]-abs(off)*0.2)); return P
-        tubeN(path(0.0),0.09,musB)
-        for fi in range(9):
-            off=(fi-4)*0.036
-            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off)],0.03,musP if fi%2==0 else musD)
+        tubeN(path(0.0),0.05,musB)
+        for fi in range(13):
+            off=(fi-6)*0.02
+            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off)],0.0165,musP if fi%2==0 else musD)
         # tendon: white strands fanning onto the globe
         for fi in range(7):
             off=(fi-3)*0.05; fan=(fi-3)*6
@@ -299,8 +299,8 @@ def cell(kind,x,z,face,tilt=0.0,sq=0.0,gaze=(0.0,0.0),blink=0.0,mouth=0.0):
             gx=0.03*gaze[0]+(0.015*sx if face!='tired' else 0)*(0 if gaze!=(0.0,0.0) else 1); gz=0.02+0.04*gaze[1]
             objs.append(sph((ex+gx,-0.2,ez+gz),(0.04,0.012,0.05),black,12))
             objs.append(sph((ex+gx+0.01,-0.2,ez+gz+0.015),(0.01,0.006,0.012),white,8))
-            lid=max({'tired':0.05,'calm':0.02,'awe':0.0,'shout':0.0}.get(face,0.0),0.11*blink)
-            if lid>0: objs.append(sph((ex,-0.19,ez+0.07-lid*0.9),(0.082,0.025,0.05),cellM[kind],14))
+            cov=max({'tired':0.35,'calm':0.0,'awe':0.0,'shout':0.0}.get(face,0.0),min(1.0,blink))
+            if cov>0.02: objs.append(sph((ex,-0.158,ez+0.01+0.21*(1-cov)),(0.095,0.06,0.108),cellM[kind],20))
     for sx in (-1,1):
         ex=sx*0.085; d={'brace':(-0.03,0.02),'shout':(0.03,0.04),'awe':(0.025,0.045),'calm':(0.0,0.0),'tired':(-0.01,0.0)}.get(face,(0,0))
         a,b=(d[0],d[1]) if sx<0 else (d[1],d[0])
@@ -408,7 +408,7 @@ elif SCN==9:  # story timeline (seconds, TS env)
         mo.append(max(0.0,m))
     bl=[]
     for i in range(3):
-        ph=(t+i*0.7)%2.4; bl.append(1.0 if ph<0.13 else 0.0)
+        ph=(t+i*0.7)%2.4; bl.append(math.sin(math.pi*ph/0.2) if ph<0.2 else 0.0)
     cells(fc,0.1+squash*1.5,gz,bl,mo)
     u=t/10.0
     camera(Vector((-0.15*u,-6.0+0.9*u,0.55)),Vector((0,0,0.55)),lens=40,fstop=4.0)
