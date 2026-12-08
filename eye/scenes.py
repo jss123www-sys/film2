@@ -155,12 +155,10 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
-    fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.98,0.9,0.62),(0.99,0.93,0.7),(0.96,0.86,0.55)))]
+    fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.9,0.74,0.34),(0.93,0.78,0.4),(0.86,0.7,0.3)))]
     def lobule(x,z):
-        for k in range(2):
-            ox=(k-0.5)*0.85+rr.uniform(-0.04,0.04); oz=rr.uniform(-0.03,0.03)
-            o=sph((x+ox,1.05,z+oz),(rr.uniform(0.34,0.46),0.12,rr.uniform(0.09,0.115)),rr.choice(fatM),24)
-            o.rotation_euler=(0,rr.uniform(-0.12,0.12),0)
+        o=sph((x,1.05,z),(rr.uniform(0.17,0.22),0.12,rr.uniform(0.13,0.17)),rr.choice(fatM),24)
+        o.rotation_euler=(0,rr.uniform(-0.3,0.3),0)
     MP=[]
     for sx_ in (-1,1):
         for a_ in range(62,-80,-10): MP.append((sx_*1.3*math.cos(math.radians(a_)),1.3*math.sin(math.radians(a_))))
@@ -168,13 +166,13 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     row=0
     zz_=-0.2
     while zz_>-6.2:
-        xx_=-3.6+(0.28 if row%2 else 0.0)
+        xx_=-3.6+(0.23 if row%2 else 0.0)
         while xx_<3.7:
             x,z=xx_+rr.uniform(-0.04,0.04),zz_
             ok=math.hypot(x,z)>1.7 and not (abs(x+0.25*math.sin(z))<0.55 and z<-0.9) and not (z>-0.1 and abs(x)<2.0)
             if ok and all(math.hypot(x-p[0],z-p[1])>0.38 for p in MP): lobule(x,z)
-            xx_+=0.85
-        zz_-=0.3; row+=1
+            xx_+=0.46
+        zz_-=0.36; row+=1
     # muscles around the ball
     musP=pm("musP",(0.9,0.42,0.42),0.35,sss=0.8,coat=0.4,bumps=(("noise",80,0.3,None),))
     musD=pm("musD",(0.72,0.2,0.24),0.4,sss=0.6,coat=0.3)
@@ -186,9 +184,14 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         def path(off,rb=1.17):
             P=[(sx*(rb+off)*math.cos(math.radians(a_)),-0.05,(rb+off)*math.sin(math.radians(a_))) for a_ in angs]
             P.append((endp[0]+off*0.5,endp[1],endp[2]-abs(off)*0.2)); return P
-        for fi in range(20):
-            off=(fi-9.5)*0.03
-            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off)],0.024,musP if fi%2==0 else musD)
+        tubeN(path(0.0),0.085,musB)
+        for fi in range(9):
+            off=(fi-4)*0.036
+            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off)],0.03,musP if fi%2==0 else musD)
+        for fi in range(7):
+            ph=fi*1.1; P=path(0.0)
+            Q=[(p[0]+sx*0.07*math.sin(k*1.4+ph),p[1]-0.07,p[2]+0.07*math.cos(k*1.4+ph)) for k,p in enumerate(P)]
+            tubeN(Q,0.016,musD if fi%2 else musP,order=3)
         # tendon: white strands fanning onto the globe
         for fi in range(7):
             off=(fi-3)*0.05; fan=(fi-3)*6
