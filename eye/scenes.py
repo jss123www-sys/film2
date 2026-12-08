@@ -149,8 +149,8 @@ spark=mat("spark",(1,0.95,0.6),0.3,emit=(1,0.9,0.4),es=8)
 EYEROOT=bpy.data.objects.new('eyeroot',None); bpy.context.collection.objects.link(EYEROOT)
 def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     # back planes
-    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(14,8,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
-    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(0.01,0.01,1); put(p,pinkB)
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.45,2.5)); p=bpy.context.object; p.scale=(14,6,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
     rr=random.Random(2)
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
@@ -182,26 +182,26 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
         def path(off,rb=1.17,ea=40):
             P=[(sx*(2.5+off),0.7,-4.0),(sx*(2.15+off),0.4,-2.9),(sx*(1.8+off*0.8),0.12,-1.95)]
-            for a_ in (-42,-30,-18,-6,6,16,26,36,46,56):
+            for a_ in (-72,-62,-52,-44,-36,-28,-20,-12,-4):
                 if a_>ea: break
-                k=max(0.0,min(1.0,(a_-0)/50.0)); r=(rb+off*(1-0.8*k))-(0.14*k)
+                k=max(0.0,min(1.0,(a_+55)/50.0)); r=(rb+off*(1-0.8*k))-(0.14*k)
                 P.append((sx*r*math.cos(math.radians(a_)),-0.05-0.03*k,r*math.sin(math.radians(a_))))
             return P
-        tubeN(path(0.0,ea=30),0.085,musB)
+        tubeN(path(0.0,ea=-22),0.085,musB)
         for fi in range(9):
             off=(fi-4)*0.036
-            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off,ea=30+(fi%5)*7)],0.03,musP if fi%2==0 else musD)
+            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off,ea=-26+(fi%5)*5)],0.03,musP if fi%2==0 else musD)
         for fi in range(7):
-            ph=fi*1.1; P=path(0.0,ea=36)
+            ph=fi*1.1; P=path(0.0,ea=-18)
             Q=[(p[0]+sx*0.07*math.sin(k*1.4+ph),p[1]-0.07,p[2]+0.07*math.cos(k*1.4+ph)) for k,p in enumerate(P)]
             tubeN(Q,0.016,musD if fi%2 else musP,order=3)
         # tendon: white strands fanning onto the globe
         for fi in range(3):
             d=(fi-1)*5
-            Q=[(sx*1.15*math.cos(math.radians(14+d)),-0.06,1.15*math.sin(math.radians(14+d))),
-               (sx*1.06*math.cos(math.radians(24+d)),-0.1,1.06*math.sin(math.radians(24+d))),
-               (sx*0.97*math.cos(math.radians(32+d)),-0.14,0.97*math.sin(math.radians(32+d))),
-               (sx*0.89*math.cos(math.radians(38+d)),-0.15,0.89*math.sin(math.radians(38+d)))]
+            Q=[(sx*1.15*math.cos(math.radians(-34+d)),-0.06,1.15*math.sin(math.radians(-34+d))),
+               (sx*1.06*math.cos(math.radians(-28+d)),-0.1,1.06*math.sin(math.radians(-28+d))),
+               (sx*0.97*math.cos(math.radians(-22+d)),-0.14,0.97*math.sin(math.radians(-22+d))),
+               (sx*0.89*math.cos(math.radians(-16+d)),-0.15,0.89*math.sin(math.radians(-16+d)))]
             o=tubeN(Q,0.045-0.008*abs(fi-1),tend,order=3)
             e=sph(Q[-1],(0.05,0.035,0.05),tend,12)
             for ob in (o,e):
@@ -267,6 +267,11 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for (yy,mm,rd) in ((-0.03,lidO,0.085),(0.04,lidI,0.095)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
+    xs=np.linspace(-9,9,120); vv=[]; ff=[]
+    for i,x in enumerate(xs):
+        vv.append((x,1.4,lidz(x)-0.05)); vv.append((x,1.4,-9.0))
+    for i in range(len(xs)-1): ff.append((2*i,2*i+1,2*i+3,2*i+2))
+    me=bpy.data.meshes.new("flesh"); me.from_pydata(vv,[],ff); me.update(); fo=bpy.data.objects.new("flesh",me); bpy.context.collection.objects.link(fo); put(fo,pinkB)
     tubeN([(x,-0.09,lidz(x)-0.2) for x in np.linspace(-2.6,2.6,40)],0.012,outl,order=4)
     rl=random.Random(7)
     for sg in (-1,1):
