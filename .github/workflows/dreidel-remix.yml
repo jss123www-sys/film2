@@ -1,0 +1,28 @@
+name: dreidel-remix
+on: { workflow_dispatch: {} }
+jobs:
+  video:
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - name: fetch artifacts of the finished render
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p fr vo dl
+          gh api --paginate "repos/${{ github.repository }}/actions/runs/48117870333/artifacts?per_page=100" -q '.artifacts[]|"\(.id) \(.name)"' > list.txt
+          cat list.txt | xargs -P 8 -L1 sh -c 'gh api "repos/${{ github.repository }}/actions/artifacts/$0/zip" > dl/$1.zip'
+          for z in dl/fr-*.zip; do unzip -q -o $z -d fr; done
+          unzip -q -o dl/voice.zip -d vo
+          ls fr | wc -l
+      - run: |
+          set -e
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q pillow
+          mkdir w && mv fr w/fr && cd w && cp ../repo/dreidel/dmux3.py ../repo/dreidel/wordsd.json . && cp ../vo/voice.mp3 .
+          python3 dmux3.py
+          mkdir ../out && cp final.mp4 ../out/full.mp4 && cd ../out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b dreidel-remix && git add . && git commit -qm remix
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dreidel-remix
