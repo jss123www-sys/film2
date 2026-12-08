@@ -127,7 +127,7 @@ def pm(name,col,rough=0.5,sss=0.0,sss_rad=(1.0,0.4,0.25),coat=0.0,trans=0.0,ior=
     return m
 
 # ---------- materials (eye world) ----------
-sky=mat("sky",(0.5,0.74,0.95),0.9,emit=(0.45,0.7,0.95),es=0.6)
+sky=mat("sky",(0.1,0.62,0.62),0.9,emit=(0.1,0.62,0.6),es=0.55)
 cloud=mat("cloud",(0.8,0.9,1.0),0.8)
 pinkB=pm("pinkB",(0.92,0.46,0.5),0.55,sss=0.3,bumps=(("noise",30,0.25,None),("voro",90,0.15,None)))
 fatM=pm("fatM",(0.85,0.6,0.15),0.35,sss=0.7,coat=0.3,bumps=(("noise",60,0.3,None),)); fatO=mat("fatO",(0.5,0.34,0.1),0.6)
@@ -152,7 +152,6 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.4,-1.5)); p=bpy.context.object; p.scale=(14,8,1); p.rotation_euler=(math.pi/2,0,0); put(p,pinkB)
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.38,4.5)); p=bpy.context.object; p.scale=(14,5,1); p.rotation_euler=(math.pi/2,0,0); put(p,sky)
     rr=random.Random(2)
-    for (x,z,sx,sz) in ((-2.0,2.5,0.7,0.14),(2.1,3.1,0.8,0.16),(0.9,3.7,0.5,0.1)): sph((x,1.34,z),(sx,0.03,sz),cloud,16)
     # orbital fat: irregular lobules separated by thin septa
     rr=random.Random(2)
     fatM=[pm("lob%d"%i,c,0.55,sss=0.35,coat=0.15,emit=(1.0,0.75,0.3),es=0.1,bumps=(("noise",25,0.12,None),)) for i,c in enumerate(((0.9,0.74,0.34),(0.93,0.78,0.4),(0.86,0.7,0.3)))]
@@ -182,8 +181,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
         def path(off,rb=1.17):
-            P=[(sx*(rb+off)*math.cos(math.radians(a_)),-0.05,(rb+off)*math.sin(math.radians(a_))) for a_ in angs]
-            P.append((endp[0]+off*0.5,endp[1],endp[2]-abs(off)*0.2)); return P
+            P=[(sx*(2.5+off),0.7,-4.0),(sx*(2.15+off),0.4,-2.9),(sx*(1.8+off*0.8),0.12,-1.95)]
+            P+=[(sx*(rb+off)*math.cos(math.radians(a_)),-0.05,(rb+off)*math.sin(math.radians(a_))) for a_ in (-42,-30,-18,-6,4,12)]
+            return P
         tubeN(path(0.0),0.085,musB)
         for fi in range(9):
             off=(fi-4)*0.036
