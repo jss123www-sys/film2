@@ -180,7 +180,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     angs=(12,2,-10,-24,-40,-58,-74)
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
-        def path(off,rb=1.2,ea=36):
+        def path(off,rb=1.16,ea=36):
             P=[(sx*(0.5+off),0.3,-1.65),(sx*(0.8+off),0.15,-1.45),(sx*(1.0+off),0.0,-1.15)]
             for a_ in (-46,-36,-26,-16,-6,4,14,24,36):
                 if a_>ea: break
@@ -189,10 +189,10 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
             return P
         P0=path(0.0); n=len(P0)
         c1,c2=n//3,2*n//3
-        tubeN(P0[:c1+2],0.07,musB); tubeN(P0[c1:c2+2],0.12,musB); tubeN(P0[c2:],0.075,musB)
-        for fo_ in (-0.045,0.0,0.045):
+        tubeN(P0[:c1+2],0.1,musB); tubeN(P0[c1:c2+2],0.17,musB); tubeN(P0[c2:],0.1,musB)
+        for fo_ in (-0.07,-0.025,0.025,0.07):
             Pf=path(fo_)
-            tubeN([(p[0],p[1]-0.1,p[2]) for p in Pf],0.018,musP if fo_<=0 else musD)
+            tubeN([(p[0],p[1]-0.14,p[2]) for p in Pf],0.02,musP if fo_<=0 else musD)
         Q=[(sx*1.12*math.cos(math.radians(36)),-0.06,1.12*math.sin(math.radians(36))),
            (sx*1.02*math.cos(math.radians(40)),-0.11,1.02*math.sin(math.radians(40))),
            (sx*0.94*math.cos(math.radians(43)),-0.14,0.94*math.sin(math.radians(43)))]
