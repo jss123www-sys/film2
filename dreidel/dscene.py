@@ -56,14 +56,17 @@ def woodshader():
     bp=N("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.25; bp.inputs["Distance"].default_value=0.01; nt.links.new(nz.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs[0],pb.inputs["Normal"])
     pb.inputs["Roughness"].default_value=0.55; pb.inputs["Coat Weight"].default_value=0.08; pb.inputs["Coat Roughness"].default_value=0.3
     nt.links.new(pb.outputs[0],out.inputs[0]); return m
-BLUE=mat("blue",(0.03,0.16,0.75),0.22,**{"Coat Weight":0.6,"Coat Roughness":0.08})
+BLUE=mat("blue",(0.03,0.16,0.75),0.30,**{"Coat Weight":0.5,"Coat Roughness":0.12})
+_nt=BLUE.node_tree; _tc=_nt.nodes.new("ShaderNodeTexCoord"); _nz=_nt.nodes.new("ShaderNodeTexNoise"); _nz.inputs["Scale"].default_value=140; _nz.inputs["Detail"].default_value=6
+_bp=_nt.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.05; _bp.inputs["Distance"].default_value=0.004
+_nt.links.new(_tc.outputs["Object"],_nz.inputs["Vector"]); _nt.links.new(_nz.outputs["Fac"],_bp.inputs["Height"]); _nt.links.new(_bp.outputs[0],_nt.nodes["Principled BSDF"].inputs["Normal"])
 WHITE=mat("white",(0.92,0.93,0.97),0.25,**{"Coat Weight":0.4})
 GOLD=mat("gold",(1.0,0.72,0.25),0.22,Metallic=1.0)
 BRASS=mat("brass",(0.85,0.62,0.2),0.28,Metallic=1.0)
 WAX=mat("wax",(0.95,0.9,0.78),0.55,**{"Subsurface Weight":0.4,"Subsurface Radius":(0.6,0.4,0.2)})
 FLAME=emis("flame",(1.0,0.55,0.15),30)
-GLOW=emis("glow",(0.4,0.8,1.0),14)
-GLOWG=emis("glowg",(1.0,0.78,0.3),30)
+GLOW=emis("glow",(0.25,0.65,1.0),4)
+GLOWG=emis("glowg",(1.0,0.55,0.08),6)
 SPARK=emis("spark",(1.0,0.65,0.15),45)
 WOODB=mat("woodb",(0.55,0.32,0.14),0.5)
 # ---------- dreidel
@@ -84,12 +87,12 @@ def dreidel():
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.11,location=(0,0,2.33),segments=24,ring_count=12); kn=bpy.context.object; kn.data.materials.append(WHITE); smooth(kn); parts.append(kn)
     # white band around body top/bottom
     for z in (0.56,1.34):
-        bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,z)); b=bpy.context.object; b.scale=(1.012,1.012,0.035); b.data.materials.append(WHITE); parts.append(b)
+        bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,z)); b=bpy.context.object; b.scale=(1.012,1.012,0.035); b.data.materials.append(GOLD); parts.append(b)
     # Hebrew letters nun gimel hey pe
     for k,ch in enumerate("נגהפ"):
         cu=bpy.data.curves.new("t","FONT"); cu.body=ch; cu.size=0.62; cu.extrude=0.02; cu.align_x='CENTER'; cu.align_y='CENTER'
         cu.font=bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
-        o=bpy.data.objects.new("l",cu); S.collection.objects.link(o); o.data.materials.append(WHITE)
+        o=bpy.data.objects.new("l",cu); S.collection.objects.link(o); o.data.materials.append(GOLD)
         a=k*math.pi/2; o.rotation_euler=(math.pi/2,0,a); o.location=(math.sin(a)*0.505,-math.cos(a)*0.505,0.95)
         parts.append(o)
     for p in parts: p.parent=spin
@@ -112,7 +115,7 @@ def table():
 def candle(x,y,h=1.6,lit=True,r=0.11):
     bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=h,location=(x,y,h/2),vertices=24); c=bpy.context.object; c.data.materials.append(WAX); smooth(c)
     if lit:
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r*0.55,location=(x,y,h+r*0.9),segments=16,ring_count=8); f=bpy.context.object; f.scale=(1,1,2.0); f.data.materials.append(FLAME); smooth(f)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r*0.55,location=(x,y,h+r*0.9),segments=16,ring_count=8); f=bpy.context.object; f.scale=(1,1,2.0+0.5*math.sin(T*DUR*11+x)); f.data.materials.append(FLAME); smooth(f)
         d=bpy.data.lights.new("cl",'POINT'); d.energy=300; d.color=(1.0,0.55,0.22); d.shadow_soft_size=0.08; o=bpy.data.objects.new("cl",d); S.collection.objects.link(o); o.location=(x,y,h+0.2)
 def menorah(cx,cy,sc=1.0):
     bpy.ops.mesh.primitive_cube_add(size=1,location=(cx,cy,0.12*sc)); b=bpy.context.object; b.scale=(5.0*sc,0.5*sc,0.24*sc); b.data.materials.append(BRASS)
@@ -131,6 +134,17 @@ def coins(cx,cy):
     rnd=random.Random(3)
     for k in range(6):
         bpy.ops.mesh.primitive_cylinder_add(radius=0.2,depth=0.035,location=(cx+rnd.uniform(-0.5,0.5),cy+rnd.uniform(-0.3,0.3),0.02+(0.036 if k>3 else 0)),vertices=32,rotation=(rnd.uniform(-0.05,0.05),rnd.uniform(-0.05,0.05),rnd.random()*3)); o=bpy.context.object; o.data.materials.append(GOLD); smooth(o)
+def sufganiyot(cx,cy):
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.75,depth=0.04,location=(cx,cy,0.02),vertices=48); p=bpy.context.object; p.data.materials.append(mat("plate",(0.9,0.9,0.95),0.15,**{"Coat Weight":0.5})); smooth(p)
+    for i,(dx,dy) in enumerate(((-0.28,-0.1),(0.28,-0.12),(0.0,0.26))):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.27,location=(cx+dx,cy+dy,0.27),segments=32,ring_count=16); d=bpy.context.object; d.scale=(1,1,0.72); d.data.materials.append(mat("dough%d"%i,(0.55,0.28,0.09),0.6)); smooth(d)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.2,location=(cx+dx,cy+dy,0.37),segments=24,ring_count=12); w=bpy.context.object; w.scale=(1,1,0.5); w.data.materials.append(mat("sugar%d"%i,(0.97,0.95,0.9),0.95)); smooth(w)
+def bokeh():
+    rnd=random.Random(8)
+    for i in range(40):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.07,location=(rnd.uniform(-9,9),10.0,rnd.uniform(1.5,7)),segments=8,ring_count=4); b=bpy.context.object; b.data.materials.append(emis("bk%d"%i,(1.0,0.72,0.35),25))
+    for i in range(36):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.009,location=(rnd.uniform(-2.5,2.5),rnd.uniform(-1.5,2.0),rnd.uniform(0.4,3.0)),segments=6,ring_count=3); b=bpy.context.object; b.data.materials.append(emis("dm%d"%i,(1.0,0.8,0.5),14))
 def lights():
     for n,loc,e,col,sz in [("fillR",(3.2,-3.0,2.2),90,(1.0,0.75,0.55),2.5),("rim",(-3,3.5,2.5),160,(0.45,0.6,1.0),2.0)]:
         d=bpy.data.lights.new(n,'AREA'); d.energy=e; d.size=sz; d.color=col
@@ -142,7 +156,7 @@ def cam(loc,tgt,lens=50,fstop=2.8):
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); S.camera=o
     d.dof.focus_distance=(Vector(tgt)-Vector(loc)).length
 def set_dressing(wide=False):
-    table(); wall(); menorah(0.5,6.5,1.5 if not wide else 1.4); candle(-3.2,4.2,1.7); candle(3.4,3.8,1.3); candle(-1.6,5.0,1.0,lit=False); coins(2.0,1.2); coins(-2.3,2.6)
+    table(); wall(); menorah(0.5,6.5,1.5 if not wide else 1.4); candle(-3.2,4.2,1.7); candle(3.4,3.8,1.3); candle(-1.6,5.0,1.0,lit=False); coins(2.0,1.2); coins(-2.3,2.6); sufganiyot(-3.0,1.4); bokeh()
 def trail(points,r=0.018,m=None):
     cu=bpy.data.curves.new("tr",'CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; cu.bevel_resolution=3; cu.use_fill_caps=True
     sp=cu.splines.new('POLY'); sp.points.add(len(points)-1)
@@ -174,10 +188,10 @@ def sc3():
 def sc4():
     set_dressing(); w=lerp(1.2,0.3,T); place_dreidel(spin_a=T*10,spin_w=w)
     rnd=random.Random(2)
-    for i in range(60):
-        a=rnd.uniform(0,6.28); u=(T*2.2+rnd.random())%1; rr=0.03+0.55*u; z=0.02+0.25*u*(1-u)*2
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022,location=(rr*math.cos(a),rr*math.sin(a),z),segments=8,ring_count=4); s=bpy.context.object; s.data.materials.append(SPARK)
-    cam((lerp(1.6,1.1,T),-1.9,0.30),(0,0,0.07),70,6.5)
+    for i in range(70):
+        a=rnd.uniform(0,6.28); u=(T*2.6+rnd.random())%1; rr=0.03+0.45*u; z=0.015+0.16*u*(1-u)*3
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.010,location=(rr*math.cos(a),rr*math.sin(a),z),segments=8,ring_count=4); sp=bpy.context.object; sp.data.materials.append(SPARK)
+    cam((lerp(0.4,-0.3,T),-2.2,0.20),(0,0,0.16),80,5.6)
 def sc5():
     set_dressing(); th=0.36; phi=T*DUR*1.35+0.4
     place_dreidel(theta=th,phi=phi,spin_a=T*10,spin_w=0.4)
@@ -197,6 +211,10 @@ def sc6():
 def sc7():
     set_dressing(True); place_dreidel(spin_a=T*30,spin_w=0.9)
     a=lerp(-0.45,0.25,sm(T)); d=lerp(5.2,8.8,sm(T)); cam((d*math.sin(a),-d*math.cos(a),lerp(1.5,2.4,T)),(0,1.0,1.3),42,2.2)
-D={1:sc1,2:sc2,3:sc3,4:sc4,5:sc5,6:sc6,7:sc7}
+def sc8():  # slowing down: spin fades, wobble starts to grow (different angle)
+    set_dressing(); th=lerp(0.05,0.30,sm(T)); phi=T*DUR*1.1
+    place_dreidel(theta=th,phi=phi,spin_a=T*6,spin_w=lerp(0.9,0.2,T))
+    a=lerp(0.9,0.2,T); cam((5.6*math.sin(a),-5.6*math.cos(a),lerp(0.9,1.5,T)),(0,0,1.25),52,3.0)
+D={8:sc8,1:sc1,2:sc2,3:sc3,4:sc4,5:sc5,6:sc6,7:sc7}
 lights(); D[SCN](); bpy.ops.render.render(write_still=True)
 
