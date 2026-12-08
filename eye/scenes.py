@@ -180,16 +180,19 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     angs=(12,2,-10,-24,-40,-58,-74)
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
-        def path(off,rb=1.17):
+        def path(off,rb=1.17,ea=40):
             P=[(sx*(2.5+off),0.7,-4.0),(sx*(2.15+off),0.4,-2.9),(sx*(1.8+off*0.8),0.12,-1.95)]
-            P+=[(sx*(rb+off)*math.cos(math.radians(a_)),-0.05,(rb+off)*math.sin(math.radians(a_))) for a_ in (-42,-30,-18,-6,4,12)]
+            for a_ in (-42,-30,-18,-6,6,16,26,36,46,56):
+                if a_>ea: break
+                k=max(0.0,min(1.0,(a_-0)/50.0)); r=(rb+off*(1-0.8*k))-(0.14*k)
+                P.append((sx*r*math.cos(math.radians(a_)),-0.05-0.03*k,r*math.sin(math.radians(a_))))
             return P
-        tubeN(path(0.0),0.085,musB)
+        tubeN(path(0.0,ea=30),0.085,musB)
         for fi in range(9):
             off=(fi-4)*0.036
-            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off)],0.03,musP if fi%2==0 else musD)
+            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off,ea=30+(fi%5)*7)],0.03,musP if fi%2==0 else musD)
         for fi in range(7):
-            ph=fi*1.1; P=path(0.0)
+            ph=fi*1.1; P=path(0.0,ea=36)
             Q=[(p[0]+sx*0.07*math.sin(k*1.4+ph),p[1]-0.07,p[2]+0.07*math.cos(k*1.4+ph)) for k,p in enumerate(P)]
             tubeN(Q,0.016,musD if fi%2 else musP,order=3)
         # tendon: white strands fanning onto the globe
