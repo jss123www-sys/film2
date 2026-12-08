@@ -181,7 +181,7 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
         def path(off,rb=1.16,ea=36):
-            P=[(sx*(0.5+off),0.3,-1.65),(sx*(0.8+off),0.15,-1.45),(sx*(1.0+off),0.0,-1.15)]
+            P=[(sx*(0.2+off*0.3),0.35,-2.3),(sx*(0.55+off),0.2,-1.7),(sx*(0.9+off),0.05,-1.25)]
             for a_ in (-46,-36,-26,-16,-6,4,14,24,36):
                 if a_>ea: break
                 k=max(0.0,min(1.0,(a_+46)/82.0)); r=rb+off-(0.08*k)
@@ -258,10 +258,15 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     for sx in (-1,1):
         bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.07,radius2=0.0,depth=0.2,location=(sx*1.5,-0.05,1.02),rotation=(math.pi,0,0)); put(bpy.context.object,tiss)
     # eyelid layers + lashes
-    def lidz(x): return 1.2-0.2*(x/2.0)**2-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
+    def lidz(x): return 1.08-0.2*(x/2.0)**2-(0.25*press)*math.exp(-((x-rubx)/0.5)**2)-0.36*closed*math.exp(-(x/1.5)**2)
     for (yy,mm,rd) in ((-0.03,lidO,0.04),(0.04,lidI,0.045)):
         pts=[(x,yy,lidz(x)-(0.0 if yy<0 else 0.07)) for x in np.linspace(-3.4,3.4,60)]
         tubeN(pts,rd,mm,order=4)
+    rvd=random.Random(11); vm=mat("vess2",(0.6,0.08,0.1),0.4,coat=0.5)
+    for k in range(10):
+        x0=rvd.choice((-1,1))*rvd.uniform(1.5,3.2); z0=rvd.uniform(-4.5,0.5); pts=[]
+        for i in range(6): pts.append((x0+0.25*i*rvd.uniform(-1,1),1.3,z0-0.3*i))
+        tubeN(pts,0.012,vm,order=3)
     xs=np.linspace(-9,9,120); vv=[]; ff=[]
     for i,x in enumerate(xs):
         vv.append((x,1.4,lidz(x)-0.05)); vv.append((x,1.4,-9.0))
