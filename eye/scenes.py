@@ -187,9 +187,9 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
                 k=max(0.0,min(1.0,(a_+72)/108.0)); r=rb+off-(0.09*k)
                 P.append((sx*r*math.cos(math.radians(a_)),-0.05,r*math.sin(math.radians(a_))))
             return P
-        tubeN(path(0.0),0.075,musB)
+        tubeN(path(0.0),0.125,musB)
         for fo_ in (-0.03,0.03):
-            tubeN([(p[0],p[1]-0.06,p[2]) for p in path(fo_)],0.022,musP if fo_<0 else musD)
+            tubeN([(p[0],p[1]-0.1,p[2]) for p in path(fo_*1.6)],0.03,musP if fo_<0 else musD)
         Q=[(sx*1.12*math.cos(math.radians(36)),-0.06,1.12*math.sin(math.radians(36))),
            (sx*1.02*math.cos(math.radians(40)),-0.11,1.02*math.sin(math.radians(40))),
            (sx*0.94*math.cos(math.radians(43)),-0.14,0.94*math.sin(math.radians(43)))]
