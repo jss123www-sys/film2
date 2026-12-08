@@ -180,33 +180,23 @@ def build_world(press=0.0,rubx=0.0,itch=False,closed=0.0):
     angs=(12,2,-10,-24,-40,-58,-74)
     for sx in (-1,1):
         endp=(sx*0.62 if sx<0 else -0.12, 0.2 if sx<0 else 0.6, -1.55)
-        def path(off,rb=1.17,ea=40):
+        def path(off,rb=1.2,ea=36):
             P=[(sx*(2.5+off),0.7,-4.0),(sx*(2.15+off),0.4,-2.9),(sx*(1.8+off*0.8),0.12,-1.95)]
-            for a_ in (-72,-62,-52,-44,-36,-28,-20,-12,-4):
+            for a_ in (-72,-60,-48,-36,-24,-12,0,12,24,36):
                 if a_>ea: break
-                k=max(0.0,min(1.0,(a_+55)/50.0)); r=(rb+off*(1-0.8*k))-(0.14*k)
-                P.append((sx*r*math.cos(math.radians(a_)),-0.05-0.03*k,r*math.sin(math.radians(a_))))
+                k=max(0.0,min(1.0,(a_+72)/108.0)); r=rb+off-(0.09*k)
+                P.append((sx*r*math.cos(math.radians(a_)),-0.05,r*math.sin(math.radians(a_))))
             return P
-        tubeN(path(0.0,ea=-22),0.085,musB)
-        for fi in range(9):
-            off=(fi-4)*0.036
-            tubeN([(p[0],p[1]-0.045,p[2]) for p in path(off,ea=-26+(fi%5)*5)],0.03,musP if fi%2==0 else musD)
-        for fi in range(7):
-            ph=fi*1.1; P=path(0.0,ea=-18)
-            Q=[(p[0]+sx*0.07*math.sin(k*1.4+ph),p[1]-0.07,p[2]+0.07*math.cos(k*1.4+ph)) for k,p in enumerate(P)]
-            tubeN(Q,0.016,musD if fi%2 else musP,order=3)
-        # tendon: white strands fanning onto the globe
-        for fi in range(3):
-            d=(fi-1)*5
-            Q=[(sx*1.15*math.cos(math.radians(-34+d)),-0.06,1.15*math.sin(math.radians(-34+d))),
-               (sx*1.06*math.cos(math.radians(-28+d)),-0.1,1.06*math.sin(math.radians(-28+d))),
-               (sx*0.97*math.cos(math.radians(-22+d)),-0.14,0.97*math.sin(math.radians(-22+d))),
-               (sx*0.89*math.cos(math.radians(-16+d)),-0.15,0.89*math.sin(math.radians(-16+d)))]
-            o=tubeN(Q,0.045-0.008*abs(fi-1),tend,order=3)
-            e=sph(Q[-1],(0.05,0.035,0.05),tend,12)
-            for ob in (o,e):
-                try: ob.parent=EYEROOT
-                except Exception: pass
+        tubeN(path(0.0),0.075,musB)
+        for fo_ in (-0.03,0.03):
+            tubeN([(p[0],p[1]-0.06,p[2]) for p in path(fo_)],0.022,musP if fo_<0 else musD)
+        Q=[(sx*1.12*math.cos(math.radians(36)),-0.06,1.12*math.sin(math.radians(36))),
+           (sx*1.02*math.cos(math.radians(40)),-0.11,1.02*math.sin(math.radians(40))),
+           (sx*0.94*math.cos(math.radians(43)),-0.14,0.94*math.sin(math.radians(43)))]
+        o=tubeN(Q,0.05,tend,order=3); e=sph(Q[-1],(0.06,0.04,0.06),tend,14)
+        for ob in (o,e):
+            try: ob.parent=EYEROOT
+            except Exception: pass
     _b0=set(bpy.data.objects.keys())
     # ball: back shell + rim
     halfshell(1.0,sclM,0.06); halfshell(0.94,pm("chor",(0.6,0.32,0.3),0.4,coat=0.4),0.02); halfshell(0.92,inM,0.012)
