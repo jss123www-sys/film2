@@ -36,9 +36,10 @@ def sandmat(name,col,rough,bump=0.35,scale=500):
     nt.links.new(n.outputs["Fac"],cr.inputs[0]); nt.links.new(cr.outputs[2],b.inputs["Base Color"])
     return m
 DRY=sandmat("dry",(0.80,0.55,0.26),0.85); WET=sandmat("wet",(0.34,0.19,0.08),0.35,0.3)
-WET.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=0.5
-GRAIN=mat("grain",(0.78,0.45,0.12),0.3,**{"Subsurface Weight":0.25,"Specular IOR Level":0.6})
-WATER=mat("water",(0.20,0.50,1.0),0.04,**{"Transmission Weight":0.75,"IOR":1.33,"Emission Color":(0.1,0.4,1.0,1),"Emission Strength":0.25})
+WET.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=0.15
+GRAINS=[mat("g%d"%i,c,0.62,**{"Specular IOR Level":0.25}) for i,c in enumerate([(0.80,0.50,0.18),(0.88,0.64,0.30),(0.70,0.40,0.15),(0.92,0.74,0.46),(0.66,0.46,0.27),(0.84,0.55,0.24)])]
+GRAIN=GRAINS[0]
+WATER=mat("water",(0.20,0.50,1.0),0.12,**{"Transmission Weight":0.75,"IOR":1.33,"Emission Color":(0.1,0.4,1.0,1),"Emission Strength":0.12})
 BLUE=mat("blue",(0.15,0.35,0.9),0.35); RED=mat("red",(0.95,0.25,0.12),0.4,**{"Emission Color":(1,0.2,0.05,1),"Emission Strength":1.5})
 SUN=mat("sun",(1,0.7,0.3),0.5,**{"Emission Color":(1,0.62,0.2,1),"Emission Strength":14})
 GROUND=sandmat("ground",(0.72,0.50,0.25),0.9,0.5,300)
@@ -53,9 +54,11 @@ def grain(r,loc,seed):
     rnd=random.Random(seed)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4,radius=r,location=loc); o=bpy.context.object
     for v in o.data.vertices:
-        k=1+0.035*rnd.uniform(-1,1); v.co*=k
-    o.scale=(rnd.uniform(0.92,1.1),rnd.uniform(0.92,1.1),rnd.uniform(0.9,1.05)); o.rotation_euler=(rnd.random()*6,rnd.random()*6,rnd.random()*6)
-    return smooth(obj_mat(o,GRAIN))
+        k=1+0.06*rnd.uniform(-1,1); v.co*=k
+    o.scale=(rnd.uniform(0.85,1.15),rnd.uniform(0.85,1.1),rnd.uniform(0.8,1.05)); o.rotation_euler=(rnd.random()*6,rnd.random()*6,rnd.random()*6)
+    md=o.modifiers.new("d","DISPLACE"); tx=bpy.data.textures.new("t%d"%seed,'CLOUDS'); tx.noise_scale=0.35; md.texture=tx; md.strength=0.06*r
+    for p in o.data.polygons: p.use_smooth=rnd.random()<0.8
+    return obj_mat(o,rnd.choice(GRAINS))
 def box(sz,loc,m,bev=0.02,rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.scale=sz; o.rotation_euler=rot
     bpy.ops.object.transform_apply(scale=True)
@@ -65,15 +68,26 @@ def cyl(r,h,loc,m,rot=(0,0,0),v=48,r2=None):
     if r2 is None: bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=h,location=loc,vertices=v,rotation=rot)
     else: bpy.ops.mesh.primitive_cone_add(radius1=r,radius2=r2,depth=h,location=loc,vertices=v,rotation=rot)
     return smooth(obj_mat(bpy.context.object,m))
-def castle(loc,m,s=1.0,slump=0.0):
-    x,y,z=loc
-    h=1.3*s*(1-0.8*slump)
-    b=cyl(0.62*s*(1+0.9*slump),h,(x,y,z+h/2),m,v=4,r2=0.5*s*(1+1.3*slump),rot=(0,0,math.pi/4)) if slump<0.01 else cyl(0.9*s*(1+0.9*slump),h,(x,y,z+h/2),m,v=48,r2=0.4*s)
-    md=b.modifiers.new("bv","BEVEL"); md.width=0.02*s; md.segments=3
-    if slump<0.3:
-        for i in range(4):
-            a=math.pi/2*i+math.pi/4; box((0.07*s,0.07*s,0.07*s),(x+0.30*s*math.cos(a),y+0.30*s*math.sin(a),z+h+0.05*s),m,0.015*s,(0,0,a))
-    return b
+def castle(loc,m,s=1.0,slump=0.0,pile=False):
+    x,y,z=loc; k=1-0.8*slump
+    h=1.25*s*k; rb=0.78*s*(1+1.1*slump); rt=0.58*s*(1+1.6*slump)
+    if pile: rb=0.78*s*(1+1.3*slump); rt=0.58*s*(1-0.85*slump); h=1.25*s*(1-0.45*slump)
+    body=cyl(rb,h,(x,y,z+h/2),m,v=8,r2=rt,rot=(0,0,math.pi/8))
+    if slump<0.55:
+        for i in range(8):
+            a=i*math.pi/4+math.pi/8; box((0.10*s,0.07*s,0.09*s),(x+rt*0.93*math.cos(a),y+rt*0.93*math.sin(a),z+h+0.045*s),m,0.012*s,(0,0,a))
+        for a in (math.pi/4,3*math.pi/4,5*math.pi/4,7*math.pi/4):
+            tx,ty=x+0.78*s*math.cos(a),y+0.78*s*math.sin(a); th=0.8*s*k
+            cyl(0.2*s,th,(tx,ty,z+th/2),m,v=16,r2=0.16*s)
+            for j in range(6):
+                aa=j*math.pi/3; box((0.06*s,0.05*s,0.07*s),(tx+0.15*s*math.cos(aa),ty+0.15*s*math.sin(aa),z+th+0.035*s),m,0.01*s,(0,0,aa))
+        door=box((0.14*s,0.05*s,0.26*s),(x-0.0,y-rb*0.88,z+0.14*s),mat("door",(0.05,0.03,0.02),0.9),0.03*s,(0,0,0))
+        for i in range(2): bpy.ops.mesh.primitive_torus_add(major_radius=(rb+rt)/2*(0.82+0.12*i),minor_radius=0.012*s,location=(x,y,z+h*(0.35+0.3*i)),major_segments=8,minor_segments=6,rotation=(0,0,math.pi/8)); obj_mat(bpy.context.object,m)
+    return body
+def bucket(loc,rot,s=1.0):
+    BK=mat("bk",(0.12,0.32,0.8),0.5)
+    c=cyl(0.5*s,0.75*s,loc,BK,rot=rot,v=48,r2=0.38*s)
+    return c
 def ground(r=6,z=0,m=None):
     bpy.ops.mesh.primitive_circle_add(radius=r,fill_type='NGON',location=(0,0,z),vertices=96); return obj_mat(bpy.context.object,m or GROUND)
 def lights(k=420,tilt=0):
@@ -115,8 +129,42 @@ def bgl(y=1.4,seed=3):
     for j in range(5):
         for i in range(6):
             r=0.62; grain(r,((i-2.5)*1.25+(0.62 if j%2 else 0),y+rnd.uniform(0,0.4),(j-2)*1.1-0.1),seed*70+j*9+i)
+
+def sc101():
+    ground(); k=seg(T,0.1,0.85); castle((0,0,0),DRY,1.0,slump=sm(k),pile=True)
+    rnd=random.Random(4)
+    for i in range(70):
+        a=rnd.uniform(0,6.28); v=rnd.uniform(0.3,1.1); ph=seg(T,0.1+rnd.uniform(0,0.2),1.0)
+        r=0.5+v*1.4*ph; z=max(0.03,0.9*(1-ph)**2*rnd.uniform(0.4,1.1)+0.03)
+        grain(0.032,(r*math.cos(a),r*math.sin(a),z),i)
+    cam(lerpv((4.2,-5.0,2.2),(3.4,-4.4,1.4),sm(T)),(0,0,0.55),46,4)
+def sc102():
+    ground(); castle((0,0,0),WET,1.0); hit=seg(T,0,0.62)
+    if T<0.64: sphere(0.08,(0.0,0.0,2.4-1.05*hit),WATER,16,(0.8,0.8,1.2+0.4*hit))
+    else:
+        k=seg(T,0.64,1.0)
+        for i in range(8):
+            a=i*0.785; sphere(0.025,(0.35*k*math.cos(a),0.35*k*math.sin(a),1.28+0.25*k*(1-k)*3),WATER,10)
+    cam(lerpv((4.0,-4.8,2.0),(3.2,-4.0,1.6),sm(T)),(0,0,0.9),46,4)
+def sc103():
+    W2=mat("pud",(0.15,0.4,0.9),0.12,**{"Transmission Weight":0.5,"Emission Color":(0.1,0.3,0.9,1),"Emission Strength":0.1})
+    ground(); sl=seg(T,0.3,0.95); castle((0,0,0),WET,1.0,slump=sm(sl))
+    pl=cyl(0.3+1.6*sm(seg(T,0.35,1.0)),0.012,(0,0,0.01),W2,v=64)
+    ang=lerp(0.9,2.3,sm(seg(T,0.0,0.45))); bucket((1.5,-0.1,2.4),(0.0,ang,0.0))
+    if T>0.25:
+        f=(T*DUR*1.6)
+        for i in range(16):
+            u=(i/16+f)%1.0; sphere(0.05,(1.15-1.0*u,-0.1,2.3-2.25*u*u-0.1*u),WATER,10)
+    cam(lerpv((4.2,-5.2,2.2),(3.5,-4.4,1.6),sm(T)),(0.3,0,0.9),44,4)
+def sc104():
+    ground(r=4,m=GROUND); rnd=random.Random(2)
+    for i in range(90): grain(rnd.uniform(0.05,0.09),(rnd.uniform(-1.3,1.3),rnd.uniform(-1.3,1.3),0.07),i+9)
+    castle((0,1.6,0),DRY,0.5)
+    k=sm(T); cam(lerpv((2.8,-3.6,1.7),(0.25,-0.9,0.28),k),lerpv((0,0.8,0.5),(0,0,0.05),k),lerp(40,60,k),lerp(4,2.4,k))
+D3={101:sc101,102:sc102,103:sc103,104:sc104}
 def scene():
     lights()
+    if SCN in D3: D3[SCN](); return
     if SCN==1:  # dry sand won't hold
         ground(); k=sm(T)
         hh=1.5-0.7*k; b=cyl(1.1+0.8*k,hh,(0,0,hh/2),DRY,v=64,r2=0.12)
@@ -129,9 +177,9 @@ def scene():
         ground(); castle((0,0,0),WET,1.0); sphere(0.08,(0.0,0.0,2.3-0.9*sm(T)),WATER,16,(0.8,0.8,1.2))
         cam((3.6,-4.4,2.0),(0,0,0.9),46,4)
     elif SCN==3:  # bucket: slump
-        W2=mat("pud",(0.15,0.4,0.9),0.05,**{"Transmission Weight":0.5,"Emission Color":(0.1,0.3,0.9,1),"Emission Strength":0.15})
+        W2=mat("pud",(0.15,0.4,0.9),0.05,**{"Transmission Weight":0.5,"Emission Color":(0.1,0.3,0.9,1),"Emission Strength":0.1})
         ground(); sphere(1.0,(0,0,0.0),WET,48,(1.2,1.2,0.38)); pl=cyl(1.9,0.012,(0,0,0.01),W2,v=64)
-        bk=cyl(0.5,0.7,(1.3,-0.3,1.9),BLUE,rot=(0.0,2.2,0.0),v=48,r2=0.4)
+        bk=bucket((1.3,-0.3,1.9),(0.0,2.2,0.0))
         for i in range(14): sphere(0.05,(0.7-0.04*i,-0.28,1.55-0.12*i*(1+0.1*i)),WATER,12)
         cam((3.8,-4.6,2.0),(0.2,0,0.6),44,4)
     elif SCN==4:  # zoom into grains (question)
@@ -163,7 +211,7 @@ def scene():
         cam((0.2,-3.6,0.2),(0,0,0),50,3.0)
     elif SCN==10: # flooded
         lattice(9,9,0.32,0,7)
-        bpy.ops.mesh.primitive_cube_add(location=(0,0,-0.5)); o=bpy.context.object; o.scale=(3.4,1.6,1.0); o.location=(0,0,-0.1); obj_mat(o,WATER)
+        bpy.ops.mesh.primitive_cube_add(location=(0,0,-0.5)); o=bpy.context.object; o.scale=(3.4,1.6,0.9); o.location=(0,0,-0.35); obj_mat(o,WATER)
         cam((0.2,-4.4,0.5),(0,0,0.2),55,3.0)
     elif SCN==11: # grains slide
         rnd=random.Random(8); sh=sm(T)
