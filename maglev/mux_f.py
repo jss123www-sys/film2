@@ -5,13 +5,14 @@ N=int(os.environ.get("NFR","1990"))
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 RAQM=features.check("raqm")
 import numpy as np
+GR=float(os.environ.get("GR","0.5"))
 def grade(im):
-    # Levi 9.12: renders were too bright / pale -> darker, deeper, more saturated
-    x=np.asarray(im).astype(np.float32)/255
-    x=(x*0.93)**1.22
-    x=x+0.05*np.sin((x-0.5)*np.pi)
+    # Levi 9.12: raw render too bright/pale, full grade too much -> balanced middle (GR 0..1)
+    k=GR; x=np.asarray(im).astype(np.float32)/255
+    x=(x*(1-0.07*k))**(1+0.22*k)
+    x=x+0.05*k*np.sin((x-0.5)*np.pi)
     l=(x*np.array([0.2126,0.7152,0.0722],dtype=np.float32)).sum(-1,keepdims=True)
-    x=l+(x-l)*1.3
+    x=l+(x-l)*(1+0.3*k)
     return Image.fromarray((np.clip(x,0,1)*255).astype(np.uint8))
 def heb(s): return s if RAQM else s[::-1]
 def V(a): return a/SP+(GAP if a>=CUT else 0.0)

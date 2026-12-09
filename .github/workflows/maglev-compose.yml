@@ -5,6 +5,9 @@ on:
       run:
         description: 'render run id'
         required: true
+      gr:
+        description: 'grade 0..1'
+        default: '0.5'
 jobs:
   video:
     permissions:
@@ -27,7 +30,7 @@ jobs:
           pip install -q pillow numpy
           ls fr | wc -l
           mkdir w && mv fr w/fr && cd w && cp ../repo/maglev/mux_f.py ../repo/maglev/words_f.json . && cp ../repo/maglev/voice_f.mp3 voice.mp3
-          python3 mux_f.py
+          GR=${{ inputs.gr }} python3 mux_f.py
           mkdir ../out && cp final.mp4 ../out/maglev_full.mp4 && cp log.txt ../out/ && cd ../out
           for t in 2 9 12 18 23 26 31 36 40 46 51 56 59 62 65; do ffmpeg -v error -y -ss $t -i maglev_full.mp4 -frames:v 1 -q:v 3 s$t.jpg; done
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
