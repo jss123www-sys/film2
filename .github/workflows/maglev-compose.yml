@@ -8,6 +8,9 @@ on:
       run2:
         description: 'optional patch run id'
         default: ''
+      run3:
+        description: 'optional patch run id'
+        default: ''
       gr:
         description: 'grade 0..1'
         default: '0.5'
@@ -35,6 +38,14 @@ jobs:
           pattern: fr-*
           merge-multiple: true
           run-id: ${{ inputs.run2 }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.run3 != '' }}
+        with:
+          path: fr
+          pattern: fr-*
+          merge-multiple: true
+          run-id: ${{ inputs.run3 }}
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libraqm0 libfribidi0
