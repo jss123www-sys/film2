@@ -404,6 +404,255 @@ if SCN==1:   # HOOK: same knife, two onions. the warm one pours gas, the frozen 
     camera(Vector((0.10*T-0.02,-3.75+0.25*T,1.7)),Vector((0.0,-0.1,0.5)),lens=40,fstop=3.2,focus=3.5)
     lights()
 
+
+# ============================ extra materials / props for scenes 3-6 ============================
+def gel_mat(name,col,deep,rough=0.18,sss=0.6,bump=0.3,scale=30.0,coat=0.8):
+    """wet living tissue: colour blotches, subsurface glow, fine cell-sap speckle"""
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    n=N(nt,"ShaderNodeTexNoise",Scale=scale,Detail=8.0,Roughness=0.6); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=scale*7); L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    cr=ramp(nt,[(0.3,deep),(0.7,col)]); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"])
+    h=math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',v.outputs["Distance"],vb=0.4))
+    bm=N(nt,"ShaderNodeBump",Strength=bump,Distance=0.01); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.1
+    b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.4,0.5); b.inputs["Subsurface Scale"].default_value=0.06
+    return m
+WALLM=gel_mat("wallm",(0.40,0.05,0.22),(0.16,0.012,0.08),0.3,0.3,0.6,22.0,0.5)
+CYTO=gel_mat("cyto",(0.90,0.62,0.68),(0.72,0.36,0.50),0.16,0.7,0.3,26.0)
+CYTOC=gel_mat("cytoc",(0.66,0.74,0.86),(0.42,0.52,0.74),0.3,0.5,0.4,26.0,0.4)
+VAC=gel_mat("vac",(0.95,0.80,0.25),(0.80,0.55,0.10),0.1,0.8,0.2,40.0,1.0)
+NUC=gel_mat("nuc",(0.50,0.16,0.36),(0.28,0.06,0.22),0.35,0.4,0.8,90.0,0.3)
+ENZ=simple("enz",(1.0,0.36,0.03),0.25,0.4,300,coat=0.6,emit=(1.0,0.3,0.02),es=1.2)
+ENZC=simple("enzc",(0.25,0.45,0.95),0.3,0.4,300,coat=0.6,emit=(0.15,0.35,1.0),es=0.5)
+SULF=simple("sulf",(1.0,0.82,0.10),0.2,0.5,200,coat=0.8,emit=(1.0,0.75,0.05),es=1.0)
+GLASSM=simple("glassm",(0.92,0.97,1.0),0.03,0.0,trans=1.0,ior=1.45)
+PLAST=simple("plast",(0.50,0.57,0.63),0.35,0.25,55,coat=0.3)
+PLASTD=simple("plastd",(0.45,0.52,0.60),0.4,0.3,55,coat=0.2)
+LEDM=simple("ledm",(0.8,0.95,1.0),0.2,0.0,emit=(0.75,0.92,1.0),es=6.0)
+LEAFO=simple("leafo",(0.10,0.36,0.08),0.35,0.5,45,coat=0.4)
+def soil_mat(name,dark,lite):
+    m,nt,b=NM(name); tc=N(nt,"ShaderNodeTexCoord")
+    v=N(nt,"ShaderNodeTexVoronoi",Scale=60.0); L(nt,tc.outputs["Object"],v.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=9.0,Detail=12.0,Roughness=0.75); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    n2=N(nt,"ShaderNodeTexNoise",Scale=260.0,Detail=4.0); L(nt,tc.outputs["Object"],n2.inputs["Vector"])
+    cr=ramp(nt,[(0.25,dark),(0.6,lite),(0.85,(lite[0]*1.5,lite[1]*1.45,lite[2]*1.4))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"])
+    mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=0.7
+    c2=ramp(nt,[(0.0,(0.35,0.3,0.28)),(0.35,(1,1,1))]); L(nt,v.outputs["Distance"],c2.inputs["Fac"]); L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,c2.outputs["Color"],mx.inputs[7]); L(nt,mx.outputs[2],b.inputs["Base Color"])
+    h=math_(nt,'ADD',math_(nt,'MULTIPLY',v.outputs["Distance"],vb=1.0),math_(nt,'ADD',n.outputs["Fac"],math_(nt,'MULTIPLY',n2.outputs["Fac"],vb=0.3)))
+    bm=N(nt,"ShaderNodeBump",Strength=1.0,Distance=0.03); L(nt,h,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.92; return m
+def blob(loc,sc,m,seed=0,amp=0.12,seg=40,freq=1.6):
+    """organic lump: sphere with low-frequency noise so nothing is a perfect ball"""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=seg//2); o=bpy.context.object
+    for v in o.data.vertices:
+        k=1+amp*noise.noise(Vector(v.co)*freq+Vector((seed*3.1,seed,0))); v.co=(v.co.x*sc[0]*k,v.co.y*sc[1]*k,v.co.z*sc[2]*k)
+    smooth(o); o.location=loc; put(o,m); return o
+def cushion(loc,size,m,seed=0,amp=0.035,bw=0.4):
+    """soft rounded slab (a cell body): super-ellipsoid with gentle noise"""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=56,ring_count=28); o=bpy.context.object; e=0.42
+    for v in o.data.vertices:
+        x,y,z=v.co; sg=lambda a: (abs(a)**e)*(1 if a>=0 else -1)
+        k=1+amp*noise.noise(Vector((x,y,z))*1.4+Vector((seed*2.7,seed*0.3,0)))
+        v.co=(sg(x)*size[0]/2*k,sg(y)*size[1]/2,sg(z)*size[2]/2*k)
+    smooth(o); o.location=loc; put(o,m); return o
+def plant_cell(x,z,w,h,seed=0,y=0.0,cold=False,leak=0.0,lod=False):
+    r=random.Random(seed)
+    cushion((x,y+0.10,z),(w,0.30,h),WALLM,seed)                                   # cell wall
+    cushion((x,y+0.0,z),(w-0.05,0.26,h-0.05),CYTOC if cold else CYTO,seed+1,0.02) # cytoplasm pillow bulging forward
+    blob((x+r.uniform(-0.02,0.02),y-0.085,z-h*0.10),(w*0.30,0.06,h*0.30),VAC,seed,0.10)               # vacuole: sulfur store
+    blob((x+r.uniform(-0.06,0.06),y-0.10,z+h*0.30),(w*0.14,0.05,w*0.14),NUC,seed+2,0.08)               # nucleus
+    blob((x+r.uniform(-0.06,0.06)+0.012,y-0.135,z+h*0.30+0.01),(w*0.05,0.02,w*0.05),simple("nucl%d"%seed,(0.2,0.03,0.12),0.4,0.3),seed)  # nucleolus
+    if lod: return
+    for k in range(8):                                                             # sulfur grains kept inside the vacuole
+        a=r.uniform(0,6.28); rr=r.uniform(0,0.8); blob((x+math.cos(a)*w*0.2*rr,y-0.14,z-h*0.10+math.sin(a)*h*0.2*rr),(0.014,0.012,0.014),SULF,seed+k,0.2,12)
+    for k in range(9):                                                             # enzymes locked away near the wall
+        ex=x+r.choice((-1,1))*w*r.uniform(0.30,0.40)*(1-leak)+leak*r.uniform(-0.1,0.1)*w; ez=z+r.uniform(-h*0.40,h*0.42)
+        blob((ex,y-0.11,ez),(0.02,0.018,0.02),ENZC if cold else ENZ,seed+k+20,0.25,12)
+    for k in range(14):                                                            # tiny organelles
+        blob((x+r.uniform(-w*0.36,w*0.36),y-0.105,z+r.uniform(-h*0.42,h*0.42)),(0.008,0.006,0.008),simple("org",(0.75,0.35,0.5),0.4,0.0),k,0.2,8)
+def tissue(cols,rows,w=0.40,h=0.86,y=0.0,seed=0,cold=False,skip=(),lod=False):
+    r=random.Random(seed); cells=[]
+    for iz in range(rows):
+        for ix in range(cols):
+            x=(ix-(cols-1)/2)*(w+0.012); z=iz*(h+0.012)+(h*0.5 if ix%2 else 0.0)
+            if (ix,iz) in skip: continue
+            plant_cell(x,z,w*r.uniform(0.97,1.0),h*r.uniform(0.97,1.0),seed+ix*7+iz*13,y,cold,0.0,lod); cells.append((x,z))
+    return cells
+def big_blade(loc,rot,L_=3.2,Hh=1.2):
+    me=bpy.data.meshes.new("bl"); P=[(0,0),(L_,0),(L_,Hh),(0,Hh)]
+    me.from_pydata([(-L_/2+p[0],0,p[1]) for p in P],[],[(0,1,2,3)]); me.update()
+    o=bpy.data.objects.new("bl",me); bpy.context.collection.objects.link(o)
+    sd=o.modifiers.new("s","SOLIDIFY"); sd.thickness=0.05; sd.offset=0
+    # ground bevel: taper the bottom edge to a razor
+    bm_=bmesh.new(); bm_.from_mesh(me); bmesh.ops.subdivide_edges(bm_,edges=[e for e in bm_.edges if abs(e.verts[0].co.z-e.verts[1].co.z)>0.1],cuts=6); bm_.to_mesh(me); bm_.free()
+    put(o,STEEL); o.location=loc; o.rotation_euler=rot; return o
+def thermometer(loc,level,hot=True,s=1.0):
+    lathe("thg",[(0.0,0.0),(0.06,0.0),(0.075,0.05),(0.06,0.11),(0.028,0.14),(0.028,0.9),(0.0,0.92)],GLASSM,loc=loc,sx=s,sy=s)
+    c=(0.95,0.08,0.04) if hot else (0.10,0.35,1.0); m=simple("thm%d"%hot,c,0.2,0.0,emit=c,es=2.5)
+    lathe("thl",[(0.0,0.01),(0.045,0.012),(0.055,0.05),(0.045,0.10),(0.014,0.13),(0.014,0.13+0.72*level),(0.0,0.14+0.72*level)],m,loc=loc,sx=s,sy=s)
+    for k in range(9): box("tick",(loc[0]+0.05*s,loc[1]-0.02,loc[2]+0.2+0.075*k),(0.04 if k%2 else 0.06,0.006,0.006),simple("tk",(0.9,0.9,0.9),0.4,0.0),0.0)
+def onion_leaves(base,n=5,hh=1.1,seed=0):
+    r=random.Random(seed)
+    for i in range(n):
+        cu=bpy.data.curves.new("lf",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('BEZIER'); sp.bezier_points.add(2)
+        lean=r.uniform(-0.45,0.45); dy=r.uniform(-0.12,0.12); H2=hh*r.uniform(0.7,1.05)
+        pts=[(0,0,0),(lean*0.35,dy*0.5,H2*0.55),(lean*1.1,dy,H2)]
+        for bp,p,rad in zip(sp.bezier_points,pts,(1.0,0.8,0.08)): bp.co=p; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=rad
+        cu.bevel_depth=0.022; cu.bevel_resolution=4; cu.resolution_u=16
+        o=bpy.data.objects.new("lf",cu); bpy.context.collection.objects.link(o); o.location=base; o.data.materials.append(LEAFO)
+def root_system(base,n=11,depth=0.8,seed=0,spread=0.6):
+    r=random.Random(seed)
+    for i in range(n):
+        cu=bpy.data.curves.new("rt",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('BEZIER'); sp.bezier_points.add(3)
+        a=(i/(n-1)-0.5)*2; D=depth*r.uniform(0.6,1.0)
+        pts=[(a*0.05,0,0),(a*spread*0.35+r.uniform(-0.05,0.05),r.uniform(-0.03,0.03),-D*0.35),(a*spread*0.7+r.uniform(-0.08,0.08),r.uniform(-0.05,0.05),-D*0.7),(a*spread+r.uniform(-0.1,0.1),r.uniform(-0.05,0.05),-D)]
+        for bp,p,rad in zip(sp.bezier_points,pts,(1.0,0.7,0.45,0.1)): bp.co=p; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=rad
+        cu.bevel_depth=0.009; cu.bevel_resolution=3; cu.resolution_u=14
+        o=bpy.data.objects.new("rt",cu); bpy.context.collection.objects.link(o); o.location=base; o.data.materials.append(ROOT)
+def soil_block(center,size,m,seed=0):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=center); o=bpy.context.object; o.scale=size; bpy.ops.object.transform_apply(scale=True)
+    sb=o.modifiers.new("sd","SUBSURF"); sb.subdivision_type='SIMPLE'; sb.levels=5; sb.render_levels=6
+    t=bpy.data.textures.new("st%d"%seed,'CLOUDS'); t.noise_scale=0.09; t.noise_depth=4
+    d=o.modifiers.new("dp","DISPLACE"); d.texture=t; d.strength=0.06; d.texture_coords='GLOBAL'
+    t2=bpy.data.textures.new("sv%d"%seed,'VORONOI'); t2.noise_scale=0.05
+    d2=o.modifiers.new("dp2","DISPLACE"); d2.texture=t2; d2.strength=0.025; d2.texture_coords='GLOBAL'
+    smooth(o); put(o,m); return o
+def backdrop(col=(0.006,0.085,0.10),y=3.0):
+    bpy.ops.mesh.primitive_plane_add(size=40,location=(0,y,1),rotation=(math.pi/2,0,0)); p=bpy.context.object
+    m,nt,b=NM("bd"); tc=N(nt,"ShaderNodeTexCoord"); n=N(nt,"ShaderNodeTexNoise",Scale=0.35,Detail=3.0); L(nt,tc.outputs["Object"],n.inputs["Vector"])
+    cr=ramp(nt,[(0.3,(col[0]*0.4,col[1]*0.4,col[2]*0.4)),(0.75,(col[0]*1.8,col[1]*1.8,col[2]*1.8))]); L(nt,n.outputs["Fac"],cr.inputs["Fac"]); L(nt,cr.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.9
+    put(p,m)
+def motes(n,seed,xr,yr,zr,col=(1.0,0.85,0.6),es=3.0,sz=0.006):
+    r=random.Random(seed); m=simple("mote%d"%seed,col,0.4,0.0,emit=col,es=es); bm_=bmesh.new()
+    for i in range(n):
+        res=bmesh.ops.create_icosphere(bm_,subdivisions=1,radius=sz*r.uniform(0.4,1.4)); p=Vector((r.uniform(*xr),r.uniform(*yr),r.uniform(*zr)))
+        for v in res["verts"]: v.co+=p
+    me=bpy.data.meshes.new("motes"); bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new("motes",me); bpy.context.collection.objects.link(o); put(o,m)
+def micro_lights():
+    for loc,e,col,size,tg in (((-2.6,-3.2,3.2),520,(1.0,0.82,0.66),2.0,(0,0,1.6)),((3.0,-2.6,0.6),90,(0.5,0.75,1.0),3.0,(0,0,1.6)),
+                              ((0.8,2.2,2.4),600,(1.0,0.45,0.55),2.5,(0,0,1.6)),((0,-1.5,-1.2),60,(1.0,0.7,0.8),3.0,(0,0,1.5))):
+        aim(light('AREA',loc,e,col,size),tg)
+
+if SCN==3:    # INSIDE: the blade tears a column of cells open, enzymes meet the sulfur store, gas is born
+    backdrop((0.05,0.008,0.04)); 
+    tissue(7,5,0.40,0.86,0.75,seed=50,lod=True)                                     # deep layer, out of focus
+    skip={(3,1),(3,2)} if T>0.3 else set()
+    tissue(6,5,0.40,0.86,0.0,seed=3,skip=skip)
+    cut=sm(T*1.4)
+    big_blade((0.75-0.25*cut,-0.02,1.02),(math.radians(8),math.radians(0),math.radians(0)),3.4,2.6) if False else None
+    bl=big_blade((0.30,-0.10,2.75-1.45*cut),(math.radians(-10),math.radians(-28),0),2.6,2.4)
+    # torn cells: collapsed wall rags, spilled sap, enzymes (orange) swarming the sulfur grains (yellow)
+    r=random.Random(9); cx,cz=0.21,1.55
+    for k in range(6): blob((cx+r.uniform(-0.2,0.2),0.10,cz+r.uniform(-0.5,0.4)),(r.uniform(0.08,0.16),0.05,r.uniform(0.10,0.2)),WALLM,k,0.5,24,2.5)
+    blob((cx,0.02,cz-0.1),(0.26,0.07,0.52),gel_mat("sap",(0.98,0.80,0.72),(0.92,0.60,0.56),0.06,0.8,0.15,18.0,1.0),4,0.25)
+    for k in range(34):
+        a=r.uniform(0,6.28); rr=r.uniform(0,1)**0.6; p=(cx+math.cos(a)*0.2*rr,-0.07+r.uniform(-0.02,0.02),cz-0.1+math.sin(a)*0.42*rr)
+        blob(p,(0.02,0.018,0.02),ENZ if k%2 else SULF,k,0.25,12)
+    for k in range(26): droplet((cx+r.uniform(-0.45,0.45),-0.16,cz+r.uniform(-0.8,0.5)),r.uniform(0.006,0.02)) if False else blob((cx+r.uniform(-0.4,0.4),-0.15,cz+r.uniform(-0.8,0.5)),(r.uniform(0.008,0.02),)*3,JUICE,k,0.1,12)
+    g=sm(T*1.6-0.3)
+    if g>0.02:
+        smoke((cx-0.05,-0.22,cz-0.1),0.34,1.9*g+0.3,dens=80.0,seed=0.7); smoke((cx+0.16,-0.2,cz+0.1),0.26,1.5*g+0.2,dens=60.0,seed=3.0)
+    motes(160,3,(-1.4,1.4),(-1.2,0.6),(0.0,3.6),(1.0,0.8,0.85),2.0,0.005)
+    camera(Vector((0.25-0.3*T,-4.3+0.5*T,1.95)),Vector((0.1,0,1.85)),lens=44,fstop=2.8,focus=4.0-0.5*T)
+    micro_lights()
+elif SCN==4:  # COLD vs WARM: the same cell, fast enzymes in the heat, frozen slow ones in the cold
+    backdrop((0.02,0.03,0.05))
+    tissue(7,5,0.40,0.86,1.0,seed=70,lod=True)
+    # warm cell (top) torn, enzymes everywhere with speed streaks
+    r=random.Random(5)
+    plant_cell(0,2.55,1.15,1.05,11,0.0,False,leak=1.0)
+    for k in range(40):
+        a=r.uniform(0,6.28); p=Vector((math.cos(a)*r.uniform(0.05,0.5),-0.16,2.55+math.sin(a)*r.uniform(0.05,0.45)))
+        blob(p,(0.024,0.02,0.024),ENZ,k,0.25,12)
+        for j in range(1,5): blob(p-Vector((math.cos(a+1.4),0,math.sin(a+1.4)))*0.03*j,(0.02*(1-j*0.18),)*3,ENZ,k,0.1,8)        # motion trail
+    smoke((0.0,-0.3,2.5),0.55,1.5,dens=90.0,seed=0.4); smoke((-0.3,-0.3,2.4),0.4,1.3,dens=60.0,seed=2.5); smoke((0.32,-0.3,2.45),0.4,1.4,dens=60.0,seed=5.0)
+    thermometer((0.78,-0.45,2.05),0.85,True,1.0)
+    # cold cell (bottom): frosted, enzymes sluggish and few, a thin wisp
+    plant_cell(0,0.75,1.15,1.05,12,0.0,True,leak=0.25)
+    bm_=bmesh.new()
+    for i in range(5200):
+        a=r.uniform(0,6.28); rr=r.uniform(0.55,1.03) if r.random()<0.8 else r.uniform(0,1)
+        p=Vector((math.cos(a)*0.58*rr,-0.12+r.uniform(-0.05,0.02)-0.06*(1-rr),0.75+math.sin(a)*0.53*rr))
+        if noise.noise(p*5)<-0.2: continue
+        sz=r.uniform(0.004,0.011); res=bmesh.ops.create_cube(bm_,size=1.0); q=Euler((r.uniform(0,3),r.uniform(0,3),r.uniform(0,3))).to_matrix()
+        for v in res["verts"]: v.co=p+q@(Vector(v.co)*sz)
+    me=bpy.data.meshes.new("fr"); bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new("fr",me); bpy.context.collection.objects.link(o); put(o,HOAR)
+    for k in range(7): ice_cube((r.uniform(-0.75,0.75),-0.22,0.12+r.uniform(-0.04,0.04)),r.uniform(0.09,0.15),r.uniform(0,3))
+    smoke((0.05,-0.25,1.2),0.12,0.5,dens=50.0,seed=1.1)
+    cold_mist((0,-0.3,0.0),1.5,0.8,1.0)
+    thermometer((0.78,-0.45,0.25),0.12,False,1.0)
+    motes(120,4,(-1.3,1.3),(-1.0,0.5),(0.0,4.0),(0.9,0.95,1.0),1.5,0.005)
+    camera(Vector((0.2*T-0.1,-5.3+0.4*T,2.2)),Vector((0.05,0,1.95)),lens=40,fstop=3.5,focus=5.0)
+    for loc,e,col,size,tg in (((-2.6,-3.0,4.4),620,(1.0,0.72,0.45),2.0,(0,0,2.5)),((2.8,-3.0,0.2),320,(0.45,0.72,1.0),2.5,(0,0,0.8)),
+                              ((0.8,2.0,2.6),420,(1.0,0.5,0.55),2.5,(0,0,1.7)),((-2.5,-2.0,0.5),60,(0.7,0.85,1.0),3.0,(0,0,0.8))):
+        aim(light('AREA',loc,e,col,size),tg)
+elif SCN==5:  # SOIL: onions drink sulfur from the ground. rich soil (top) = fierce onion, poor soil (bottom) = mild
+    backdrop((0.02,0.10,0.12),2.4)
+    for z0,rich in ((2.15,1),(0.0,0)):
+        sm_=soil_mat("soil%d"%rich,(0.035,0.016,0.008) if rich else (0.20,0.14,0.085),(0.13,0.065,0.03) if rich else (0.40,0.31,0.20))
+        soil_block((0,0.25,z0+0.42),(2.3,1.1,0.95),sm_,rich)
+        r=random.Random(20+rich)
+        for k in range(30): blob((r.uniform(-1.05,1.05),-0.30+r.uniform(-0.03,0.02),z0+r.uniform(0.02,0.82)),(r.uniform(0.02,0.06),0.03,r.uniform(0.015,0.045)),simple("peb%d"%(k%5),(0.30+0.05*(k%5),0.27+0.04*(k%5),0.24),0.8,0.8,60),k,0.3,16)
+        for k in range(120 if rich else 7):
+            p=(r.uniform(-1.05,1.05),-0.31,z0+r.uniform(0.03,0.80)); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=r.uniform(0.010,0.022),location=p,rotation=(r.uniform(0,3),r.uniform(0,3),0)); put(bpy.context.object,SULF)
+        # grass + mulch on the surface
+        for k in range(90):
+            gx=r.uniform(-1.12,1.12); gy=r.uniform(-0.28,0.75)
+            bpy.ops.mesh.primitive_cone_add(radius1=0.012,radius2=0.0,depth=r.uniform(0.10,0.26),location=(gx,gy,z0+0.99),rotation=(r.uniform(-0.3,0.3),r.uniform(-0.4,0.4),0),vertices=4); put(bpy.context.object,LEAF)
+        bz=z0+0.93+OH*0.12
+        o=onion_half((0,-0.30,bz),(0,0,0),False,3+rich,roots=False); 
+        if not rich: o.scale=(0.82,0.82,0.82)
+        onion_leaves((0,-0.24,bz+OH*(1.25 if rich else 1.0)),6 if rich else 4,1.0 if rich else 0.7,rich)
+        root_system((0,-0.31,bz-OH*(0.9 if rich else 0.74)),13 if rich else 8,0.72 if rich else 0.5,rich,0.75)
+        if rich:
+            for k in range(26):       # sulfur travelling up the roots into the bulb
+                u=k/26; blob((math.sin(u*9)*0.25*(1-u),-0.33,z0+0.25+u*0.75),(0.016,)*3,SULF,k,0.3,8)
+            smoke((0,-0.42,bz+0.1),0.36,1.0,dens=70.0,seed=0.3)
+        else: smoke((0,-0.42,bz+0.1),0.10,0.35,dens=40.0,seed=0.3)
+    motes(90,5,(-1.3,1.3),(-1.2,0.3),(0.0,4.4),(1.0,0.9,0.6),2.0,0.005)
+    camera(Vector((0.2*T-0.1,-6.3+0.4*T,2.5)),Vector((0,0,2.25)),lens=40,fstop=4.0,focus=5.9)
+    for loc,e,col,size,tg in (((-3.0,-3.5,5.5),1100,(1.0,0.82,0.55),2.0,(0,0,2.2)),((3.0,-3.0,1.0),140,(0.5,0.75,1.0),3.0,(0,0,1.5)),
+                              ((1.6,0.6,5.2),420,(1.0,0.8,0.5),2.0,(0,-0.3,2.6)),((0,-2.5,-0.6),50,(1,0.9,0.8),3.0,(0,0,1.0))):
+        aim(light('AREA',loc,e,col,size),tg)
+elif SCN==6:  # PAYOFF: 30 minutes in the fridge before cutting
+    W.node_tree.nodes["Background"].inputs[1].default_value=0.03
+    # fridge interior: ribbed plastic walls, glass shelves with trim, LED strip, door shelf with bottles
+    FW,FD,FH=2.3,1.5,3.6
+    box("fback",(0,FD/2,FH/2),(FW,0.08,FH),PLAST,0.0); box("fl",(-FW/2,0,FH/2),(0.08,FD,FH),PLAST,0.0); box("fr",(FW/2,0,FH/2),(0.08,FD,FH),PLAST,0.0)
+    box("ftop",(0,0,FH),(FW,FD,0.08),PLAST,0.0); box("fbot",(0,0,-0.04),(FW,FD,0.08),PLAST,0.0)
+    for k in range(18): box("rib",(-FW/2+0.13*k+0.06,FD/2-0.05,FH/2),(0.045,0.03,FH),PLAST,0.012)
+    box("led",(0,0.0,FH-0.07),(FW*0.7,0.10,0.03),LEDM,0.01)
+    for sz in (1.2,2.45):
+        box("gshelf",(0,0.02,sz),(FW-0.1,FD-0.12,0.035),GLASSM,0.006); box("trim",(0,-FD/2+0.09,sz),(FW-0.08,0.05,0.06),PLASTD,0.015)
+        for sx_ in (-1,1): box("rail",(sx_*(FW/2-0.07),0,sz-0.04),(0.06,FD-0.1,0.05),PLASTD,0.012)
+    box("drawer",(0,-0.05,0.42),(FW-0.16,FD-0.25,0.78),simple("drw",(0.78,0.88,0.92),0.08,0.0,trans=0.75,coat=0.6),0.05)
+    r=random.Random(6)
+    for k in range(7): blob((r.uniform(-0.8,0.8),r.uniform(-0.4,0.3),0.2+0.1*(k%3)),(0.17,0.17,0.15),simple("veg%d"%k,((0.7,0.08,0.05),(0.15,0.4,0.08),(0.85,0.5,0.05))[k%3],0.3,0.4,30,coat=0.5),k,0.08)
+    # hero shelf (z=1.2): the onion in the middle, slowly frosting
+    zs=1.22
+    onion_whole((0.0,-0.28,zs+OH*0.87),1.0,0.6,2).data.materials[0]=SKINF
+    frost_shards((0.0,-0.28,zs+OH*0.87),(0,0,0.6),170,seed=8,face=False); frost_shards((0.0,-0.28,zs+OH*0.87),(0,0,0.6+math.pi),170,seed=9,face=False)
+    lathe("jar1",[(0.0,0.0),(0.17,0.0),(0.185,0.03),(0.185,0.42),(0.15,0.47),(0.15,0.52),(0.0,0.52)],simple("jam",(0.5,0.03,0.06),0.05,0.0,trans=0.45,coat=1.0),loc=(-0.72,0.15,zs))
+    lathe("lid1",[(0.0,0.0),(0.16,0.0),(0.16,0.06),(0.0,0.06)],simple("lidm",(0.75,0.12,0.1),0.3,0.3,80,metal=0.6),loc=(-0.72,0.15,zs+0.52))
+    lathe("milk",[(0.0,0.0),(0.13,0.0),(0.14,0.03),(0.14,0.5),(0.06,0.68),(0.06,0.76),(0.0,0.76)],GLASSM,loc=(0.72,0.25,zs))
+    lathe("milkin",[(0.0,0.01),(0.125,0.012),(0.13,0.03),(0.13,0.46),(0.0,0.47)],simple("milkw",(0.96,0.95,0.92),0.3,0.0),loc=(0.72,0.25,zs))
+    for k in range(4): blob((-0.45+0.16*k,0.42,zs+0.075),(0.07,0.07,0.092),simple("egg",(0.86,0.72,0.58),0.45,0.3,160),k,0.01)
+    blob((0.52,-0.35,zs+0.10),(0.14,0.11,0.10),simple("lemon",(0.95,0.78,0.08),0.35,0.7,70,coat=0.4),3,0.05)
+    box("butter",(-0.55,-0.38,zs+0.07),(0.34,0.2,0.12),simple("butter",(0.95,0.85,0.4),0.3,0.3,90,coat=0.3),0.025,rot=(0,0,0.3))
+    # top shelf
+    zt=2.47
+    for k,(x,c) in enumerate(((-0.7,(0.85,0.45,0.05)),(-0.25,(0.25,0.5,0.12)),(0.3,(0.6,0.08,0.06)),(0.75,(0.9,0.85,0.7)))):
+        lathe("bt%d"%k,[(0.0,0.0),(0.11,0.0),(0.12,0.03),(0.12,0.38),(0.045,0.55),(0.045,0.72),(0.0,0.72)],simple("btm%d"%k,c,0.06,0.0,trans=0.5,coat=1.0),loc=(x,0.2,zt))
+        lathe("cap%d"%k,[(0.0,0.0),(0.05,0.0),(0.05,0.05),(0.0,0.05)],simple("capm%d"%k,(0.1,0.1,0.12),0.4,0.3,100),loc=(x,0.2,zt+0.72))
+    cold_mist((0,-0.5,zs-0.1),1.1,0.9,0.6)
+    smoke((0.0,-0.3,zs+OH*1.7),0.08,0.3,dens=35.0,seed=1.0)
+    for k in range(34):   # condensation beads on the glass shelf edge
+        droplet((r.uniform(-1.0,1.0),r.uniform(-0.62,-0.45),zs+0.02),r.uniform(0.006,0.016))
+    motes(70,6,(-1.0,1.0),(-1.4,0.2),(0.9,3.2),(0.85,0.95,1.0),2.0,0.004)
+    camera(Vector((0.3-0.4*T,-3.9+0.5*T,1.95)),Vector((0,0,1.72)),lens=40,fstop=3.2,focus=3.6)
+    for loc,e,col,size,tg in (((0,-0.2,FH-0.25),70,(0.75,0.92,1.0),1.4,(0,-0.2,1.3)),((-2.2,-3.6,2.6),170,(1.0,0.78,0.55),2.0,(0,0,1.6)),
+                              ((2.4,-3.2,1.0),60,(0.55,0.8,1.0),3.0,(0,0,1.6)),((0,-0.5,1.05),18,(0.7,0.9,1.0),1.2,(0,-0.3,1.6))):
+        aim(light('AREA',loc,e,col,size),tg)
+
 S.view_settings.look='AgX - Punchy'
 S.render.use_motion_blur=False
 S.cycles.volume_step_rate=1.0; S.cycles.volume_bounces=1
