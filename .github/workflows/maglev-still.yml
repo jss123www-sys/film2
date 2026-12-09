@@ -2,7 +2,7 @@ name: maglev-still
 on:
   workflow_dispatch:
     inputs:
-      res: { description: 'RES percent', default: '40' }
+      res: { description: 'RES percent', default: '50' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -22,7 +22,7 @@ jobs:
         working-directory: maglev
         run: |
           N=$(printf "c%02d" $((${{ strategy.job-index }}+1)))
-          SCN=${{ matrix.c }} TS=3 RES=${{ inputs.res }} SMP=96 OUT=$PWD/$N.png python3 scenes.py 2>&1 | tail -6
+          SCN=${{ matrix.c }} TS=3 RES=${{ inputs.res }} SMP=110 OUT=$PWD/$N.png python3 scenes_t.py 2>&1 | tail -6
       - uses: actions/upload-artifact@v4
         with:
           name: cam-${{ strategy.job-index }}
