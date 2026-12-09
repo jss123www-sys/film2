@@ -279,5 +279,41 @@ elif SCN==6:  # PAYOFF: open fridge, frosted onion, tiny cloud
     camera(Vector((0.4-0.5*T,-3.3,0.95)),Vector((0,0.6,0.85)),lens=36,fstop=4.0)
     lights(1.0,0.5)
 
+
+# ---------------- universal detail pass: micro bump + colour variation on every surface, displacement on big meshes ----------------
+def detail_pass():
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt=m.node_tree; b=nt.nodes.get("Principled BSDF")
+        if not b: continue
+        tc=nt.nodes.new("ShaderNodeTexCoord")
+        n1=nt.nodes.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value=140; n1.inputs["Detail"].default_value=14; n1.inputs["Roughness"].default_value=0.7
+        v=nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value=55
+        nt.links.new(tc.outputs["Object"],n1.inputs["Vector"]); nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
+        add_=nt.nodes.new("ShaderNodeMath"); add_.operation='ADD'
+        nt.links.new(n1.outputs["Fac"],add_.inputs[0]); nt.links.new(v.outputs["Distance"],add_.inputs[1])
+        bm=nt.nodes.new("ShaderNodeBump"); bm.inputs["Strength"].default_value=0.35; bm.inputs["Distance"].default_value=0.02
+        nt.links.new(add_.outputs[0],bm.inputs["Height"])
+        nl=b.inputs["Normal"]
+        if nl.is_linked:
+            src_=nl.links[0].from_socket; nt.links.new(src_,bm.inputs["Normal"])
+        nt.links.new(bm.outputs["Normal"],nl)
+        # roughness breakup
+        rr=nt.nodes.new("ShaderNodeMapRange"); r0=b.inputs["Roughness"].default_value
+        rr.inputs["To Min"].default_value=max(0.02,r0-0.12); rr.inputs["To Max"].default_value=min(1.0,r0+0.22)
+        if not b.inputs["Roughness"].is_linked:
+            nt.links.new(n1.outputs["Fac"],rr.inputs["Value"]); nt.links.new(rr.outputs["Result"],b.inputs["Roughness"])
+    tex=bpy.data.textures.new("dsp",'CLOUDS'); tex.noise_scale=0.18; tex.noise_depth=3
+    for o in bpy.context.scene.objects:
+        if o.type!='MESH' or o is bk: continue
+        d=max(o.dimensions)
+        if d<0.25 or d>8 or len(o.data.polygons)>40000: continue
+        if any(x in o.name for x in ("bl","hd","sh","led","Plane")): continue
+        try:
+            sb=o.modifiers.new("sd","SUBSURF"); sb.levels=1; sb.render_levels=2; sb.subdivision_type='SIMPLE' if len(o.data.polygons)<30 else 'CATMULL_CLARK'
+            dm=o.modifiers.new("dp","DISPLACE"); dm.texture=tex; dm.texture_coords='GLOBAL'; dm.strength=min(0.03,d*0.02); dm.mid_level=0.5
+        except Exception as e: pass
+detail_pass()
+S.cycles.use_denoising=True
 S.render.use_motion_blur=False
 bpy.ops.render.render(write_still=True)
