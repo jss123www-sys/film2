@@ -24,7 +24,7 @@ def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.42):
     def wave(sc,dist,det):
         w=nt.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction=ax; w.inputs["Scale"].default_value=sc*tex; w.inputs["Distortion"].default_value=dist; w.inputs["Detail"].default_value=det; w.inputs["Detail Scale"].default_value=2.0
         nt.links.new(mp.outputs["Vector"],w.inputs["Vector"]); return w
-    w1=wave(6,10,5); w2=wave(38,6,3)
+    w1=wave(7,12,6); w2=wave(55,7,4)
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=2.2; nz.inputs["Detail"].default_value=9; nt.links.new(mp.outputs["Vector"],nz.inputs["Vector"])
     # knots: voronoi on unsquashed coords
     vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value=0.5; vo.feature='DISTANCE_TO_EDGE' if False else 'F1'
@@ -33,8 +33,8 @@ def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.42):
     kn=nt.nodes.new("ShaderNodeMapRange"); kn.inputs["From Min"].default_value=0.0; kn.inputs["From Max"].default_value=0.12; kn.inputs["To Min"].default_value=1.0; kn.inputs["To Max"].default_value=0.0; kn.clamp=True
     nt.links.new(vo.outputs["Distance"],kn.inputs["Value"])
     m1=nt.nodes.new("ShaderNodeMath"); m1.operation='MULTIPLY_ADD'; m1.inputs[1].default_value=0.55; nt.links.new(w1.outputs["Fac"],m1.inputs[0]); nt.links.new(nz.outputs["Fac"],m1.inputs[2])
-    m2=nt.nodes.new("ShaderNodeMath"); m2.operation='MULTIPLY_ADD'; m2.inputs[1].default_value=0.18; nt.links.new(w2.outputs["Fac"],m2.inputs[0]); nt.links.new(m1.outputs[0],m2.inputs[2])
-    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color=(tint[0]*0.45,tint[1]*0.42,tint[2]*0.42,1); ramp.color_ramp.elements[1].color=(*tint,1)
+    m2=nt.nodes.new("ShaderNodeMath"); m2.operation='MULTIPLY_ADD'; m2.inputs[1].default_value=0.34; nt.links.new(w2.outputs["Fac"],m2.inputs[0]); nt.links.new(m1.outputs[0],m2.inputs[2])
+    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color=(tint[0]*0.5,tint[1]*0.46,tint[2]*0.46,1); ramp.color_ramp.elements[1].color=(*tint,1)
     nt.links.new(m2.outputs[0],ramp.inputs[0])
     mk=nt.nodes.new("ShaderNodeMix"); mk.data_type='RGBA'; mk.inputs[7].default_value=(tint[0]*0.2,tint[1]*0.17,tint[2]*0.15,1)
     nt.links.new(kn.outputs[0],mk.inputs[0]); nt.links.new(ramp.outputs["Color"],mk.inputs[6]); nt.links.new(mk.outputs[2],b.inputs["Base Color"])
@@ -42,11 +42,11 @@ def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.42):
     sc=nt.nodes.new("ShaderNodeTexNoise"); sc.inputs["Scale"].default_value=2500; sc.inputs["Detail"].default_value=4
     mps=nt.nodes.new("ShaderNodeMapping"); mps.inputs["Scale"].default_value={'X':(0.03,1.0,1.0),'Y':(1.0,0.03,1.0),'Z':(1.0,1.0,0.03)}[ax]; nt.links.new(tc.outputs["Object"],mps.inputs["Vector"]); nt.links.new(mps.outputs["Vector"],sc.inputs["Vector"])
     h=nt.nodes.new("ShaderNodeMath"); h.operation='ADD'; nt.links.new(w2.outputs["Fac"],h.inputs[0]); nt.links.new(sc.outputs["Fac"],h.inputs[1])
-    bm=nt.nodes.new("ShaderNodeBump"); bm.inputs["Strength"].default_value=0.9; bm.inputs["Distance"].default_value=0.02; nt.links.new(h.outputs[0],bm.inputs["Height"])
+    bm=nt.nodes.new("ShaderNodeBump"); bm.inputs["Strength"].default_value=1.6; bm.inputs["Distance"].default_value=0.02; nt.links.new(h.outputs[0],bm.inputs["Height"])
     bm2=nt.nodes.new("ShaderNodeBump"); bm2.inputs["Strength"].default_value=0.6; bm2.inputs["Distance"].default_value=0.01; nt.links.new(kn.outputs[0],bm2.inputs["Height"]); nt.links.new(bm.outputs["Normal"],bm2.inputs["Normal"])
     nt.links.new(bm2.outputs["Normal"],b.inputs["Normal"])
     # roughness varies with grain (worn patches)
-    rr=nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value=rough*0.7; rr.inputs["To Max"].default_value=rough*1.5; nt.links.new(nz.outputs["Fac"],rr.inputs["Value"]); nt.links.new(rr.outputs["Result"],b.inputs["Roughness"])
+    rr=nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value=rough*0.55; rr.inputs["To Max"].default_value=rough*1.9; nt.links.new(nz.outputs["Fac"],rr.inputs["Value"]); nt.links.new(rr.outputs["Result"],b.inputs["Roughness"])
     b.inputs["Coat Weight"].default_value=0.22; b.inputs["Coat Roughness"].default_value=0.25; b.inputs["Specular IOR Level"].default_value=0.45
     return m
 def _box(loc,size,m,bw=0.05,seg=3,rot=(0,0,0)):
@@ -76,7 +76,13 @@ def build_stage(W,S,mat,put,light):
     tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sp.inputs[0])
     mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=-5; mr.inputs["From Max"].default_value=260; nt.links.new(sp.outputs["Z"],mr.inputs["Value"])
     cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(*P_HI,1); cr.color_ramp.elements[1].color=(*P_LO,1); nt.links.new(mr.outputs["Result"],cr.inputs[0])
-    em=nt.nodes.new("ShaderNodeEmission"); em.inputs[1].default_value=0.6; nt.links.new(cr.outputs["Color"],em.inputs[0])
+    nrm=nt.nodes.new("ShaderNodeVectorMath"); nrm.operation='NORMALIZE'; nt.links.new(tc.outputs["Object"],nrm.inputs[0])
+    dp=nt.nodes.new("ShaderNodeVectorMath"); dp.operation='DOT_PRODUCT'; dp.inputs[1].default_value=(0.25,0.95,0.12); nt.links.new(nrm.outputs[0],dp.inputs[0])
+    gl=nt.nodes.new("ShaderNodeMapRange"); gl.inputs["From Min"].default_value=0.55; gl.inputs["From Max"].default_value=1.0; gl.inputs["To Min"].default_value=0.55; gl.inputs["To Max"].default_value=1.55; nt.links.new(dp.outputs["Value"],gl.inputs["Value"])
+    ml=nt.nodes.new("ShaderNodeMix"); ml.data_type='RGBA'; ml.blend_type='MULTIPLY'; ml.inputs[0].default_value=1.0
+    gcol=nt.nodes.new("ShaderNodeCombineColor"); nt.links.new(gl.outputs["Result"],gcol.inputs[0]); nt.links.new(gl.outputs["Result"],gcol.inputs[1]); nt.links.new(gl.outputs["Result"],gcol.inputs[2])
+    nt.links.new(cr.outputs["Color"],ml.inputs[6]); nt.links.new(gcol.outputs[0],ml.inputs[7])
+    em=nt.nodes.new("ShaderNodeEmission"); em.inputs[1].default_value=0.6; nt.links.new(ml.outputs[2],em.inputs[0])
     o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(em.outputs[0],o.inputs[0]); d.data.materials.append(m)
     d.visible_diffuse=False; d.visible_transmission=False; d.visible_shadow=False
     # floor: matte turquoise studio floor, receives the soft table shadow
