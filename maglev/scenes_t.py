@@ -294,7 +294,7 @@ elif SC==20:   # ---------- 14 s sample timeline (TS = seconds) ----------
             a_=min(1.0,(t-2.55)*4)
             for sgn in (-1,1): arrow((sgn*(g/2+0.2),-w/2-1.3,1.2),(sgn,0,0),2.8*a_+0.2,glowO,0.18)
         toy(-13,6.5,yel); toy(12,7,stripe,1.2,0.8); toy(14.5,5.2,red,1.0,0.2)
-        k=ss(0,4.15,t); camera(lerp((-21,-25,13.5),(-12,-21,9.2),k),Vector((0.3,0,1.4)),lens=28,fstop=4.0)
+        k=ss(0,4.15,t); camera(lerp((-19,-27,13.0),(-9,-27,10.0),k),Vector((0.0,0,-2.2)),lens=27,fstop=4.0)
     else:         # B: one magnet under something heavy -> it should lift.  C: it flips and slams. every time.
         h=2.2; HOV=5.0
         bx=-24+24*ss(4.25,5.2,t)

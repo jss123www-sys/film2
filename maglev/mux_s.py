@@ -15,7 +15,7 @@ def draw(gi,hi):
     return im
 for gi,g in enumerate(groups):
     for k,i in enumerate(g):
-        a=ws[i][1]; b=ws[g[k+1]][1] if k+1<len(g) else ws[i][2]+0.15
+        a=ws[i][1]; b=ws[g[k+1]][1] if k+1<len(g) else (min(ws[i][2]+0.3,ws[groups[gi+1][0]][1]-0.01) if gi+1<len(groups) else ws[i][2]+0.3)
         n=len(caps); draw(gi,k).save(f"cap{n}.png"); inp+=["-i",f"cap{n}.png"]; caps.append((a,b))
 fc="[0:v]minterpolate=fps=30:mi_mode=blend[b0];";prev="b0"
 for i,(a,b) in enumerate(caps):
