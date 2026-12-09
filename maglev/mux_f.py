@@ -4,6 +4,15 @@ W,H=1080,1920; FPS=30; SP=1.12; GAP=1.0; CUT=8.12
 N=int(os.environ.get("NFR","1990"))
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 RAQM=features.check("raqm")
+import numpy as np
+def grade(im):
+    # Levi 9.12: renders were too bright / pale -> darker, deeper, more saturated
+    x=np.asarray(im).astype(np.float32)/255
+    x=(x*0.93)**1.22
+    x=x+0.05*np.sin((x-0.5)*np.pi)
+    l=(x*np.array([0.2126,0.7152,0.0722],dtype=np.float32)).sum(-1,keepdims=True)
+    x=l+(x-l)*1.3
+    return Image.fromarray((np.clip(x,0,1)*255).astype(np.uint8))
 def heb(s): return s if RAQM else s[::-1]
 def V(a): return a/SP+(GAP if a>=CUT else 0.0)
 ws=json.load(open("words_f.json"))
@@ -115,7 +124,7 @@ missing=0; last=None
 for f in range(N):
     fn=f"fr/f{f:05d}.jpg"; t=f/FPS
     if os.path.exists(fn):
-        try: last=Image.open(fn).convert("RGB").resize((W,H),Image.LANCZOS)
+        try: last=grade(Image.open(fn).convert("RGB").resize((W,H),Image.LANCZOS))
         except Exception: missing+=1
     else: missing+=1
     if last is None: last=Image.new("RGB",(W,H),(10,60,45))
