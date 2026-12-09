@@ -34,7 +34,7 @@ def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.42):
     nt.links.new(vo.outputs["Distance"],kn.inputs["Value"])
     m1=nt.nodes.new("ShaderNodeMath"); m1.operation='MULTIPLY_ADD'; m1.inputs[1].default_value=0.55; nt.links.new(w1.outputs["Fac"],m1.inputs[0]); nt.links.new(nz.outputs["Fac"],m1.inputs[2])
     m2=nt.nodes.new("ShaderNodeMath"); m2.operation='MULTIPLY_ADD'; m2.inputs[1].default_value=0.34; nt.links.new(w2.outputs["Fac"],m2.inputs[0]); nt.links.new(m1.outputs[0],m2.inputs[2])
-    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color=(tint[0]*0.5,tint[1]*0.46,tint[2]*0.46,1); ramp.color_ramp.elements[1].color=(*tint,1)
+    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color=(tint[0]*0.5,tint[1]*0.46,tint[2]*0.46,1); ramp.color_ramp.elements[1].color=(tint[0]*1.55,tint[1]*1.5,tint[2]*1.45,1); ramp.color_ramp.elements[1].position=0.62; ramp.color_ramp.elements[0].position=0.12
     nt.links.new(m2.outputs[0],ramp.inputs[0])
     mk=nt.nodes.new("ShaderNodeMix"); mk.data_type='RGBA'; mk.inputs[7].default_value=(tint[0]*0.2,tint[1]*0.17,tint[2]*0.15,1)
     nt.links.new(kn.outputs[0],mk.inputs[0]); nt.links.new(ramp.outputs["Color"],mk.inputs[6]); nt.links.new(mk.outputs[2],b.inputs["Base Color"])
