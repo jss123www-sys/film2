@@ -34,6 +34,6 @@ inp+=["-i","voice.mp3"]
 for e,at,v in sfx: inp+=["-f","lavfi","-i",e]
 fc+=f"[{n+1}:a]apad[va];"; labs="[va]"
 for j,(e,at,v) in enumerate(sfx):
-    fc+=f"[{n+2+j}:a]volume={v},adelay={int(at*1000)}|{int(at*1000)}[s{j}];"; labs+=f"[s{j}]"
+    fc+=f"[{n+2+j}:a]volume={v*0.3},adelay={int(at*1000)}|{int(at*1000)}[s{j}];"; labs+=f"[s{j}]"
 fc+=f"{labs}amix=inputs={len(sfx)+1}:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[au]"
 subprocess.check_call(["ffmpeg","-y","-v","error"]+inp+["-filter_complex",fc,"-map",f"[{prev}]","-map","[au]","-t",str(DURV),"-c:v","libx264","-crf","19","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","final.mp4"])

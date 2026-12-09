@@ -40,7 +40,7 @@ jobs:
           pip install -q pillow
           ls fr | wc -l
           mkdir w && mv fr w/fr && cd w && cp ../repo/eye/mux_f.py ../repo/eye/words_f.json .
-          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/1A6wyuOVHvUxnllYB5bi/mkIMYCJNYvLcCAThW5j2/content.mp3?Expires=1796770800&KeyName=assets-cdn-key-1&Signature=fM6AN0stcmi-s_nF5v8xX9Gv4eo='
+          curl -fsS -o voice.mp3 'https://elevenlabsusercontent.com/database/workspace/f2aee75a260f486b86a81400eb468c60/content_generation/1A6wyuOVHvUxnllYB5bi/mkIMYCJNYvLcCAThW5j2/content.mp3?Expires=1796785200&KeyName=assets-cdn-key-1&Signature=yJaiy1jwP4rg0D_xFLAcjatSPQw='
           python3 mux_f.py
           mkdir ../out && cp final.mp4 ../out/full.mp4 && for n in 050 120 190 240 280 310; do cp fr/f$n.png ../out/; done && cd ../out
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
