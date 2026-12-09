@@ -15,14 +15,14 @@ BGN=os.environ.get('BG','pine'); P_LO,P_HI,P_FL,P_EM=PAL[BGN]
 TW,TD=64.0,40.0       # table top width (x), depth (y)
 TOP=18.0              # height of the top surface above the floor
 TH=1.7                # top thickness
-def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.42):
+def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.6):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value={'X':(1.0,0.06,0.06),'Y':(0.06,1.0,0.06),'Z':(0.06,0.06,1.0)}[ax]
+    mp.inputs["Scale"].default_value={'X':(0.06,1.0,1.0),'Y':(1.0,0.06,1.0),'Z':(1.0,1.0,0.06)}[ax]
     mp.inputs["Location"].default_value=(seed*7.3,seed*3.1,seed*1.7)
     nt.links.new(tc.outputs["Object"],mp.inputs["Vector"])
     def wave(sc,dist,det):
-        w=nt.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction=ax; w.inputs["Scale"].default_value=sc*tex; w.inputs["Distortion"].default_value=dist; w.inputs["Detail"].default_value=det; w.inputs["Detail Scale"].default_value=2.0
+        w=nt.nodes.new("ShaderNodeTexWave"); w.wave_type='BANDS'; w.bands_direction={'X':'Y','Y':'X','Z':'X'}[ax]; w.inputs["Scale"].default_value=sc*tex; w.inputs["Distortion"].default_value=dist; w.inputs["Detail"].default_value=det; w.inputs["Detail Scale"].default_value=2.0
         nt.links.new(mp.outputs["Vector"],w.inputs["Vector"]); return w
     w1=wave(7,12,6); w2=wave(55,7,4)
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=2.2; nz.inputs["Detail"].default_value=9; nt.links.new(mp.outputs["Vector"],nz.inputs["Vector"])
@@ -47,7 +47,7 @@ def _wood(name,tint,seed,ax='X',tex=1.0,rough=0.42):
     nt.links.new(bm2.outputs["Normal"],b.inputs["Normal"])
     # roughness varies with grain (worn patches)
     rr=nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value=rough*0.55; rr.inputs["To Max"].default_value=rough*1.9; nt.links.new(nz.outputs["Fac"],rr.inputs["Value"]); nt.links.new(rr.outputs["Result"],b.inputs["Roughness"])
-    b.inputs["Coat Weight"].default_value=0.22; b.inputs["Coat Roughness"].default_value=0.25; b.inputs["Specular IOR Level"].default_value=0.45
+    b.inputs["Coat Weight"].default_value=0.06; b.inputs["Coat Roughness"].default_value=0.45; b.inputs["Specular IOR Level"].default_value=0.45
     return m
 def _box(loc,size,m,bw=0.05,seg=3,rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(location=loc,rotation=rot); o=bpy.context.object; o.scale=(size[0]/2,size[1]/2,size[2]/2); bpy.ops.object.transform_apply(scale=True)
@@ -90,7 +90,7 @@ def build_stage(W,S,mat,put,light):
     fm=_floor(P_FL,P_EM)
     f.data.materials.append(fm)
     # --- table top: planks, end-grain edge, seams, nails, cracks
-    plank=3.2; n=int(TD/plank); tints=[(0.36,0.18,0.08),(0.31,0.15,0.065),(0.40,0.20,0.09),(0.28,0.135,0.06),(0.34,0.17,0.075),(0.42,0.22,0.10)]
+    plank=3.2; n=int(TD/plank); tints=[(0.60,0.31,0.14),(0.52,0.26,0.115),(0.68,0.35,0.16),(0.47,0.23,0.10),(0.58,0.29,0.13),(0.72,0.38,0.18)]
     for i in range(n):
         y=-TD/2+plank*(i+0.5); lenx=TW-random.random()*0.2
         z=-TH/2+random.uniform(-0.012,0.012)

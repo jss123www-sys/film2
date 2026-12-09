@@ -16,6 +16,9 @@ if FR=="wide": camera(Vector((-52,-72,22)),Vector((0,0,-4)),lens=32,fstop=4.0)
 elif FR=="mid": camera(Vector((-30,-38,9)),Vector((2,0,0)),lens=34,fstop=3.2)
 else: camera(Vector((-6,-17,3.2)),Vector((5,0,1.4)),lens=40,fstop=2.8)
 S.cycles.samples=SMP
+if os.environ.get('CROP'):
+    x0,y0,x1,y1=[float(v) for v in os.environ['CROP'].split(',')]
+    S.render.use_border=True; S.render.use_crop_to_border=True; S.render.border_min_x=x0; S.render.border_min_y=y0; S.render.border_max_x=x1; S.render.border_max_y=y1
 bpy.ops.render.render(write_still=True)
 from PIL import Image, ImageFilter
 import numpy as np
