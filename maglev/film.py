@@ -27,6 +27,7 @@ def root_collect(before,rot=True):
     return r
 def tcam(loc,tgt,lens=30,fstop=4.0,shake=Vector((0,0,0))): return camera(TR@Vector(loc)+shake,TR@Vector(tgt),lens=lens,fstop=fstop)
 CL=2.6; MH=2.2; VL=11.0
+litC=mat("litC",(0.05,0.5,1.0),0.3,emit=(0.05,0.55,1.0),es=1.6); litO=mat("litO",(1.0,0.35,0.05),0.3,emit=(1.0,0.35,0.05),es=1.6)
 def beam2(coil=None):
     """coil(k,yk) -> (scale 0..1, lit 0/1/2)"""
     y0=-29.0; L=58.0
@@ -43,7 +44,7 @@ def beam2(coil=None):
             for sx in (-1,1):
                 box("pc",(sx*4.95,yy,(ZF0+ZF1)/2),(0.5*sc,1.7*sc,0.8*sc),red if k%2==0 else blue,0.08*sc)
                 for j in range(5): box("pw",(sx*4.95,yy-0.68*sc+j*0.34*sc,(ZF0+ZF1)/2),(0.62*sc,0.16*sc,0.92*sc),copper,0.05*sc)
-                if lit: box("glow",(sx*5.3,yy,(ZF0+ZF1)/2),(0.08,2.0,1.15),glowC if lit==1 else glowO,0.02)
+                if lit: box("glow",(sx*5.3,yy,(ZF0+ZF1)/2),(0.08,2.0,1.15),litC if lit==1 else litO,0.02)
 def vehicle2(y0,gap,side_mag=False,sensor=0.0,beams=False,dz=0.0,tilt=0.0,glowgap=False):
     before=set(bpy.data.objects); L=VL
     zt=ZF0-gap; sb=zt-MH; bb=zt+CL
@@ -117,7 +118,7 @@ if a<4.05 and gu<0:                      # A: like poles pushed together spring 
         q=min(1.0,(a-2.5)*4)
         for sgn in (-1,1): arrow((sgn*(g/2+0.2),-w/2-1.6,1.2),(sgn,0,0),2.6*q+0.2,glowO,0.2)
     toys([(-11,9),(9,10),(13,7.5),(-3,11)])
-    if a<2.3: k=ss(0,2.3,a); camera(lerp((-17,-15,9.5),(-14,-13.5,8.0),k),Vector((-0.6,0,0.8)),lens=28,fstop=4.0)
+    if a<2.3: k=ss(0,2.3,a); camera(lerp((-17,-15,9.5),(-14,-13.5,8.0),k),Vector((-0.6,0,-1.6)),lens=28,fstop=4.0)
     else: k=ss(2.3,4.05,a); camera(lerp((4,-15,4.2),(7,-17.5,5.6),k),Vector((0.3,0,1.6)),lens=25,fstop=4.0)
 elif a<13.75:                            # B + title + C: magnet under something heavy; it flips and slams
     h=2.2; HOV=5.0
@@ -248,10 +249,11 @@ else:                                    # J: it is a real maglev train. K: teas
         camera(Vector((R*math.cos(an),R*math.sin(an),27-3*u)),Vector((0,0,1)),lens=30,fstop=5.6)
 S.cycles.samples=SMP
 if os.environ.get("NORENDER"): raise SystemExit(0)
+RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG'; S.render.filepath=RP
 bpy.ops.render.render(write_still=True)
 from PIL import Image, ImageFilter
 import numpy as np
-im=Image.open(OUT).convert('RGB'); arr=np.asarray(im).astype(np.float32)/255
+im=Image.open(RP).convert('RGB'); os.remove(RP); arr=np.asarray(im).astype(np.float32)/255
 hh,ww,_=arr.shape; yy,xx=np.mgrid[0:hh,0:ww]; r=np.hypot((xx-ww/2)/(ww/2),(yy-hh/2)/(hh/2))
 arr=arr*(1-0.3*np.clip(r-0.4,0,1)**1.6)[...,None]
 o=Image.fromarray((np.clip(arr,0,1)*255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(radius=1.5,percent=35,threshold=2))
