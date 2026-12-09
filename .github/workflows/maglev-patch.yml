@@ -1,0 +1,50 @@
+name: maglev-patch
+on:
+  workflow_dispatch:
+    inputs:
+      starts:
+        description: 'JSON list of start frames (10 frames each)'
+        required: true
+      res:
+        description: 'RES percent'
+        default: '75'
+      smp:
+        description: 'max samples'
+        default: '56'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        s: ${{ fromJSON(inputs.starts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 14cc8cd
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          pip install bpy==5.3.0 pillow numpy
+      - working-directory: maglev
+        run: |
+          mkdir -p out
+          for k in $(seq 0 9); do
+            f=$(( ${{ matrix.s }} + k ))
+            if [ $f -ge 1990 ]; then break; fi
+            TS=$(python3 -c "print($f/30)")
+            O=$PWD/out/f$(printf %05d $f).jpg
+            TS=$TS RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O python3 film.py > log.txt 2>&1 || true
+            if [ ! -f $O ]; then tail -5 log.txt; TS=$TS RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O python3 film.py > log.txt 2>&1 || tail -5 log.txt; fi
+            echo "$f $(date +%T)"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fr-p${{ matrix.s }}
+          path: maglev/out/*.jpg
+          retention-days: 3
+          if-no-files-found: error
