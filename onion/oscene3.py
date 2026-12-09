@@ -3,8 +3,9 @@ from mathutils import Vector, noise, Euler
 src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','rice','lib.py')).read()
 exec(src.split("# ---------- materials ----------")[0])
 T=CT
-W.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.05,0.06,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.35
+W.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.05,0.06,1); W.node_tree.nodes["Background"].inputs[1].default_value=0.12
 OR,OH=0.36,0.40          # onion radius / half height
+LAYERS=7
 
 # ============================ node helpers ============================
 def NM(name):
@@ -54,38 +55,35 @@ def skin_mat(name,frost=0.0):
     L(nt,col,b.inputs["Base Color"])
     return m
 def cut_mat(name,frost=0.0):
-    """wet cut face: thick pale fleshy layers separated by thin purple membranes that follow the bulb outline, green-yellow core"""
+    """wet cut face. UV.x = 0 at the core .. 1 at the skin. each layer: purple outer membrane fading into pale juicy flesh"""
     m,nt,b=NM(name)
-    tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])
-    xn=math_(nt,'DIVIDE',sx.outputs["X"],vb=OR)
-    zn=math_(nt,'DIVIDE',sx.outputs["Z"],vb=OH)
-    zs=math_(nt,'DIVIDE',zn,math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'GREATER_THAN',zn,vb=0.0),vb=0.55),vb=1.0))   # stretch top (neck side)
-    d=math_(nt,'SQRT',math_(nt,'ADD',math_(nt,'POWER',xn,vb=2.0),math_(nt,'POWER',zs,vb=2.0)))
-    wob=N(nt,"ShaderNodeTexNoise",Scale=3.0,Detail=4.0); L(nt,tc.outputs["Object"],wob.inputs["Vector"])
-    dd=math_(nt,'ADD',d,math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',wob.outputs["Fac"],vb=0.5),vb=0.07))
-    band=math_(nt,'FRACT',math_(nt,'MULTIPLY',math_(nt,'POWER',dd,vb=0.85),vb=6.3))
-    cr=ramp(nt,[(0.0,(0.36,0.02,0.20)),(0.07,(0.55,0.06,0.33)),(0.16,(0.93,0.74,0.84)),(0.55,(0.97,0.93,0.90)),(0.9,(0.95,0.84,0.88)),(1.0,(0.50,0.05,0.30))])
+    tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["UV"],sx.inputs[0]); u=sx.outputs["X"]
+    band=math_(nt,'FRACT',math_(nt,'MULTIPLY',u,vb=float(LAYERS)))
+    cr=ramp(nt,[(0.0,(0.12,0.01,0.06)),(0.05,(0.80,0.74,0.72)),(0.5,(0.90,0.84,0.80)),(0.84,(0.86,0.70,0.76)),(0.93,(0.50,0.08,0.28)),(0.98,(0.30,0.02,0.15)),(1.0,(0.12,0.01,0.06))])
     L(nt,band,cr.inputs["Fac"])
-    # radial fibres + cell speckle inside the flesh
-    fib=N(nt,"ShaderNodeTexNoise",Scale=90.0,Detail=8.0); L(nt,tc.outputs["Object"],fib.inputs["Vector"])
-    mul=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mul.inputs[0].default_value=0.35
-    fr_=ramp(nt,[(0.3,(0.75,0.62,0.7)),(0.7,(1,1,1))]); L(nt,fib.outputs["Fac"],fr_.inputs["Fac"])
-    L(nt,cr.outputs["Color"],mul.inputs[6]); L(nt,fr_.outputs["Color"],mul.inputs[7])
-    # core + outer tint by distance
-    dr=ramp(nt,[(0.0,(0.78,0.86,0.42)),(0.10,(0.90,0.90,0.62)),(0.17,(1,1,1)),(0.80,(1,1,1)),(0.97,(0.80,0.45,0.62)),(1.0,(0.25,0.02,0.12))]); L(nt,d,dr.inputs["Fac"])
+    # the purple gets stronger toward the outside, the heart is pale yellow-green
+    dr=ramp(nt,[(0.0,(0.80,0.84,0.40)),(0.10,(0.95,0.93,0.66)),(0.16,(1.0,1.0,1.0)),(0.6,(1.0,0.97,0.97)),(0.93,(1.0,0.86,0.92)),(0.975,(0.5,0.12,0.3)),(1.0,(0.22,0.02,0.10))]); L(nt,u,dr.inputs["Fac"])
     m2=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); m2.inputs[0].default_value=1.0
-    L(nt,mul.outputs[2],m2.inputs[6]); L(nt,dr.outputs["Color"],m2.inputs[7]); col=m2.outputs[2]
-    # relief: membranes are grooves
-    gr=ramp(nt,[(0.0,(0,0,0)),(0.12,(1,1,1)),(0.92,(1,1,1)),(1.0,(0,0,0))]); L(nt,band,gr.inputs["Fac"])
-    hh=math_(nt,'ADD',gr.outputs["Color"],math_(nt,'MULTIPLY',fib.outputs["Fac"],vb=0.15))
-    bm=N(nt,"ShaderNodeBump",Strength=0.6,Distance=0.01); L(nt,hh,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
-    b.inputs["Roughness"].default_value=0.16; b.inputs["Coat Weight"].default_value=1.0; b.inputs["Coat Roughness"].default_value=0.05
-    b.inputs["Subsurface Weight"].default_value=0.25; b.inputs["Subsurface Radius"].default_value=(0.05,0.02,0.03); b.inputs["Subsurface Scale"].default_value=0.05
+    L(nt,cr.outputs["Color"],m2.inputs[6]); L(nt,dr.outputs["Color"],m2.inputs[7])
+    # juicy cell structure: radial fibres + tiny cells + blotches of translucency
+    cb=N(nt,"ShaderNodeCombineXYZ"); L(nt,math_(nt,'MULTIPLY',sx.outputs["Y"],vb=260.0),cb.inputs["X"]); L(nt,math_(nt,'MULTIPLY',u,vb=7.0),cb.inputs["Y"])
+    fib=N(nt,"ShaderNodeTexNoise",Scale=1.0,Detail=6.0); L(nt,cb.outputs[0],fib.inputs["Vector"])
+    cells=N(nt,"ShaderNodeTexVoronoi",Scale=420.0); L(nt,tc.outputs["Object"],cells.inputs["Vector"])
+    blot=N(nt,"ShaderNodeTexNoise",Scale=14.0,Detail=5.0); L(nt,tc.outputs["Object"],blot.inputs["Vector"])
+    tex=math_(nt,'ADD',math_(nt,'MULTIPLY',fib.outputs["Fac"],vb=0.5),math_(nt,'ADD',math_(nt,'MULTIPLY',cells.outputs["Distance"],vb=0.5),math_(nt,'MULTIPLY',blot.outputs["Fac"],vb=0.4)))
+    tr=ramp(nt,[(0.35,(0.72,0.66,0.68)),(0.9,(1.05,1.05,1.05))]); L(nt,tex,tr.inputs["Fac"])
+    m3=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); m3.inputs[0].default_value=1.0; L(nt,m2.outputs[2],m3.inputs[6]); L(nt,tr.outputs["Color"],m3.inputs[7]); col=m3.outputs[2]
+    bm=N(nt,"ShaderNodeBump",Strength=0.35,Distance=0.004); L(nt,tex,bm.inputs["Height"]); L(nt,bm.outputs["Normal"],b.inputs["Normal"])
+    rr=N(nt,"ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.08; rr.inputs["To Max"].default_value=0.38; L(nt,blot.outputs["Fac"],rr.inputs["Value"]); L(nt,rr.outputs["Result"],b.inputs["Roughness"])
+    b.inputs["Coat Weight"].default_value=0.7; b.inputs["Coat Roughness"].default_value=0.08
+    b.inputs["Subsurface Weight"].default_value=0.55; b.inputs["Subsurface Radius"].default_value=(0.9,0.5,0.6); b.inputs["Subsurface Scale"].default_value=0.035
     if frost>0:
-        fn=N(nt,"ShaderNodeTexNoise",Scale=60.0,Detail=10.0,Roughness=0.8); L(nt,tc.outputs["Object"],fn.inputs["Vector"])
-        fr=ramp(nt,[(0.45,(0,0,0)),(0.6,(1,1,1))]); L(nt,fn.outputs["Fac"],fr.inputs["Fac"])
-        mx=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,math_(nt,'MULTIPLY',fr.outputs["Color"],vb=frost),mx.inputs[0]); L(nt,col,mx.inputs[6]); mx.inputs[7].default_value=(0.9,0.96,1.0,1)
-        col=mx.outputs[2]; b.inputs["Roughness"].default_value=0.35
+        fn=N(nt,"ShaderNodeTexNoise",Scale=55.0,Detail=12.0,Roughness=0.8); L(nt,tc.outputs["Object"],fn.inputs["Vector"])
+        fr=ramp(nt,[(0.42,(0,0,0)),(0.62,(1,1,1))]); L(nt,fn.outputs["Fac"],fr.inputs["Fac"])
+        mx=N(nt,"ShaderNodeMix",data_type='RGBA'); L(nt,math_(nt,'MULTIPLY',fr.outputs["Color"],vb=frost),mx.inputs[0]); L(nt,col,mx.inputs[6]); mx.inputs[7].default_value=(0.78,0.88,0.96,1)
+        col=mx.outputs[2]
+        r2=N(nt,"ShaderNodeMapRange"); r2.inputs["To Min"].default_value=0.2; r2.inputs["To Max"].default_value=0.8; L(nt,fr.outputs["Color"],r2.inputs["Value"]); L(nt,r2.outputs["Result"],b.inputs["Roughness"])
+        b.inputs["Coat Weight"].default_value=0.2
     L(nt,col,b.inputs["Base Color"])
     return m
 def paper_mat():
@@ -116,7 +114,7 @@ def stone_mat():
     cr=ramp(nt,[(0.0,(0.35,0.36,0.36)),(0.06,(0.035,0.045,0.05)),(1.0,(0.02,0.028,0.032))]); L(nt,v.outputs["Distance"],cr.inputs["Fac"])
     cr2=ramp(nt,[(0.35,(0.6,0.6,0.6)),(0.7,(1.4,1.4,1.4))]); L(nt,n.outputs["Fac"],cr2.inputs["Fac"])
     mx=N(nt,"ShaderNodeMix",data_type='RGBA',blend_type='MULTIPLY'); mx.inputs[0].default_value=1.0; L(nt,cr.outputs["Color"],mx.inputs[6]); L(nt,cr2.outputs["Color"],mx.inputs[7])
-    L(nt,mx.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.3; b.inputs["Coat Weight"].default_value=0.25; return m
+    L(nt,mx.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.42; b.inputs["Coat Weight"].default_value=0.1; return m
 def tile_mat(i):
     r=random.Random(i); k=r.uniform(0.75,1.2)
     m,nt,b=NM("tile%d"%i); b.inputs["Base Color"].default_value=(0.006*k,0.085*k,0.10*k,1); b.inputs["Roughness"].default_value=0.08; b.inputs["Coat Weight"].default_value=1.0
@@ -149,7 +147,11 @@ def steel_mat():
 
 SKIN=skin_mat("skin"); SKINF=skin_mat("skinF",1.0); CUT=cut_mat("cut"); CUTF=cut_mat("cutF",0.8); PAPER=paper_mat()
 WOOD=wood_mat("wood"); HANDLE=wood_mat("handle",(0.03,0.015,0.01),(0.09,0.04,0.02),(0.16,0.08,0.04)); STONE=stone_mat(); STEEL=steel_mat(); CLOTH=cloth_mat()
-ROOT=simple("root",(0.80,0.72,0.52),0.7,0.5,300); ICE=simple("ice",(0.85,0.95,1.0),0.06,0.3,25,coat=1.0,trans=0.95,ior=1.31)
+ROOT=simple("root",(0.50,0.40,0.26),0.8,0.8,300); ICE=simple("ice",(0.85,0.95,1.0),0.06,0.3,25,coat=1.0,trans=0.95,ior=1.31)
+HOAR=simple("hoar",(0.92,0.97,1.0),0.35,0.0,trans=0.35,ior=1.31,coat=0.6)
+RINGM=simple("ringm",(0.80,0.70,0.72),0.14,0.35,260,coat=0.8)
+RINGM.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.5
+RINGM.node_tree.nodes["Principled BSDF"].inputs["Subsurface Scale"].default_value=0.03
 JUICE=simple("juice",(1.0,0.97,0.95),0.02,0.0,trans=1.0,ior=1.34); GARLIC=simple("garlic",(0.90,0.86,0.78),0.45,0.5,60,coat=0.2)
 CERAM=simple("ceram",(0.72,0.30,0.14),0.18,0.25,14,coat=0.9); GROUT=simple("grout",(0.30,0.32,0.30),0.9,0.6,200)
 OILG=simple("oil",(0.42,0.50,0.06),0.03,0.0,trans=0.9,ior=1.47,coat=1.0); CORK=simple("cork",(0.55,0.38,0.2),0.8,0.9,150)
@@ -174,29 +176,58 @@ def bulb_mesh(R=OR,H=OH,seed=0,half=True,seg=96):
     if half:
         bmesh.ops.bisect_plane(bm_,geom=bm_.verts[:]+bm_.edges[:]+bm_.faces[:],plane_co=(0,0,0),plane_no=(0,1,0),clear_inner=True)   # keep y>=0
         be=[e for e in bm_.edges if e.is_boundary]
-        cv=bm_.verts.new((0,0,0))
+        # ordered boundary loop
+        adj={}
         for e in be:
-            try: f=bm_.faces.new((cv,e.verts[0],e.verts[1])); f.material_index=1
+            v0,v1=e.verts; adj.setdefault(v0,[]).append(v1); adj.setdefault(v1,[]).append(v0)
+        start=be[0].verts[0]; loop=[start]; prev=None; cur=start
+        while True:
+            nx=[v for v in adj[cur] if v is not prev]
+            if not nx: break
+            nxt=nx[0]
+            if nxt is start: break
+            loop.append(nxt); prev,cur=cur,nxt
+            if len(loop)>5000: break
+        cz=-0.06*H; NL=LAYERS; K=NL*14; uvl=bm_.loops.layers.uv.verify()
+        rings=[loop]; tv={v:1.0 for v in loop}
+        for k in range(1,K):
+            t=1.0-k/K; fr=(t*NL)%1.0
+            bulge=0.011*R*(math.sin(math.pi*fr)**0.35) if t>1.0/NL else 0.006*R      # every layer is a little cushion, grooves between
+            step=0.004*R*int(t*NL)                                                   # inner layers sit a hair lower: the knife dragged them
+            rg=[]
+            for v in loop:
+                nv=bm_.verts.new((v.co.x*t,-bulge+step*0.0,cz+(v.co.z-cz)*t)); tv[nv]=t; rg.append(nv)
+            rings.append(rg)
+        cv=bm_.verts.new((0,-0.006*R,cz)); tv[cv]=0.0
+        n_=len(loop); caps=[]
+        for k in range(K-1):
+            A,B=rings[k],rings[k+1]
+            for i in range(n_):
+                try: caps.append(bm_.faces.new((A[i],A[(i+1)%n_],B[(i+1)%n_],B[i])))
+                except Exception: pass
+        for i in range(n_):
+            try: caps.append(bm_.faces.new((rings[-1][i],rings[-1][(i+1)%n_],cv)))
             except Exception: pass
+        for f in caps:
+            f.material_index=1; f.smooth=True
+            for l in f.loops: l[uvl].uv=(tv[l.vert],math.atan2(l.vert.co.z-cz,l.vert.co.x)/6.2832+0.5)
         bmesh.ops.recalc_face_normals(bm_,faces=bm_.faces[:])
     bm_.normal_update(); bm_.to_mesh(me); bm_.free()
-    smooth(o)
-    if half:
-        for p in me.polygons:
-            if p.material_index==1: p.use_smooth=False
+    for p in me.polygons:
+        if p.material_index==0: p.use_smooth=True
     return o
 def onion_half(loc,rot,frost=False,seed=0,roots=True):
     o=bulb_mesh(seed=seed); o.data.materials.append(SKINF if frost else SKIN); o.data.materials.append(CUTF if frost else CUT)
     o.location=loc; o.rotation_euler=rot
     # dry neck stub + root plate & hairs, parented so they follow the tilt
     kids=[]
-    bpy.ops.mesh.primitive_cone_add(radius1=0.052,radius2=0.012,depth=0.16,location=(0,0.02,OH*1.30+0.05),vertices=20); c=smooth(bpy.context.object); put(c,PAPER); kids.append(c)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.034,radius2=0.006,depth=0.13,location=(0,0.02,OH*1.30+0.035),vertices=20); c=smooth(bpy.context.object); put(c,PAPER); kids.append(c)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05,location=(0,0.02,-OH*0.89)); p=smooth(bpy.context.object); p.scale=(1,0.7,0.35); put(p,ROOT); kids.append(p)
     r=random.Random(seed)
     if roots:
-        for i in range(22):
-            a=r.uniform(0,math.pi); ln=r.uniform(0.04,0.10); s=Vector((0.03*math.cos(a),0.02+0.02*math.sin(a),-OH*0.90)); e=s+Vector((math.cos(a)*ln*0.7,math.sin(a)*ln*0.5,-ln*0.6))
-            d=e-s; bpy.ops.mesh.primitive_cone_add(radius1=0.0035,radius2=0.001,depth=d.length,location=(s+e)/2,vertices=5); q=bpy.context.object; q.rotation_euler=d.to_track_quat('Z','Y').to_euler(); put(q,ROOT); kids.append(q)
+        for i in range(46):
+            a=r.uniform(0,math.pi); ln=r.uniform(0.03,0.09); s=Vector((0.03*math.cos(a),0.02+0.02*math.sin(a),-OH*0.90)); e=s+Vector((math.cos(a)*ln*0.7,math.sin(a)*ln*0.5,-ln*0.6))
+            d=e-s; bpy.ops.mesh.primitive_cone_add(radius1=0.0018,radius2=0.0006,depth=d.length,location=(s+e)/2,vertices=5); q=bpy.context.object; q.rotation_euler=d.to_track_quat('Z','Y').to_euler(); put(q,ROOT); kids.append(q)
     for k in kids: k.parent=o
     return o
 def onion_whole(loc,s=1.0,rz=0.0,seed=0,tilt=0.0):
@@ -212,14 +243,15 @@ def peel(loc,rot,s=1.0,seed=0):
     bm_.to_mesh(me); bm_.free(); smooth(o)
     sd=o.modifiers.new("s","SOLIDIFY"); sd.thickness=0.004
     o.location=loc; o.rotation_euler=rot; put(o,SKIN if seed%2 else PAPER); return o
-def ring(loc,rad,rot=(0,0,0),th=0.02):
-    """a real onion ring: flat band with flesh look"""
-    bpy.ops.mesh.primitive_torus_add(location=loc,rotation=rot,major_radius=rad,minor_radius=th,major_segments=64,minor_segments=12)
-    o=smooth(bpy.context.object); o.scale=(1,1,0.9)
-    m=simple("ringm%d"%int(rad*1000),(0.93,0.80,0.86),0.15,0.3,200,coat=1.0); m.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.4
-    put(o,m)
-    bpy.ops.mesh.primitive_torus_add(location=loc,rotation=rot,major_radius=rad+th*0.75,minor_radius=th*0.55,major_segments=64,minor_segments=8)
-    o2=smooth(bpy.context.object); put(o2,SKIN); return o
+def ring(loc,rad,rot=(0,0,0),th=0.02,nest=3):
+    """onion slice: nested flat rings (rectangular section), purple outer edge on each"""
+    r0=rad
+    for k in range(nest):
+        w=r0*0.17; prof=[(r0-w,0.0),(r0,0.0),(r0+0.002,0.004),(r0+0.002,th*2-0.004),(r0,th*2),(r0-w,th*2),(r0-w-0.001,th),(r0-w,0.0)]
+        o=lathe("slice",prof,RINGM,loc=loc); 
+        o2=lathe("sliceskin",[(r0+0.001,0.002),(r0+0.0045,0.004),(r0+0.0045,th*2-0.004),(r0+0.001,th*2-0.002)],SKIN,loc=loc)
+        r0=r0-w-0.012-0.004*k
+        if r0<0.03: break
 def droplet(loc,r):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=loc,segments=16,ring_count=8); o=smooth(bpy.context.object); o.scale=(1,1,0.45); put(o,JUICE)
 def garlic(loc,s=1.0,seed=0):
@@ -242,23 +274,30 @@ def knife(loc,rot,L_=0.95):
             bpy.ops.mesh.primitive_cylinder_add(radius=0.014,depth=0.004,location=(xr*L_,sy*0.028,0.15),rotation=(math.pi/2,0,0)); r=bpy.context.object; put(r,STEEL); r.parent=o
     o.location=loc; o.rotation_euler=rot; return o
 def frost_shards(parent_loc,rot,n,seed=1,face=True):
-    """ice crystals growing out of the cold onion: thin 6-sided needles in clusters + flat flakes"""
-    r=random.Random(seed); e=Euler(rot).to_matrix()
-    for i in range(n):
-        if face and r.random()<0.45:      # on the cut face (local y=0 plane)
-            x=r.uniform(-0.9,0.9)*OR; z=r.uniform(-0.8,1.1)*OH
-            if (x/OR)**2+(z/(OH*1.25))**2>0.9: continue
-            p=Vector((x,0,z)); nrm=Vector((r.uniform(-0.4,0.4),-1,r.uniform(-0.4,0.4)))
-        else:                               # on the skin
-            a=r.uniform(0.1,math.pi-0.1); zz=r.uniform(-0.7,0.8); t=max(0,zz); g=1-0.86*t**2.2
-            p=Vector((math.cos(a)*OR*g,math.sin(a)*OR*g,zz*OH+0.30*OH*t**3)); nrm=Vector((math.cos(a),math.sin(a),r.uniform(-0.3,0.5)))
-        nrm.normalize(); ln=r.uniform(0.03,0.10)
-        pw=Vector(parent_loc)+e@p; nw=e@nrm
-        bpy.ops.mesh.primitive_cone_add(radius1=r.uniform(0.005,0.011),radius2=0.0005,depth=ln,location=pw+nw*ln*0.45,vertices=6)
-        o=bpy.context.object; o.rotation_euler=nw.to_track_quat('Z','Y').to_euler(); put(o,ICE)
+    """hoar frost: thousands of tiny ice grains hugging the surface, denser in patches, plus a few small needles"""
+    r=random.Random(seed); e=Euler(rot).to_matrix(); bm_=bmesh.new()
+    for i in range(n*22):
+        if face and r.random()<0.5:
+            t=r.random()**0.5; a=r.uniform(0,6.283); zt=math.sin(a); k=1.25 if zt>0 else 0.9
+            p=Vector((math.cos(a)*OR*t*0.97,-0.012*OR,-0.06*OH+zt*OH*k*t*0.9)); nrm=Vector((0,-1,0))
+        else:
+            a=r.uniform(0.0,math.pi); zz=r.uniform(-0.85,0.95); tt=max(0,zz); g=1-0.86*tt**2.2
+            zc=zz*OH+0.30*OH*tt**3 if zz>-0.75 else -0.75*OH+(zz+0.75)*OH*0.55
+            cs=math.sqrt(max(0.0,1-zz*zz)) if zz<0 else 1.0
+            p=Vector((math.cos(a)*OR*g*cs,math.sin(a)*OR*g*cs,zc)); nrm=Vector((math.cos(a),math.sin(a),0.2))
+        if noise.noise(p*9+Vector((seed,0,0)))<-0.12: continue           # patchy
+        nrm.normalize(); needle=r.random()<0.035
+        sz=r.uniform(0.0025,0.007); ln=r.uniform(0.012,0.03) if needle else sz
+        res=bmesh.ops.create_cube(bm_,size=1.0)
+        q=Euler((r.uniform(0,3),r.uniform(0,3),r.uniform(0,3))).to_matrix() if not needle else nrm.to_track_quat('Z','Y').to_matrix()
+        for v in res["verts"]:
+            c=Vector((v.co.x*sz,v.co.y*sz,v.co.z*ln*(2 if needle else 1)))
+            if needle and v.co.z>0: c.x*=0.15; c.y*=0.15
+            v.co=e@(p+nrm*ln*0.6+q@c)+Vector(parent_loc)
+    me=bpy.data.meshes.new("frost"); bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new("frost",me); bpy.context.collection.objects.link(o); put(o,HOAR)
 def ice_cube(loc,s=0.11,rz=0.0):
     o=box("icec",loc,(s,s,s),ICE,s*0.22,rot=(0.1,0.05,rz)); return o
-def smoke(loc,w,h,col=(0.62,0.95,0.25),dens=3.0,es=0.6,seed=0.0):
+def smoke(loc,w,h,col=(0.78,0.92,0.30),dens=3.0,es=0.7,seed=0.0):
     """one wispy rising plume: noise-shaped density inside a box domain, thin at the base, opening and curling upward"""
     bpy.ops.mesh.primitive_cube_add(size=2,location=(loc[0],loc[1],loc[2]+h/2)); o=bpy.context.object; o.scale=(w,w*0.6,h/2); o.name="smoke"
     m=bpy.data.materials.new("smoke"); m.use_nodes=True; nt=m.node_tree
@@ -267,17 +306,18 @@ def smoke(loc,w,h,col=(0.62,0.95,0.25),dens=3.0,es=0.6,seed=0.0):
     tc=N(nt,"ShaderNodeTexCoord"); sx=N(nt,"ShaderNodeSeparateXYZ"); L(nt,tc.outputs["Object"],sx.inputs[0])       # -1..1 in the box
     z01=math_(nt,'ADD',math_(nt,'MULTIPLY',sx.outputs["Z"],vb=0.5),vb=0.5)
     # swaying centre line
-    sway=math_(nt,'MULTIPLY',math_(nt,'SINE',math_(nt,'ADD',math_(nt,'MULTIPLY',z01,vb=5.0),vb=seed)),math_(nt,'MULTIPLY',z01,vb=0.35))
+    sway=math_(nt,'MULTIPLY',math_(nt,'SINE',math_(nt,'ADD',math_(nt,'MULTIPLY',z01,vb=5.0),vb=seed)),math_(nt,'MULTIPLY',z01,vb=0.16))
     dx=math_(nt,'SUBTRACT',sx.outputs["X"],sway)
     rad=math_(nt,'SQRT',math_(nt,'ADD',math_(nt,'POWER',dx,vb=2.0),math_(nt,'POWER',sx.outputs["Y"],vb=2.0)))
-    width=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'POWER',z01,vb=0.8),vb=0.42),vb=0.07)
+    width=math_(nt,'ADD',math_(nt,'MULTIPLY',math_(nt,'POWER',z01,vb=0.8),vb=0.36),vb=0.10)
     core=math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'DIVIDE',rad,width)); core=math_(nt,'MAXIMUM',core,vb=0.0)
     fade=math_(nt,'MULTIPLY',math_(nt,'MINIMUM',math_(nt,'MULTIPLY',z01,vb=8.0),vb=1.0),math_(nt,'MINIMUM',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=z01),vb=3.0),vb=1.0))
-    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.0,h/w*0.45); mp.inputs["Location"].default_value=(seed,0,0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
-    n=N(nt,"ShaderNodeTexNoise",Scale=2.4,Detail=9.0,Roughness=0.62,Distortion=1.6); L(nt,mp.outputs[0],n.inputs["Vector"])
-    nn=N(nt,"ShaderNodeMapRange"); nn.inputs["From Min"].default_value=0.47; nn.inputs["From Max"].default_value=0.62; L(nt,n.outputs["Fac"],nn.inputs["Value"])
-    d=math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',nn.outputs["Result"],core),fade),vb=dens)
-    L(nt,d,v.inputs["Density"]); v.inputs["Color"].default_value=(*col,1); v.inputs["Emission Color"].default_value=(*col,1); v.inputs["Emission Strength"].default_value=es*0.5
+    mp=N(nt,"ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.0,0.75); mp.inputs["Location"].default_value=(seed,0,0); L(nt,tc.outputs["Object"],mp.inputs["Vector"])
+    n=N(nt,"ShaderNodeTexNoise",Scale=4.5,Detail=10.0,Roughness=0.7,Distortion=3.0); L(nt,mp.outputs[0],n.inputs["Vector"])
+    nn=N(nt,"ShaderNodeMapRange"); nn.inputs["From Min"].default_value=0.45; nn.inputs["From Max"].default_value=0.66; L(nt,n.outputs["Fac"],nn.inputs["Value"])
+    edge=math_(nt,'MULTIPLY',math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'POWER',math_(nt,'ABSOLUTE',sx.outputs["X"]),vb=1.6)),vb=0.0),math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'POWER',math_(nt,'ABSOLUTE',sx.outputs["Y"]),vb=1.6)),vb=0.0))
+    d=math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',nn.outputs["Result"],math_(nt,'POWER',core,vb=2.2)),fade),edge),vb=dens)
+    L(nt,d,v.inputs["Density"]); v.inputs["Color"].default_value=(*col,1); v.inputs["Emission Color"].default_value=(*col,1); L(nt,math_(nt,"MULTIPLY",d,vb=es*0.04),v.inputs["Emission Strength"])
     v.inputs["Anisotropy"].default_value=0.3
     L(nt,v.outputs["Volume"],out.inputs["Volume"]); o.data.materials.append(m); return o
 def cold_mist(loc,sx_,sy_,h):
@@ -291,7 +331,7 @@ def cold_mist(loc,sx_,sy_,h):
     top=math_(nt,'POWER',math_(nt,'MAXIMUM',math_(nt,'MULTIPLY',math_(nt,'SUBTRACT',va=1.0,b=sx.outputs["Z"]),vb=0.5),vb=0.0),vb=2.5)
     rad=math_(nt,'MAXIMUM',math_(nt,'SUBTRACT',va=1.0,b=math_(nt,'SQRT',math_(nt,'ADD',math_(nt,'POWER',sx.outputs["X"],vb=2.0),math_(nt,'POWER',sx.outputs["Y"],vb=2.0)))),vb=0.0)
     L(nt,math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',math_(nt,'MULTIPLY',nn.outputs["Result"],top),rad),vb=1.3),v.inputs["Density"])
-    v.inputs["Color"].default_value=(0.8,0.93,1.0,1); v.inputs["Emission Color"].default_value=(0.55,0.8,1.0,1); v.inputs["Emission Strength"].default_value=0.12
+    v.inputs["Color"].default_value=(0.8,0.93,1.0,1); v.inputs["Emission Color"].default_value=(0.55,0.8,1.0,1); v.inputs["Emission Strength"].default_value=0.0
     L(nt,v.outputs["Volume"],out.inputs["Volume"]); o.data.materials.append(m)
 
 # ============================ kitchen set ============================
@@ -326,10 +366,10 @@ def decor(left=True):
     for i in range(14):
         a=r.uniform(-0.6,0.6); bpy.ops.mesh.primitive_uv_sphere_add(location=(-1.2+r.uniform(-0.18,0.18),-0.45+r.uniform(-0.15,0.15),-0.105+0.004*i)); lf=smooth(bpy.context.object); lf.scale=(0.07,0.03,0.004); lf.rotation_euler=(r.uniform(-0.2,0.2),0,r.uniform(0,3)); put(lf,LEAF)
 def lights(warm=1.0,cool=1.0):
-    for loc,e,col,size,tg in (((-3.4,-2.6,3.4),620*warm,(1.0,0.80,0.58),1.6,(0,0,0.3)),      # key: warm window light, left
-                              ((3.2,-3.0,1.2),130*cool,(0.55,0.78,1.0),3.5,(0,0,0.4)),         # weak cool fill, right
-                              ((1.6,1.7,2.4),420,(1.0,0.72,0.42),1.2,(0,-0.2,0.4)),            # warm rim from behind
-                              ((0,0.6,3.4),45,(0.6,0.9,1.0),4.0,(0,2.3,1.2))):                # wall wash so the tiles glow
+    for loc,e,col,size,tg in (((-3.6,-1.6,3.2),420*warm,(1.0,0.80,0.58),1.6,(0,0,0.3)),      # key: warm window light, left
+                              ((3.2,-3.0,1.2),45*cool,(0.55,0.78,1.0),3.5,(0,0,0.4)),         # weak cool fill, right
+                              ((2.2,1.9,1.6),260,(1.0,0.72,0.42),1.2,(0,-0.2,0.4)),            # warm rim from behind
+                              ((0,0.6,3.4),22,(0.6,0.9,1.0),4.0,(0,2.3,1.2))):                # wall wash so the tiles glow
         aim(light('AREA',loc,e,col,size),tg)
 def post():
     try:
@@ -352,18 +392,19 @@ if SCN==1:   # HOOK: same knife, two onions. the warm one pours gas, the frozen 
             frost_shards(loc,rot,260,seed=3); frost_shards((cx+0.05,0.30,OH*0.89),(0,0,math.radians(18)),200,seed=4)
     # warm gas: three plumes that merge
     g=0.6+0.4*sm(T)
-    smoke((-0.60,-0.40,0.42),0.42,1.9*g,dens=4.5,seed=0.0); smoke((-0.42,0.05,0.75),0.36,1.6*g,dens=3.5,seed=2.1); smoke((-0.74,-0.2,0.5),0.3,1.5*g,dens=3.0,seed=4.2)
-    smoke((0.60,-0.40,0.42),0.12,0.42,dens=3.0,seed=1.3)                                                                # cold: a tiny puff
+    smoke((-0.60,-0.40,0.42),0.5,2.2*g,dens=70.0,seed=0.0); smoke((-0.40,0.05,0.75),0.42,1.8*g,dens=55.0,seed=2.1); smoke((-0.80,-0.2,0.5),0.36,1.6*g,dens=48.0,seed=4.2)
+    smoke((0.60,-0.40,0.42),0.12,0.42,dens=22.0,seed=1.3)                                                                # cold: a tiny puff
     cold_mist((0.62,-0.2,-0.02),0.95,0.9,0.5)
     for i,(x,y,rz) in enumerate(((1.02,-0.62,0.3),(1.12,-0.42,1.1),(0.92,-0.80,0.7),(0.25,-0.86,0.2))): ice_cube((x,y,0.035),0.10+0.01*i,rz)
-    knife((-0.22,-0.05,1.02+0.25*T),(math.radians(8),math.radians(-24),math.radians(-18)))
-    for i,(x,y,r_) in enumerate(((-0.28,-0.86,0.10),(-0.05,-0.80,0.075),(-0.72,-0.90,0.09))): ring((x,y,-0.005+0.0),r_,(0,0,0),0.016)
+    knife((-0.38,-0.9,0.006),(math.radians(90),0,math.radians(7)),0.8)
+    for i,(x,y,r_) in enumerate(((0.02,-0.60,0.12),(-1.02,-0.30,0.10))): ring((x,y,-0.02),r_,(0,0,0),0.014)
     peel((-1.05,-0.55,0.03),(2.6,0.3,0.5),0.8,1); peel((-0.15,0.55,0.03),(2.9,0.2,2.0),0.6,2); peel((0.15,-0.62,0.02),(3.0,0.1,1.2),0.5,3)
     rr=random.Random(8)
     for i in range(40): droplet((rr.uniform(-1.0,0.2),rr.uniform(-0.9,0.1),-0.02),rr.uniform(0.006,0.018))
-    camera(Vector((0.10*T-0.05,-3.6+0.25*T,1.9)),Vector((0.0,-0.05,0.52)),lens=38,fstop=5.6,focus=3.35)
+    camera(Vector((0.10*T-0.02,-3.75+0.25*T,1.7)),Vector((0.0,-0.1,0.5)),lens=40,fstop=3.2,focus=3.5)
     lights()
 
+S.view_settings.look='AgX - Punchy'
 S.render.use_motion_blur=False
 S.cycles.volume_step_rate=1.0; S.cycles.volume_bounces=1
 bpy.ops.render.render(write_still=True)
