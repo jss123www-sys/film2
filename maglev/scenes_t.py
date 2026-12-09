@@ -73,30 +73,26 @@ def bar_magnet(x,y,L=8.0,w=3.0,h=2.4,redleft=False,z=0.0,rot=(0,0,0)):
     return e
 
 def filings(poles,xr,yr,n=900,z=0.0,avoid=()):
-    """iron filings on the table following the field of point poles [(x,y,q),...]"""
-    me=bpy.data.meshes.new("fil"); bm=bmesh.new(); cnt=0
-    tries=0
-    while cnt<n and tries<n*8:
-        tries+=1
-        x=random.uniform(*xr); y=random.uniform(*yr)
+    """iron filings on the table following the field of point poles [(x,y,q),...]; positions are fixed per seed"""
+    rng=random.Random(5)
+    me=bpy.data.meshes.new("fil"); bm=bmesh.new()
+    for _ in range(n*3):
+        x=rng.uniform(*xr); y=rng.uniform(*yr); thr=rng.random(); jit=rng.uniform(-0.25,0.25); Ls=rng.uniform(0.7,1.2)
         if any(x0<x<x1 and y0<y<y1 for (x0,x1,y0,y1) in avoid): continue
         fx=fy=0.0
         for (px,py,q) in poles:
             dx,dy=x-px,y-py; d2=dx*dx+dy*dy+0.4; d=d2**0.5; fx+=q*dx/(d2*d); fy+=q*dy/(d2*d)
-        m=math.hypot(fx,fy)+1e-9; ux,uy=fx/m,fy/m
-        # density falls off with distance
-        if random.random()>min(1,m*30): continue
-        L=0.34; hw=0.028
-        px_,py_=-uy,ux
-        c=[(x-ux*L,y-uy*L),(x+ux*L,y+uy*L)]
+        m=math.hypot(fx,fy)+1e-9
+        k=min(1.0,m*40)                       # strong field = aligned, weak = random scatter
+        if thr>min(1,m*30): continue
+        ang=math.atan2(fy,fx)*k+(1-k)*(thr*6.28)+jit*(1-k*0.7)
+        ux,uy=math.cos(ang),math.sin(ang)
+        L=0.34*Ls; hw=0.03; px_,py_=-uy,ux
         vs=[]
-        for (cx,cy) in c:
+        for (cx,cy) in ((x-ux*L,y-uy*L),(x+ux*L,y+uy*L)):
             for dz in (0.0,0.055):
                 for sgn in (-1,1): vs.append(bm.verts.new((cx+px_*hw*sgn,cy+py_*hw*sgn,z+dz)))
-        # quad faces of a thin prism
-        idx=[(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3),(0,4,5,1),(2,3,7,6)]
-        for f in idx: bm.faces.new([vs[i] for i in f])
-        cnt+=1
+        for f in [(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3),(0,4,5,1),(2,3,7,6)]: bm.faces.new([vs[i] for i in f])
     bm.to_mesh(me); o=bpy.data.objects.new("filings",me); bpy.context.collection.objects.link(o); o.data.materials.append(filM); return o
 
 def spark_ring(c,n,r,m=glowY):
@@ -160,12 +156,33 @@ def make_train(x0,y,zc,L=24.0):
     o=lathe("body",prof,white,loc=(x0,y,zc),sx=0.85,sy=1.0,seg=96); o.rotation_euler=(0,math.pi/2,0)
     for s in (-1,1):
         for k in range(int(Lb/1.9)):
-            box("win",(x0+1.45+k*1.9,y+s*1.455,zc+0.28),(1.35,0.07,0.55),glassd,0.12)
-        for dx in (6.2,12.4,18.6): box("door",(x0+dx,y+s*1.49,zc-0.05),(0.05,0.04,1.5),dsteel,0.0)
-        box("str",(x0+Lb/2,y+s*1.49,zc-0.42),(Lb,0.06,0.2),stripe,0.03)
-        box("skirt",(x0+Lb/2+1.0,y+s*1.43,zc-0.95),(Lb+3,0.08,0.7),white,0.1)
+            box("winf",(x0+1.45+k*1.9,y+s*1.44,zc+0.28),(1.5,0.07,0.7),dsteel,0.12)
+            box("win",(x0+1.45+k*1.9,y+s*1.465,zc+0.28),(1.3,0.06,0.52),glassd,0.1)
+        for dx in (6.2,12.4,18.6):
+            box("door",(x0+dx,y+s*1.49,zc-0.05),(0.05,0.04,1.5),dsteel,0.0); box("door2",(x0+dx+0.85,y+s*1.49,zc-0.05),(0.05,0.04,1.5),dsteel,0.0)
+            box("dwin",(x0+dx+0.42,y+s*1.48,zc+0.3),(0.5,0.05,0.5),glassd,0.08)
+        box("str",(x0+Lb/2+1,y+s*1.49,zc-0.42),(Lb+2,0.06,0.2),stripe,0.03)
+        box("str2",(x0+Lb/2+1,y+s*1.49,zc-0.62),(Lb+2,0.06,0.07),red,0.02)
+        # bogie that wraps AROUND the guideway (this is what makes it a maglev)
+        box("skirt",(x0+Lb/2+0.5,y+s*1.48,zc-1.25),(Lb+1,0.16,1.5),white,0.08)
+        box("claw",(x0+Lb/2+0.5,y+s*1.25,zc-1.95),(Lb+1,0.5,0.16),dsteel,0.05)
+        for k in range(int(Lb/3)):
+            box("mag",(x0+1.6+k*3,y+s*1.2,zc-1.82),(1.6,0.34,0.14),red if k%2 else blue,0.04)
         sph((x0+Lb+7.6,y+s*0.45,zc-0.05),(0.3,0.16,0.12),glowY,12)
+    for k in range(4): box("ac",(x0+3+k*5.6,y,zc+1.3),(2.6,1.1,0.22),dsteel,0.08)
     sph((x0+Lb+4.2,y,zc+0.55),(1.7,0.85,0.42),glassd,24)
+    box("nstr",(x0+Lb+3.0,y,zc-0.42),(4.0,2.3,0.14),stripe,0.05)
+def tree(x,y,sc=1.0):
+    g=mat("leaf",(0.08,0.36,0.12),0.6,noise=0.4,nscale=30); tr=mat("trunk",(0.3,0.17,0.08),0.7,noise=0.3,nscale=40)
+    cyl((x,y,0.6*sc),0.16*sc,1.2*sc,tr,seg=12); cyl((x,y,0.04),0.5*sc,0.08,tr,seg=20)
+    for k,(r,zz) in enumerate(((0.95,1.5),(0.75,2.15),(0.5,2.8))):
+        bpy.ops.mesh.primitive_cone_add(location=(x,y,zz*sc),radius1=r*sc,radius2=0.05,depth=1.1*sc,vertices=20); put(bpy.context.object,g)
+def house(x,y,rz=0.0,col=(0.75,0.3,0.2)):
+    box("hs",(x,y,0.9),(2.2,1.8,1.8),mat("hw",(0.85,0.8,0.7),0.7,noise=0.2,nscale=60),0.06,rot=(0,0,rz))
+    bpy.ops.mesh.primitive_cone_add(location=(x,y,2.3),radius1=1.75,radius2=0.1,depth=1.0,vertices=4,rotation=(0,0,rz+math.pi/4)); put(bpy.context.object,mat("roof",col,0.6,noise=0.3,nscale=50))
+def railway_props():
+    for (x,y,sc) in ((-14,-6,1.2),(-9,-8,0.9),(6,-7,1.1),(15,-9,1.3),(-20,9,1.2),(-3,9,1.0),(12,10,1.25),(22,8,0.9)): tree(x,y,sc)
+    house(1,-10,0.3); house(-17,11,-0.2,(0.2,0.35,0.6)); house(18,11,0.5)
 
 SC=int(os.environ.get("SCN","1"))
 if SC==1:   # two magnets pushed together: they repel
@@ -188,6 +205,7 @@ elif SC in (2,3):   # 2: magnet under the heavy block should lift it   3: it fli
         box("block",(0,0,9.6),(12,7,4.6),white,0.6); box("btrim",(0,0,7.5),(12.06,7.06,0.25),stripe,0.05)
         for sx in (-3,0,3):
             for sy in (-0.9,0.9): arrow((sx,sy,2.5),(0,0,1),2.2,glowC,0.1)
+        light('AREA',(-6,-14,1.5),2600,(1,0.92,0.8),size=7,rot=(math.radians(82),0,math.radians(-20)))
         camera(Vector((-13,-21,8.5)),Vector((0,0,5.2)),lens=30,fstop=4.0)
     else:
         e=bar_magnet(1.2,0,9,3.2,2.2,redleft=True,z=2.3,rot=(math.radians(8),math.radians(-14),math.radians(14)))
@@ -221,11 +239,12 @@ elif SC==7:   # too far: pull is weak, it drops
 elif SC==8:   # sensor measures the gap
     beam(); zt,sb,bb=vehicle(-17,10,0.55)
     for s in (-1,1):
-        box("sens",(s*1.75,-16.4,zt-0.75),(0.8,1.1,0.9),tealM,0.1); box("slens",(s*1.75,-16.4,zt-0.27),(0.4,0.5,0.08),glassd,0.02)
+        box("sens",(s*1.75,-16.4,zt-0.75),(0.9,1.3,1.0),tealM,0.1); cyl((s*1.75,-17.06,zt-0.75),0.22,0.06,glowC,(math.pi/2,0,0),20); box("slens",(s*1.75,-16.4,zt-0.27),(0.4,0.5,0.08),glassd,0.02)
         box("sarm",(s*2.35,-16.4,zt-0.9),(0.6,0.5,0.3),dsteel,0.05)
         for dx in (-0.12,0,0.12): tubeP([(s*1.75+dx,-16.4,zt-0.22),(s*1.75+dx,-16.4,ZF0)],0.025,glowC)
     box("d1",(-2.6,-17.3,ZF0-0.275),(0.06,0.06,0.55),glowY); box("d2",(-2.6,-17.3,ZF0),(0.7,0.06,0.06),glowY); box("d3",(-2.6,-17.3,zt),(0.7,0.06,0.06),glowY)
-    camera(Vector((3.5,-26,6.6)),Vector((-1.6,-17,4.4)),lens=42,fstop=4.0)
+    light('AREA',(-5,-24,4),1500,(1,0.93,0.82),size=6,rot=(math.radians(85),0,math.radians(-12)))
+    camera(Vector((-7,-33,7.5)),Vector((-0.8,-17,4.6)),lens=31,fstop=4.5)
 elif SC==9:   # it floats
     beam(); zt,sb,bb=vehicle(-6,11,0.55)
     for s in (-1,1): box("gapglow",(s*3.6,-0.5,ZF0-0.27),(1.6,10.6,0.06),glowC,0.02)
@@ -243,7 +262,7 @@ elif SC in (10,11):   # 10: magnets along the track pull it forward   11: switch
     camera(Vector((19,-26,9.5)),Vector((1.5,yv+8,6.2)),lens=30,fstop=4.0)
 elif SC in (12,13):   # reveal: this is a real maglev train
     RZ=4.2
-    guideway(-34,34,2.0,RZ)
+    guideway(-34,34,2.0,RZ); railway_props()
     if SC==12:
         make_train(-20+T*0.8,2.0,RZ+1.6+1.28+0.35)
         box("lit",(-6,2.0,RZ+1.62),(2.4,2.2,0.08),glowC,0.01)
@@ -251,6 +270,71 @@ elif SC in (12,13):   # reveal: this is a real maglev train
     else:
         make_train(-12.0+T*1.2,2.0,RZ+1.6+1.28+0.35)
         camera(Vector((-24,-26,10)),Vector((2,2,7.2)),lens=30,fstop=4.5)
+elif SC==20:   # ---------- 14 s sample timeline (TS = seconds) ----------
+    t=T
+    def ss(a,b,x):
+        x=max(0.0,min(1.0,(x-a)/(b-a))); return x*x*(3-2*x)
+    def lerp(a,b,k): return Vector(a)*(1-k)+Vector(b)*k
+    if t<4.15:    # A: push two like poles together, they spring apart
+        L=7.0; w=3.0; h=2.4
+        if t<2.5: g=9.0-7.9*ss(0.2,2.2,t)+0.08*math.sin(t*40)*ss(2.0,2.4,t)
+        else: g=1.1+5.2*(1-math.exp(-(t-2.5)*4.5)*math.cos((t-2.5)*8))
+        bar_magnet(-g/2-L/2,0,L,w,h,redleft=False); bar_magnet(g/2+L/2,0,L,w,h,redleft=True)
+        poles=[(-g/2-L,0,-1),(-g/2,0,1),(g/2,0,1),(g/2+L,0,-1)]
+        filings(poles,(-16,16),(-8,8),1500,avoid=[(-g/2-L-0.15,-g/2+0.15,-w/2-0.15,w/2+0.15),(g/2-0.15,g/2+L+0.15,-w/2-0.15,w/2+0.15)])
+        kk=0.55+0.45*ss(1.2,2.4,t)
+        for yy in (-0.9,0,0.9):
+            k=(1-abs(yy)*0.3)*kk
+            for sgn in (-1,1):
+                xn=sgn*g/2; xs=sgn*(g/2+L)
+                tubeP([(xn,yy,h*0.55),(xn,yy*1.8,h+2.6*k),(xn+sgn*L*0.5,yy*1.8,h+3.8*k),(xs-sgn*0.2,yy*1.4,h+2.0*k),(xs,yy,h*0.55)],0.06,glowC)
+        if t<2.4:
+            for sgn in (-1,1): arrow((sgn*(g/2+L+3.4),0,1.2),(-sgn,0,0),2.6,glowO,0.2)
+        elif t>2.55:
+            a_=min(1.0,(t-2.55)*4)
+            for sgn in (-1,1): arrow((sgn*(g/2+0.2),-w/2-1.3,1.2),(sgn,0,0),2.8*a_+0.2,glowO,0.18)
+        toy(-13,6.5,yel); toy(12,7,stripe,1.2,0.8); toy(14.5,5.2,red,1.0,0.2)
+        k=ss(0,4.15,t); camera(lerp((-21,-25,13.5),(-12,-21,9.2),k),Vector((0.3,0,1.4)),lens=28,fstop=4.0)
+    else:         # B: one magnet under something heavy -> it should lift.  C: it flips and slams. every time.
+        h=2.2; HOV=5.0
+        bx=-24+24*ss(4.25,5.2,t)
+        rise=10.0*(1-ss(5.1,6.5,t))
+        bob=0.22*math.sin((t-6.5)*4.2)*ss(6.5,7.0,t)
+        wob=ss(8.7,10.6,t)
+        # flip + slam (first at 10.7-12.0, replay at 13.0-13.85)
+        yaw=math.pi*ss(10.7,11.55,t); hop=1.1*math.sin(math.pi*max(0,min(1,(t-10.7)/0.85)))
+        drop=(HOV-h)*ss(11.7,11.95,t)
+        if t>=12.95:
+            up=ss(12.95,13.3,t); yaw=math.pi*(1-up)+math.pi*ss(13.35,13.65,t); hop=0.8*math.sin(math.pi*max(0,min(1,(t-13.35)/0.3)))
+            drop=(HOV-h)*(1-up)+(HOV-h)*ss(13.62,13.82,t)
+        hit=max(math.exp(-(t-11.95)*7) if t>=11.95 else 0, math.exp(-(t-13.82)*7) if t>=13.82 else 0)
+        eb=bar_magnet(bx,0,9,3.2,h,redleft=False)
+        eb.location.z+=hop; eb.rotation_euler=(0.10*wob*math.sin(t*13)*(1 if t<10.7 else 0),0,yaw+0.07*wob*math.sin(t*17)*(1 if t<10.7 else 0))
+        grp=bpy.data.objects.new("grp",None); bpy.context.collection.objects.link(grp)
+        et=bar_magnet(0,0,9,3.2,h,redleft=False,z=HOV,rot=(math.pi,0,0)); et.parent=grp
+        o=box("block",(0,0,9.6),(12,7,4.6),white,0.6); o.parent=grp
+        o=box("btrim",(0,0,7.5),(12.06,7.06,0.25),stripe,0.05); o.parent=grp
+        for sx in (-4.2,4.2):
+            o=box("rib",(sx,-3.52,9.6),(0.5,0.06,3.2),dsteel,0.02); o.parent=grp
+        grp.location=(0,0,rise+bob-drop+0.25*hit*math.sin(t*60)); gone=(drop>0.5)
+        grp.rotation_euler=(0.05*wob*math.sin(t*9)*(0 if gone else 1),0.07*wob*math.sin(t*11+1)*(0 if gone else 1)+0.03*hit,0)
+        if 6.7<t<10.6 or 13.3<t<13.4:
+            for sx in (-3,0,3):
+                for sy in (-0.9,0.9): arrow((sx,sy,2.45),(0,0,1),1.6+0.5*math.sin(t*6+sx),glowC,0.1)
+        if hit>0.12:
+            rr=random.Random(3); e=1-hit
+            for k in range(22):
+                a_=rr.random()*6.28; r_=6.5+e*5*rr.random()
+                sph((r_*math.cos(a_)*0.9,-3.6+rr.random()*1.0-e*2,1.0+e*4*rr.random()),(0.1,0.1,0.1),glowY,8)
+        toy(-11,6,yel); toy(10.5,7.5,stripe,1.2,0.7); toy(-8,9,red,1.0,0.5); toy(13,-4,yel,1.0,1.1)
+        light('AREA',(-6,-16,1.5),1100,(1,0.92,0.8),size=14,rot=(math.radians(82),0,math.radians(-20)))
+        sh=Vector((0.35*hit*math.sin(t*70),0,0.3*hit*math.cos(t*55)))
+        if t<8.6:
+            k=ss(4.15,8.6,t); camera(lerp((-14,-22,9.0),(-9.5,-23,7.6),k),Vector((0,0,5.4)),lens=29,fstop=4.0)
+        elif t<12.95:
+            k=ss(8.6,12.95,t); camera(lerp((13,-21,7.6),(9,-19,6.2),k)+sh,Vector((0,0,4.6-0.8*ss(11.5,12.2,t))),lens=30,fstop=4.0)
+        else:
+            k=ss(12.95,14.2,t); camera(lerp((-3,-23,5.2),(0,-21,4.8),k)+sh,Vector((0,0,4.2)),lens=30,fstop=4.0)
 else:
     raise SystemExit("unknown SCN")
 S.cycles.samples=SMP
