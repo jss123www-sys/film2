@@ -274,10 +274,11 @@ def _sticks(B,T,r_,m):
     o=bpy.data.objects.new("pili",me); bpy.context.collection.objects.link(o); me.materials.append(m); return o
 def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
     rr=np.random.default_rng(seed)
-    rodM2=bump_mat("rodB",(0.35,0.18,0.55),0.45,coat=0.3,sc=9.0,st=0.25,sss=0.2)
-    capM=mat("capsule",(0.75,0.6,0.9),0.05,trans=0.85,ior=1.35)
-    cocM=bump_mat("coc",(0.9,0.62,0.12),0.45,coat=0.35,sc=14.0,st=0.45,sss=0.15)
-    strM=bump_mat("strep",(0.2,0.6,0.4),0.45,coat=0.35,sc=14.0,st=0.45,sss=0.15)
+    rodM2=bump_mat("rodB",(0.3,0.55,0.45),0.35,coat=0.4,sc=11.0,st=0.3,sss=0.6)
+    piliM=mat("pili",(0.75,0.9,0.8),0.4)
+    capM=mat("capsule",(0.7,0.9,0.85),0.08,trans=0.9,ior=1.33)
+    cocM=bump_mat("coc",(0.92,0.6,0.12),0.4,coat=0.35,sc=14.0,st=0.45,sss=0.5)
+    strM=bump_mat("strep",(0.55,0.3,0.7),0.4,coat=0.35,sc=14.0,st=0.45,sss=0.5)
     flaM=mat("flag",(0.8,0.7,0.95),0.4)
     slime=mat("slime",(0.6,0.75,0.7),0.05,trans=0.7,ior=1.35,coat=1.0)
     # rods (bacilli) with a translucent capsule and whip-like flagella
@@ -289,16 +290,16 @@ def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
         blobs(P[i:i+1],np.array([0.42]),rodM2,sub=3,rot=_rz(np.array([a[i]])),hl=[hl_],name="rod")
         blobs(P[i:i+1],np.array([0.5]),capM,sub=3,rot=_rz(np.array([a[i]])),hl=[hl_],name="cap")
         # pili: short straight hairs all over the cell
-        k=48; u_=rr.uniform(-1,1,k); ph_=rr.uniform(0,6.283,k); d=np.array([np.cos(a[i]),np.sin(a[i]),0]); nrm=np.array([-d[1],d[0],0]); up=np.array([0,0,1.0])
+        k=110; u_=rr.uniform(-1,1,k); ph_=rr.uniform(0,6.283,k); d=np.array([np.cos(a[i]),np.sin(a[i]),0]); nrm=np.array([-d[1],d[0],0]); up=np.array([0,0,1.0])
         base=[]; tip=[]
         for uu,pp in zip(u_,ph_):
-            out=nrm*np.cos(pp)+up*abs(np.sin(pp)); bpt=P[i]+d*uu*(hl_+0.2)+out*0.48; base.append(bpt); tip.append(bpt+out*rr.uniform(0.25,0.45))
-        _sticks(np.array(base,np.float32),np.array(tip,np.float32),0.012,flaM)
+            out=nrm*np.cos(pp)+up*np.sin(pp); ex=abs(uu)>0.85; o2=out*(1-0.5*ex)+d*np.sign(uu)*0.7*ex; o2=o2/np.linalg.norm(o2); bpt=P[i]+d*uu*hl_+o2*0.47; base.append(bpt); tip.append(bpt+o2*rr.uniform(0.18,0.4)+rr.normal(0,0.04,3))
+        _sticks(np.array(base,np.float32),np.array(tip,np.float32),0.007,piliM)
         if i%5==0: blobs(P[i:i+1],np.array([0.3]),rodM2,sub=3,sq=(0.5,1.3,1.3),rot=_rz(np.array([a[i]])),name="septum")
         if i%2==0:
             d=np.array([np.cos(a[i]),np.sin(a[i]),0]); e=P[i]+d*(L[i]/2); nrm=np.array([-d[1],d[0],0]); ph=rr.random()*6
             pts=[tuple(e+d*k*0.55+nrm*0.3*math.sin(k*1.1+ph)+np.array([0,0,-0.3*k/12])) for k in range(13)]
-            pts[-1]=(pts[-1][0],pts[-1][1],max(z+0.05,pts[-1][2])); tubeP(pts,0.022,flaM)
+            pts[-1]=(pts[-1][0],pts[-1][1],max(z+0.05,pts[-1][2])); tubeP(pts,0.03,flaM)
     # staph grape clusters
     Pc=[];Rc=[]
     for i in range(n_cl):
@@ -332,7 +333,7 @@ elif SC==1:    # deep zoom: the glass of the screen at bacteria scale, pixels gl
     dust=mat("dust",(0.7,0.65,0.55),0.8,noise=0.4,nscale=3)
     for k in range(18): sph((rr_.uniform(-30,30),rr_.uniform(-10,60),0.3),(rr_.uniform(0.3,1.2),rr_.uniform(0.3,1.0),0.25),dust,12).rotation_euler=(0,0,rr_.random()*3)
     bacteria_field((-14,14),(-6,40),seed=5)
-    light('AREA',(-25,-30,40),900,(1.0,0.94,0.85),size=30); light('AREA',(30,40,15),350,(0.6,0.8,1.0),size=25)
+    light('AREA',(-25,-30,40),700,(1.0,0.94,0.85),size=30); light('AREA',(8,45,10),1600,(0.55,0.8,1.0),size=20,rot=(math.radians(-80),0,0)); light('AREA',(30,10,15),300,(1.0,0.8,0.6),size=20)
     c=camera(Vector((-5.5,-12,9.5)),Vector((0.5,6,0.0)),lens=40,fstop=1.8); c.data.clip_start=0.01
 elif SC==2:    # clean toilet seat vs dirty screen, side by side
     toilet((7,8,0),lid_open=1.0); phone((0,-9,0),rz=math.radians(15),s=1.0,on=0.9,germ=1.0); bathroom_props(); pfill()
@@ -347,8 +348,8 @@ elif SC==3:    # side view of a standing person's jeans: outseam, front pocket, 
     for p_ in leg.data.polygons: p_.use_smooth=True
     for zz,k_ in ((22,0.8),(28,1.2),(33,1.0)): dashes([surf(thS+0.95-0.06*j,zz-0.0*j,0.0) for j in range(2)],denim,r=0.0001) if False else None
     sd=leg.modifiers.new("sub","SUBSURF"); sd.levels=2; sd.render_levels=2
-    tx=bpy.data.textures.new("fold","CLOUDS"); tx.noise_scale=5.0; tx.noise_depth=3
-    dm=leg.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=1.3
+    tx=bpy.data.textures.new("fold","CLOUDS"); tx.noise_scale=6.0; tx.noise_depth=3
+    dm=leg.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=0.55; dm.mid_level=0.5
     # waistband, belt, belt loop
     wb=lathe("waist",[(11.95,44),(12.15,44.4),(12.15,48.6),(11.95,49)],denim,sy=0.85,seg=160)
     leather=bump_mat("leather",(0.16,0.07,0.03),0.62,coat=0.05,sc=60,st=0.25)
@@ -358,8 +359,8 @@ elif SC==3:    # side view of a standing person's jeans: outseam, front pocket, 
     thS=math.radians(180)                 # outseam faces the camera (-x)
     box("loop",surf(thS-0.35,46.7,0.85),(0.35,1.3,5.2),denim,0.15,rot=(0,0,thS-0.35))
     # outseam: raised seam ridge + double orange stitch
-    seam=[surf(thS,z,0.05) for z in np.linspace(-60,44,60)]; tubeP(seam,0.16,denim)
-    dashes([surf(thS-0.035,z,0.12) for z in np.linspace(-60,44,60)],stitch,r=0.045,ln=0.32,gap=0.2)
+    seam=[surf(thS,z,0.3) for z in np.linspace(-60,44,60)]; tubeP(seam,0.22,denim)
+    dashes([surf(thS-0.03,z,0.48) for z in np.linspace(-60,44,60)],stitch,r=0.045,ln=0.32,gap=0.2)
     for zz in (44.3,48.7): dashes([surf(t,zz,0.42) for t in np.linspace(thS-0.9,thS+0.9,40)],stitch,r=0.045,ln=0.32,gap=0.2)
     # front pocket opening: curve from the waistband down to the outseam
     pc=[surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.25) for k in range(21)]
@@ -416,6 +417,7 @@ elif SC==8:    # the fix: alcohol wipe across the screen, lid down
     camera(Vector((-8,-24,15)),Vector((2,-4,1)),lens=38,fstop=3.0)
 else: raise SystemExit("unknown SCN")
 S.cycles.samples=SMP
+if os.environ.get("NOREND"): raise SystemExit(0)
 RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG'; S.render.filepath=RP
 bpy.ops.render.render(write_still=True)
 from PIL import Image, ImageFilter
