@@ -1,0 +1,36 @@
+name: bread-sheet
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'frames run id'
+        required: true
+jobs:
+  sheet:
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: fr
+          pattern: fr-*
+          merge-multiple: true
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - run: |
+          pip install -q pillow
+          cd fr && cat t*.txt | sort -n > times.txt && cat times.txt
+          python3 - <<'P'
+          from PIL import Image
+          import glob
+          fs=sorted(glob.glob('f*.jpg')); ims=[Image.open(f).resize((405,720)) for f in fs]
+          cols=8; rows=(len(ims)+cols-1)//cols; S=Image.new('RGB',(405*cols,720*rows))
+          for i,im in enumerate(ims): S.paste(im,((i%cols)*405,(i//cols)*720))
+          S.save('sheet.jpg',quality=88)
+          P
+          mkdir ../out && cp sheet.jpg times.txt ../out/ && cd ../out
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b bread-sheet && git add . && git commit -qm sheet
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bread-sheet
