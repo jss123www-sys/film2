@@ -28,7 +28,7 @@ def smudge_mat():
     m=mat("smudge",(0.8,0.8,0.8),0.35,trans=0.0); nt=m.node_tree; b=nt.nodes["Principled BSDF"]; b.inputs["Alpha"].default_value=0.12; return m
 denim=bpy.data.materials.new("denim"); denim.use_nodes=True
 _nt=denim.node_tree; _b=_nt.nodes["Principled BSDF"]; _tc=_nt.nodes.new("ShaderNodeTexCoord")
-_w=_nt.nodes.new("ShaderNodeTexWave"); _w.inputs["Scale"].default_value=60; _w.bands_direction='DIAGONAL'; _nt.links.new(_tc.outputs["Object"],_w.inputs["Vector"])
+_w=_nt.nodes.new("ShaderNodeTexWave"); _w.inputs["Scale"].default_value=9; _w.bands_direction='DIAGONAL'; _nt.links.new(_tc.outputs["Object"],_w.inputs["Vector"])
 _n=_nt.nodes.new("ShaderNodeTexNoise"); _n.inputs["Scale"].default_value=8; _n.inputs["Detail"].default_value=6; _nt.links.new(_tc.outputs["Object"],_n.inputs["Vector"])
 _cr=_nt.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.05,0.09,0.22,1); _cr.color_ramp.elements[1].color=(0.28,0.38,0.6,1)
 _mx=_nt.nodes.new("ShaderNodeMath"); _mx.operation='MULTIPLY'; _nt.links.new(_w.outputs["Fac"],_mx.inputs[0]); _nt.links.new(_n.outputs["Fac"],_mx.inputs[1]); _nt.links.new(_mx.outputs[0],_cr.inputs[0])
@@ -253,7 +253,9 @@ def subpixel_mat():
     m=bpy.data.materials.new("subpx"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(0.09,0.09,1)
     nt.links.new(tc.outputs["Object"],mp.inputs["Vector"]); im=nt.nodes.new("ShaderNodeTexImage"); im.image=bpy.data.images.load(p); im.interpolation='Closest'
-    nt.links.new(mp.outputs["Vector"],im.inputs["Vector"]); nt.links.new(im.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=0.9
+    nt.links.new(mp.outputs["Vector"],im.inputs["Vector"]); nt.links.new(im.outputs["Color"],b.inputs["Emission Color"]); ln=nt.nodes.new("ShaderNodeVectorMath"); ln.operation='LENGTH'; nt.links.new(tc.outputs["Object"],ln.inputs[0])
+    mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=25; mr.inputs["From Max"].default_value=70; mr.inputs["To Min"].default_value=0.9; mr.inputs["To Max"].default_value=0.0
+    nt.links.new(ln.outputs["Value"],mr.inputs["Value"]); nt.links.new(mr.outputs["Result"],b.inputs["Emission Strength"])
     b.inputs["Base Color"].default_value=(0,0,0,1); return m
 def glass_top():
     """cover glass seen at micro scale: fingerprint ridges, scratches, oily sheen"""
@@ -263,12 +265,19 @@ def glass_top():
     mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Location"].default_value=(-25,40,0); nt.links.new(tc.outputs["Object"],mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"],w.inputs["Vector"])
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35; nt.links.new(w.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     return m
+def _sticks(B,T,r_,m):
+    ang=np.array([0,2.094,4.189],dtype=np.float32); ring=np.stack([np.cos(ang),np.sin(ang),np.zeros(3)],1).astype(np.float32)*r_
+    vv=np.concatenate([B[:,None,:]+ring[None],T[:,None,:]+ring[None]*0.4],1).reshape(-1,3)
+    base=np.array([[0,1,4],[0,4,3],[1,2,5],[1,5,4],[2,0,3],[2,3,5]],dtype=np.int32); ff=(base[None]+(np.arange(len(B))*6)[:,None,None]).reshape(-1,3)
+    me=bpy.data.meshes.new("pili"); me.vertices.add(len(vv)); me.vertices.foreach_set("co",vv.ravel()); me.loops.add(len(ff)*3); me.loops.foreach_set("vertex_index",ff.ravel()); me.polygons.add(len(ff))
+    me.polygons.foreach_set("loop_start",np.arange(0,len(ff)*3,3,dtype=np.int32)); me.polygons.foreach_set("loop_total",np.full(len(ff),3,dtype=np.int32)); me.update(calc_edges=True)
+    o=bpy.data.objects.new("pili",me); bpy.context.collection.objects.link(o); me.materials.append(m); return o
 def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
     rr=np.random.default_rng(seed)
     rodM2=bump_mat("rodB",(0.35,0.18,0.55),0.45,coat=0.3,sc=9.0,st=0.25,sss=0.2)
     capM=mat("capsule",(0.75,0.6,0.9),0.05,trans=0.85,ior=1.35)
-    cocM=bump_mat("coc",(0.95,0.7,0.15),0.35,coat=0.6,sc=4.0,st=0.3,sss=0.12)
-    strM=bump_mat("strep",(0.25,0.7,0.45),0.3,coat=0.6,sc=4.0,st=0.3,sss=0.12)
+    cocM=bump_mat("coc",(0.9,0.62,0.12),0.45,coat=0.35,sc=14.0,st=0.45,sss=0.15)
+    strM=bump_mat("strep",(0.2,0.6,0.4),0.45,coat=0.35,sc=14.0,st=0.45,sss=0.15)
     flaM=mat("flag",(0.8,0.7,0.95),0.4)
     slime=mat("slime",(0.6,0.75,0.7),0.05,trans=0.7,ior=1.35,coat=1.0)
     # rods (bacilli) with a translucent capsule and whip-like flagella
@@ -279,6 +288,12 @@ def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
         hl_=L[i]/2-0.42
         blobs(P[i:i+1],np.array([0.42]),rodM2,sub=3,rot=_rz(np.array([a[i]])),hl=[hl_],name="rod")
         blobs(P[i:i+1],np.array([0.5]),capM,sub=3,rot=_rz(np.array([a[i]])),hl=[hl_],name="cap")
+        # pili: short straight hairs all over the cell
+        k=48; u_=rr.uniform(-1,1,k); ph_=rr.uniform(0,6.283,k); d=np.array([np.cos(a[i]),np.sin(a[i]),0]); nrm=np.array([-d[1],d[0],0]); up=np.array([0,0,1.0])
+        base=[]; tip=[]
+        for uu,pp in zip(u_,ph_):
+            out=nrm*np.cos(pp)+up*abs(np.sin(pp)); bpt=P[i]+d*uu*(hl_+0.2)+out*0.48; base.append(bpt); tip.append(bpt+out*rr.uniform(0.25,0.45))
+        _sticks(np.array(base,np.float32),np.array(tip,np.float32),0.012,flaM)
         if i%5==0: blobs(P[i:i+1],np.array([0.3]),rodM2,sub=3,sq=(0.5,1.3,1.3),rot=_rz(np.array([a[i]])),name="septum")
         if i%2==0:
             d=np.array([np.cos(a[i]),np.sin(a[i]),0]); e=P[i]+d*(L[i]/2); nrm=np.array([-d[1],d[0],0]); ph=rr.random()*6
@@ -318,7 +333,7 @@ elif SC==1:    # deep zoom: the glass of the screen at bacteria scale, pixels gl
     for k in range(18): sph((rr_.uniform(-30,30),rr_.uniform(-10,60),0.3),(rr_.uniform(0.3,1.2),rr_.uniform(0.3,1.0),0.25),dust,12).rotation_euler=(0,0,rr_.random()*3)
     bacteria_field((-14,14),(-6,40),seed=5)
     light('AREA',(-25,-30,40),900,(1.0,0.94,0.85),size=30); light('AREA',(30,40,15),350,(0.6,0.8,1.0),size=25)
-    c=camera(Vector((-5.5,-12,7.5)),Vector((0.5,8,0.3)),lens=40,fstop=1.8); c.data.clip_start=0.01
+    c=camera(Vector((-5.5,-12,9.5)),Vector((0.5,6,0.0)),lens=40,fstop=1.8); c.data.clip_start=0.01
 elif SC==2:    # clean toilet seat vs dirty screen, side by side
     toilet((7,8,0),lid_open=1.0); phone((0,-9,0),rz=math.radians(15),s=1.0,on=0.9,germ=1.0); bathroom_props(); pfill()
     camera(Vector((-20,-42,26)),Vector((2,0,10)),lens=34,fstop=4.0)
@@ -327,7 +342,7 @@ elif SC==3:    # side view of a standing person's jeans: outseam, front pocket, 
         if o.type in ('MESH','CURVE') and o.name!='Sphere': bpy.data.objects.remove(o,do_unlink=True)
     for o in list(bpy.data.objects):
         if o.type=='LIGHT': bpy.data.objects.remove(o,do_unlink=True)
-    prof=[(7.6,-60),(7.8,-40),(8.4,-20),(9.2,0),(10.0,15),(10.6,30),(10.9,40),(11.0,48),(11.0,60)]
+    prof=[(7.6,-60),(7.8,-40),(8.4,-20),(9.3,0),(10.3,15),(11.2,30),(11.7,40),(11.8,48),(11.8,60)]
     leg=lathe("leg",prof,denim,sy=0.85,seg=160)
     for p_ in leg.data.polygons: p_.use_smooth=True
     for zz,k_ in ((22,0.8),(28,1.2),(33,1.0)): dashes([surf(thS+0.95-0.06*j,zz-0.0*j,0.0) for j in range(2)],denim,r=0.0001) if False else None
@@ -335,21 +350,26 @@ elif SC==3:    # side view of a standing person's jeans: outseam, front pocket, 
     tx=bpy.data.textures.new("fold","CLOUDS"); tx.noise_scale=5.0; tx.noise_depth=3
     dm=leg.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=1.3
     # waistband, belt, belt loop
-    wb=lathe("waist",[(11.25,44),(11.4,44.4),(11.4,48.6),(11.25,49)],denim,sy=0.85,seg=160)
+    wb=lathe("waist",[(11.95,44),(12.15,44.4),(12.15,48.6),(11.95,49)],denim,sy=0.85,seg=160)
     leather=bump_mat("leather",(0.16,0.07,0.03),0.62,coat=0.05,sc=60,st=0.25)
-    bl=lathe("belt",[(11.55,45.0),(11.75,45.2),(11.75,48.2),(11.55,48.4)],leather,sy=0.85,seg=160)
+    bl=lathe("belt",[(12.3,45.0),(12.55,45.2),(12.55,48.2),(12.3,48.4)],leather,sy=0.85,seg=160)
     def surf(th,z,d=0.0):
         r=np.interp(z,[p[1] for p in prof],[p[0] for p in prof])+d; return (r*math.cos(th),r*math.sin(th)*0.85,z)
     thS=math.radians(180)                 # outseam faces the camera (-x)
-    box("loop",surf(thS-0.35,46.7,0.55),(0.35,1.3,5.2),denim,0.15,rot=(0,0,thS-0.35))
+    box("loop",surf(thS-0.35,46.7,0.85),(0.35,1.3,5.2),denim,0.15,rot=(0,0,thS-0.35))
     # outseam: raised seam ridge + double orange stitch
     seam=[surf(thS,z,0.05) for z in np.linspace(-60,44,60)]; tubeP(seam,0.16,denim)
     dashes([surf(thS-0.035,z,0.12) for z in np.linspace(-60,44,60)],stitch,r=0.045,ln=0.32,gap=0.2)
-    for zz in (44.3,48.7): dashes([surf(t,zz,0.3) for t in np.linspace(thS-0.9,thS+0.9,40)],stitch,r=0.045,ln=0.32,gap=0.2)
+    for zz in (44.3,48.7): dashes([surf(t,zz,0.42) for t in np.linspace(thS-0.9,thS+0.9,40)],stitch,r=0.045,ln=0.32,gap=0.2)
     # front pocket opening: curve from the waistband down to the outseam
     pc=[surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.25) for k in range(21)]
     tubeP(pc,0.14,denim); tubeP([surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.02) for k in range(21)],0.1,mat('slit',(0.01,0.015,0.03),0.9)); dashes([surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.55) for k in range(21)],stitch,r=0.045,ln=0.32,gap=0.2)
     cyl(surf(thS-0.02,24.3,0.45),0.42,0.35,copper,rot=(0,math.pi/2,0),seg=32)
+    for zz in (24.0,43.6): blobs([surf(thS+0.02+0.02*j,zz+0.15*(j%2),0.35) for j in range(10)],np.full(10,0.07),stitch,sub=1,sq=(1,1,0.6),name="bartack")
+    # back pocket edge peeking at the rear
+    bpk=[surf(thS-0.55-0.5*(k/14),38-1.2*math.sin(k/14*3.1),0.35) for k in range(15)]; tubeP(bpk,0.12,denim)
+    dashes([surf(thS-0.55-0.5*(k/14),37.6-1.2*math.sin(k/14*3.1),0.42) for k in range(15)],stitch,r=0.045,ln=0.32,gap=0.2)
+
     # phone sliding out of the pocket, tilted
     ph=phone((0,0,0),s=1.0,on=0.5,germ=0.5,seed=11); ph.rotation_euler=(math.radians(112),0,thS+0.62+math.pi/2); ph.location=surf(thS+0.62,38.5,-1.9)
     # light: warm key front-left-high, cool rim behind, soft fill; warm glow out of the pocket
