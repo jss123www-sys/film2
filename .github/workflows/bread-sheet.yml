@@ -30,7 +30,7 @@ jobs:
           for i,im in enumerate(ims): S.paste(im,((i%cols)*405,(i//cols)*720))
           S.save('sheet.jpg',quality=88)
           P
-          mkdir ../out && cp sheet.jpg times.txt ../out/ && cd ../out
+          mkdir ../out && cp sheet.jpg times.txt f*.jpg ../out/ && cd ../out
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b bread-sheet && git add . && git commit -qm sheet
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bread-sheet
