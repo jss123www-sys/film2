@@ -8,8 +8,13 @@ SHOTS=[("wide",1.6),("cut",1.8),("bite",1.8),("push",3.6),("title",1.2),("macro"
        ("poison",4.6),("toaster",2.0),("fuzz",3.0),("bag",3.8),("follow",4.2),("trash",3.6),("end",2.2)]
 NFR=[int(round(d*HANDLE*FPS)) for _,d in SHOTS]; START=[sum(NFR[:i]) for i in range(len(SHOTS))]
 # edit decision list: (shot index, frames used). Without narration: the nominal length of every shot.
-USE=[int(round(d*FPS)) for _,d in SHOTS]
-if os.path.exists("edl.json"): USE=json.load(open("edl.json"))
+GAPAT=7.04; GAP=1.0; AEND=49.6
+NB={"wide":0,"cut":0.96,"bite":2.4,"push":3.573,"macro":7.04,"roots":10.64,"holes":16.56,"creep":19.72,"poison":23.68,"toaster":28.52,"fuzz":30.8,"bag":33.76,"follow":37.36,"trash":41.92,"end":46.88}
+def V(a): return a+(GAP if a>=GAPAT-1e-6 else 0.0)
+order=[n for n,_ in SHOTS]; VB=[]
+for n in order: VB.append(GAPAT if n=="title" else V(NB[n]))
+VB.append(V(AEND)); USE=[int(round(VB[i+1]*FPS))-int(round(VB[i]*FPS)) for i in range(len(SHOTS))]
+WORDS=[(w,V(t)) for w,t in json.load(open("words.json"))] if os.path.exists("words.json") else []
 def grade(im):
     k=GR; x=np.asarray(im).astype(np.float32)/255
     x=(x*(1-0.07*k))**(1+0.22*k); x=x+0.05*k*np.sin((x-0.5)*np.pi)
@@ -63,15 +68,24 @@ def cap_chunks(line):
         if len(cur)==3 or x[-1] in ".,": out.append(cur); cur=[]
     if cur: out.append(cur)
     return out
-def draw_caption(fr,nm,lt,ln):
-    if nm not in LINES: return
-    ch=cap_chunks(LINES[nm]); i=min(len(ch)-1,int(lt/ln*len(ch))); words=ch[i]
-    d=ImageDraw.Draw(fr); sp=d.textlength(" ",font=FC); q=[heb(x) for x in words]; wd=[d.textlength(x,font=FC) for x in q]; tot=sum(wd)+sp*(len(q)-1); x=(W+tot)/2
-    k=ease((lt-i*ln/len(ch))/0.12)
-    for w0,s0,l0 in zip(words,q,wd):
-        x-=l0; col=YEL if w0 in KEY else (255,255,255)
-        d.text((x+4,1508+6),s0,font=FC,fill=(0,0,0,140),stroke_width=10,stroke_fill=(0,0,0,140))
-        d.text((x,1508+int(14*(1-k))),s0,font=FC,fill=col+(255,),stroke_width=10,stroke_fill=(0,0,0,255)); x-=sp
+GROUPS=[]
+cur=[]
+for i,(w,t) in enumerate(WORDS):
+    cur.append(i)
+    if w[-1] in ".,:?" or len(cur)==3: GROUPS.append(cur); cur=[]
+if cur: GROUPS.append(cur)
+def draw_caption(fr,tv):
+    for gi,g in enumerate(GROUPS):
+        t0=WORDS[g[0]][1]; t1=WORDS[GROUPS[gi+1][0]][1] if gi+1<len(GROUPS) else t0+1.2
+        if not (t0<=tv<t1): continue
+        if WORDS[g[0]][0].startswith("תעקוב") or any(WORDS[j][1]>=V(37.36) and WORDS[j][1]<V(41.92) for j in g): return
+        d=ImageDraw.Draw(fr); words=[WORDS[j][0] for j in g]; q=[heb(x) for x in words]; sp=d.textlength(" ",font=FC); wd=[d.textlength(x,font=FC) for x in q]; tot=sum(wd)+sp*(len(q)-1); x=(W+tot)/2
+        for j,(w0,s0,l0) in zip(g,zip(words,q,wd)):
+            x-=l0; on=tv>=WORDS[j][1]; col=YEL if w0 in KEY else (255,255,255); a=255 if on else 110
+            k=ease((tv-WORDS[j][1])/0.1) if on else 0
+            d.text((x+4,1508+6),s0,font=FC,fill=(0,0,0,int(a*0.55)),stroke_width=10,stroke_fill=(0,0,0,int(a*0.55)))
+            d.text((x,1508+int(10*(1-k))),s0,font=FC,fill=col+(a,),stroke_width=10,stroke_fill=(0,0,0,a)); x-=sp
+        return
 FOCUS={"cut":(0.40,0.45),"bite":(0.55,0.45),"push":(0.6,0.5),"macro":(0.5,0.5),"roots":(0.38,0.55),"holes":(0.5,0.5),"creep":(0.62,0.55),
 "poison":(0.6,0.5),"toaster":(0.5,0.45),"fuzz":(0.5,0.5),"bag":(0.45,0.5),"trash":(0.5,0.45)}
 def punch(img,nm,lt,ln):
@@ -101,8 +115,9 @@ def frame_at(fi,nm,lo,hi):
 seq=[]   # (frame file index, shot name, local seconds, shot length seconds)
 for i,(nm,d) in enumerate(SHOTS):
     n=USE[i]
+    nom=int(round(d*FPS)); avail=nom if n<nom else min(NFR[i],n)
     for k in range(n):
-        src=min(k,NFR[i]-1) if n<=NFR[i] else int(k*(NFR[i]-1)/(n-1))
+        src=min(NFR[i]-1,int(k*(avail-1)/max(1,n-1)))
         seq.append((START[i]+src,nm,k/FPS,n/FPS))
 N=len(seq); DUR=N/FPS
 cuts=[sum(USE[:i])/FPS for i in range(len(SHOTS))]; cut=dict(zip([s for s,_ in SHOTS],cuts))
@@ -116,14 +131,14 @@ SF=[("aevalsrc=0.6*sin(2*PI*140*t)*exp(-t*18)+0.3*sin(2*PI*2600*t)*exp(-t*40):d=
 ("aevalsrc=0.4*sin(2*PI*1320*t)*exp(-t*9)+0.3*sin(2*PI*1760*t)*exp(-t*9):d=0.5:s=44100",cut["follow"]+4.2*0.55,0.12),
 ("aevalsrc=0.8*sin(2*PI*80*t)*exp(-t*8)+0.3*sin(2*PI*700*t)*exp(-t*20):d=0.7:s=44100",cut["trash"]+3.6*0.5,0.22),
 ("aevalsrc=0.7*sin(2*PI*1500*t)*exp(-t*22)+0.5*sin(2*PI*300*t)*exp(-t*14):d=0.5:s=44100",cut["trash"]+3.6*0.84,0.20)]
-cmd=["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-f","lavfi","-i",f"anullsrc=r=44100:cl=stereo:d={DUR}"]
+cmd=["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i","voice.mp3"]
 for e,at,v in SF: cmd+=["-f","lavfi","-i",e]
-fc="[1:a]anull[base];"; labs="[base]"
+fc=f"[1:a]aresample=44100,asplit=2[p][q];[p]atrim=0:{GAPAT-0.03},apad[pa];[q]atrim=start={GAPAT-0.03},asetpts=PTS-STARTPTS,adelay={int((GAPAT-0.03+GAP)*1000)}:all=1[qa];"; labs="[pa][qa]"
 for j,(e,at,v) in enumerate(SF):
     fc+=f"[{2+j}:a]volume={v},adelay={int(at*1000)}:all=1[s{j}];"; labs+=f"[s{j}]"
-fc+=f"{labs}amix=inputs={len(SF)+1}:duration=first:normalize=0,atrim=0:{DUR}[au]"
+fc+=f"{labs}amix=inputs={len(SF)+2}:duration=first:normalize=0,atrim=0:{DUR},loudnorm=I=-15:TP=-1.5[au]"
 cmd+=["-filter_complex",fc,"-map","0:v","-map","[au]","-t",str(DUR),"-c:v","libx264","-preset","medium","-crf","17","-maxrate","15M","-bufsize","30M","-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","192k","-ar","48000","final.mp4"]
-p=subprocess.Popen(cmd,stdin=subprocess.PIPE); missing=0; last=None
+p=subprocess.Popen(cmd,stdin=subprocess.PIPE); missing=0; last=None; len_done=0
 SR={nm:(START[i],START[i]+NFR[i]-1) for i,(nm,_) in enumerate(SHOTS)}
 for (fi,nm,lt,ln) in seq:
     im=frame_at(fi,nm,*SR[nm])
@@ -131,7 +146,8 @@ for (fi,nm,lt,ln) in seq:
     else: last=im
     if last is None: last=Image.new("RGB",(W,H),(10,60,45))
     fr=punch(last,nm,lt,ln).convert("RGBA")
-    if nm not in ("title","follow"): draw_caption(fr,nm,lt,ln)
+    if nm!="title": draw_caption(fr,len_done/FPS)
+    len_done+=1
     if nm=="title":
         k=ease(lt/0.2); o=ease((ln-lt)/0.2); paste_c(fr,T_title,W/2,430,0.6+0.4*k,min(k,o))
         d=ImageDraw.Draw(fr); wl=int(330*k*o); d.rounded_rectangle((W/2-wl,548,W/2+wl,564),radius=8,fill=(255,217,61,int(255*min(k,o))))
