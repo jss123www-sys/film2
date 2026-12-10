@@ -30,7 +30,7 @@ denim=bpy.data.materials.new("denim"); denim.use_nodes=True
 _nt=denim.node_tree; _b=_nt.nodes["Principled BSDF"]; _tc=_nt.nodes.new("ShaderNodeTexCoord")
 _w=_nt.nodes.new("ShaderNodeTexWave"); _w.inputs["Scale"].default_value=60; _w.bands_direction='DIAGONAL'; _nt.links.new(_tc.outputs["Object"],_w.inputs["Vector"])
 _n=_nt.nodes.new("ShaderNodeTexNoise"); _n.inputs["Scale"].default_value=8; _n.inputs["Detail"].default_value=6; _nt.links.new(_tc.outputs["Object"],_n.inputs["Vector"])
-_cr=_nt.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.03,0.06,0.16,1); _cr.color_ramp.elements[1].color=(0.16,0.25,0.45,1)
+_cr=_nt.nodes.new("ShaderNodeValToRGB"); _cr.color_ramp.elements[0].color=(0.05,0.09,0.22,1); _cr.color_ramp.elements[1].color=(0.28,0.38,0.6,1)
 _mx=_nt.nodes.new("ShaderNodeMath"); _mx.operation='MULTIPLY'; _nt.links.new(_w.outputs["Fac"],_mx.inputs[0]); _nt.links.new(_n.outputs["Fac"],_mx.inputs[1]); _nt.links.new(_mx.outputs[0],_cr.inputs[0])
 _nt.links.new(_cr.outputs["Color"],_b.inputs["Base Color"]); _b.inputs["Roughness"].default_value=0.85
 _bp=_nt.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.4; _nt.links.new(_w.outputs["Fac"],_bp.inputs["Height"]); _nt.links.new(_bp.outputs["Normal"],_b.inputs["Normal"])
@@ -166,6 +166,7 @@ def toilet(loc=(0,0,0),lid_open=1.0,flush=0.0,phone_on_tank=False,germ_phone=0.0
     # floor flange bolts caps
     for sx in (-1,1): P.append(sph((sx*9.5,-2,1.0),(1.0,1.0,0.7),ceramic,24))
     for p in P: p.parent=root
+    rugo=slab('rugO',56,62,1.2,22,mat('rugM',(0.5,0.58,0.68),1.0,noise=0.5,nscale=140),bev=0.5); rugo.location=(0,6,-0.6); rugo.parent=root
     root.scale=(G,G,G); root.location=loc; return root
 def plume(cx,cy,z0,k=1.0,n=5000,seed=2):
     """flush aerosol: a turbulent jet rising from the bowl, lit like the laser-sheet study (green)"""
@@ -177,6 +178,14 @@ def plume(cx,cy,z0,k=1.0,n=5000,seed=2):
     sz=(0.06+0.2*rr.random(n)**3)*(1-0.4*t)
     return blobs(np.stack([x,y,z],1)*G,sz*G*1.6,laser,sub=1,name="plume")
 def bathroom_props(side=1):
+    # bath mat under the toilet and a toilet brush holder beside it
+    rug=bpy.data.materials.new("rug"); rug.use_nodes=True; _t=rug.node_tree; _bb=_t.nodes["Principled BSDF"]; _bb.inputs["Base Color"].default_value=(0.55,0.62,0.7,1); _bb.inputs["Roughness"].default_value=1.0
+    _nn=_t.nodes.new("ShaderNodeTexNoise"); _nn.inputs["Scale"].default_value=180; _bp=_t.nodes.new("ShaderNodeBump"); _bp.inputs["Strength"].default_value=0.9; _t.links.new(_nn.outputs["Fac"],_bp.inputs["Height"]); _t.links.new(_bp.outputs["Normal"],_bb.inputs["Normal"])
+    try: _bb.inputs["Sheen Weight"].default_value=1.0
+    except Exception: pass
+    globals()['_rugM']=rug
+    hold=mat("bh",(0.8,0.8,0.82),0.2,metal=1.0,noise=0.05,nscale=200)
+    cyl((-13*side,13,2.2),1.6,4.4,hold,seg=48); cyl((-13*side,13,4.5),1.7,0.25,hold,seg=48); cyl((-13*side,13,8.5),0.28,8,mat("bhh",(0.15,0.15,0.16),0.3,coat=0.5),seg=24)
     # toilet roll on holder, soap pump, folded towel, toothbrush cup, small plant
     tp=mat("tp",(0.93,0.93,0.9),0.8,noise=0.2,nscale=90)
     cyl((-20*side,-8,2.6),2.6,5.2,tp,rot=(math.pi/2,0,0.3),seg=48); cyl((-20*side,-8,2.6),0.9,5.3,mat("core",(0.55,0.4,0.25),0.8),rot=(math.pi/2,0,0.3),seg=32)
@@ -195,30 +204,139 @@ def pfill(f=1.0):
     light('AREA',(-45,-10,32),160*f,(0.85,0.9,1.0),size=20,rot=(0,math.radians(-70),0))
 for o in bpy.data.objects:          # tame the stage key so white ceramic does not blow out
     if o.type=='LIGHT' and o.data.type=='AREA': o.data.energy*=0.6
+
+# ---------- micro world + jeans helpers ----------
+def _align(T):
+    """rotation matrices whose local x axis points along each tangent"""
+    T=T/np.linalg.norm(T,axis=1,keepdims=True); up=np.tile(np.array([0,0,1.0],np.float32),(len(T),1))
+    up[np.abs(T[:,2])>0.9]=[0,1,0]; Y=np.cross(up,T); Y/=np.linalg.norm(Y,axis=1,keepdims=True); Z=np.cross(T,Y)
+    return np.stack([T,Y,Z],2).astype(np.float32)
+def dashes(pts,m,r=0.05,ln=0.35,gap=0.25,name="stitch",off=(0,0,0)):
+    """stitching: little thread capsules along a polyline"""
+    pts=np.asarray(pts,np.float64); seg=np.diff(pts,axis=0); L=np.linalg.norm(seg,axis=1); cum=np.concatenate([[0],np.cumsum(L)])
+    t=np.arange(ln/2,cum[-1],ln+gap); P=[];Tn=[]
+    for x in t:
+        i=min(np.searchsorted(cum,x)-1,len(seg)-1); f=(x-cum[i])/max(L[i],1e-9); P.append(pts[i]+seg[i]*f+np.array(off)); Tn.append(seg[i])
+    P=np.array(P,np.float32); return blobs(P,np.full(len(P),r,np.float32),m,sub=2,sq=(ln/(2*r),1,0.8),rot=_align(np.array(Tn,np.float32)),name=name)
+def bump_mat(name,col,rough=0.4,coat=0.3,sc=8.0,st=0.5,emit=None,es=0.0,trans=0.0,sss=0.0):
+    m=mat(name,col,rough,coat=coat,emit=emit,es=es,trans=trans); nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    tc=nt.nodes.new("ShaderNodeTexCoord"); n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=sc; n.inputs["Detail"].default_value=6
+    nt.links.new(tc.outputs["Object"],n.inputs["Vector"]); bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=st
+    nt.links.new(n.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    if sss:
+        try: b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(0.6,0.5,0.3)
+        except Exception: pass
+    return m
+def subpixel_mat():
+    from PIL import Image as _I
+    import tempfile
+    a=np.zeros((48,48,3),np.uint8)
+    for i,c in enumerate(((255,40,40),(40,255,60),(50,80,255))): a[6:42,2+i*16:13+i*16]=c
+    p=os.path.join(tempfile.gettempdir(),"subpx.png"); _I.fromarray(a).save(p)
+    m=bpy.data.materials.new("subpx"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(0.09,0.09,1)
+    nt.links.new(tc.outputs["Object"],mp.inputs["Vector"]); im=nt.nodes.new("ShaderNodeTexImage"); im.image=bpy.data.images.load(p); im.interpolation='Closest'
+    nt.links.new(mp.outputs["Vector"],im.inputs["Vector"]); nt.links.new(im.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=0.9
+    b.inputs["Base Color"].default_value=(0,0,0,1); return m
+def glass_top():
+    """cover glass seen at micro scale: fingerprint ridges, scratches, oily sheen"""
+    m=bpy.data.materials.new("cglass"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(0.9,0.92,0.95,1); b.inputs["Transmission Weight"].default_value=1.0; b.inputs["Roughness"].default_value=0.12; b.inputs["IOR"].default_value=1.5
+    tc=nt.nodes.new("ShaderNodeTexCoord"); w=nt.nodes.new("ShaderNodeTexWave"); w.wave_type='RINGS'; w.inputs["Scale"].default_value=0.09; w.inputs["Distortion"].default_value=6; w.inputs["Detail"].default_value=3
+    mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Location"].default_value=(-25,40,0); nt.links.new(tc.outputs["Object"],mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"],w.inputs["Vector"])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35; nt.links.new(w.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    return m
+def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
+    rr=np.random.default_rng(seed)
+    rodM2=bump_mat("rodB",(0.55,0.22,0.72),0.35,coat=0.5,sc=3.0,st=0.35,sss=0.15)
+    capM=mat("capsule",(0.75,0.6,0.9),0.05,trans=0.85,ior=1.35)
+    cocM=bump_mat("coc",(0.95,0.7,0.15),0.35,coat=0.6,sc=4.0,st=0.3,sss=0.12)
+    strM=bump_mat("strep",(0.25,0.7,0.45),0.3,coat=0.6,sc=4.0,st=0.3,sss=0.12)
+    flaM=mat("flag",(0.8,0.7,0.95),0.4)
+    slime=mat("slime",(0.6,0.75,0.7),0.05,trans=0.7,ior=1.35,coat=1.0)
+    # rods (bacilli) with a translucent capsule and whip-like flagella
+    P=np.stack([rr.uniform(*X,n_rod),rr.uniform(*Y,n_rod),np.full(n_rod,z+0.42)],1); a=rr.random(n_rod)*6.283; L=rr.uniform(2.2,3.4,n_rod)
+    blobs(P,np.full(n_rod,0.42),rodM2,sub=3,sq=(1.0,1,1),name="rods0")  # placeholder replaced below
+    bpy.data.objects.remove(bpy.data.objects["rods0"],do_unlink=True)
+    for i in range(n_rod):
+        sqx=L[i]/0.84
+        blobs(P[i:i+1],np.array([0.42]),rodM2,sub=3,sq=(sqx,1,0.95),rot=_rz(np.array([a[i]])),name="rod")
+        blobs(P[i:i+1],np.array([0.5]),capM,sub=3,sq=(sqx*0.97,1,0.95),rot=_rz(np.array([a[i]])),name="cap")
+        if i%2==0:
+            d=np.array([np.cos(a[i]),np.sin(a[i]),0]); e=P[i]+d*(L[i]/2); nrm=np.array([-d[1],d[0],0]); ph=rr.random()*6
+            pts=[tuple(e+d*k*0.55+nrm*0.3*math.sin(k*1.1+ph)+np.array([0,0,-0.3*k/12])) for k in range(13)]
+            pts[-1]=(pts[-1][0],pts[-1][1],max(z+0.05,pts[-1][2])); tubeP(pts,0.022,flaM)
+    # staph grape clusters
+    Pc=[];Rc=[]
+    for i in range(n_cl):
+        c=np.array([rr.uniform(*X),rr.uniform(*Y),z]); k=rr.integers(8,22)
+        for j in range(k):
+            v=rr.normal(0,1,3); v[2]=abs(v[2]); v=v/np.linalg.norm(v)*rr.uniform(0,1.1); Pc.append(c+v+np.array([0,0,0.5])); Rc.append(0.5)
+    blobs(Pc,Rc,cocM,sub=3,name="staphC")
+    # strep chains
+    Ps=[]
+    for i in range(n_chain):
+        c=np.array([rr.uniform(*X),rr.uniform(*Y),z+0.45]); d=rr.normal(0,1,3); d[2]=0; d/=np.linalg.norm(d)
+        for j in range(rr.integers(6,14)): c=c+d*0.82; d=d+rr.normal(0,0.25,3)*[1,1,0]; d/=np.linalg.norm(d); Ps.append(c.copy())
+    blobs(Ps,np.full(len(Ps),0.42),strM,sub=3,name="strep")
+    # biofilm slime puddles
+    Pm=np.stack([rr.uniform(*X,14),rr.uniform(*Y,14),np.full(14,z)],1); blobs(Pm,rr.uniform(1.5,4,14),slime,sub=4,sq=(1,0.8,0.12),name="slime")
 # ---------------- scenes ----------------
 if SC==0:      # the table: a phone lying face up, the toilet behind it
     toilet((6,10,0),lid_open=0.0); phone((3,-9,0),rz=math.radians(-20),s=0.95,on=1.0)
     bathroom_props(); pfill(); camera(Vector((-46,-60,30)),Vector((0,0,8)),lens=30,fstop=5.6)
-elif SC==1:    # macro: the screen covered in colonies
-    phone((0,0,0),rz=0,s=1.0,on=0.9,germ=1.0); bathroom_props(); pfill()
-    camera(Vector((-2.4,-6.2,2.6)),Vector((-0.4,-1.0,0.85)),lens=50,fstop=2.2)
+elif SC==1:    # deep zoom: the glass of the screen at bacteria scale, pixels glowing underneath
+    for o in list(bpy.data.objects):
+        if o.type in ('MESH','CURVE') and o.name!='Sphere': bpy.data.objects.remove(o,do_unlink=True)
+    bpy.ops.mesh.primitive_plane_add(size=400,location=(0,0,-3.0)); put(bpy.context.object,subpixel_mat())
+    bpy.ops.mesh.primitive_plane_add(size=400,location=(0,0,0)); g=bpy.context.object; put(g,glass_top())
+    sd=g.modifiers.new("so","SOLIDIFY"); sd.thickness=0.6; sd.offset=-1
+    rr_=np.random.default_rng(3)
+    for k in range(9):   # scratches
+        x0,y0=rr_.uniform(-30,30,2); ang=rr_.uniform(0,3.14); Ls=rr_.uniform(15,60)
+        box("scr",(x0,y0,0.0),(Ls,0.08,0.03),mat("scrM",(0.95,0.97,1.0),0.2,coat=1.0),0.05,rot=(0,0,ang))
+    dust=mat("dust",(0.7,0.65,0.55),0.8,noise=0.4,nscale=3)
+    for k in range(18): sph((rr_.uniform(-30,30),rr_.uniform(-10,60),0.3),(rr_.uniform(0.3,1.2),rr_.uniform(0.3,1.0),0.25),dust,12).rotation_euler=(0,0,rr_.random()*3)
+    bacteria_field((-14,14),(-6,40),seed=5)
+    light('AREA',(-25,-30,40),900,(1.0,0.94,0.85),size=30); light('AREA',(30,40,15),350,(0.6,0.8,1.0),size=25)
+    c=camera(Vector((-5.5,-12,7.5)),Vector((0.5,8,0.3)),lens=40,fstop=1.8); c.data.clip_start=0.01
 elif SC==2:    # clean toilet seat vs dirty screen, side by side
     toilet((7,8,0),lid_open=1.0); phone((0,-9,0),rz=math.radians(15),s=1.0,on=0.9,germ=1.0); bathroom_props(); pfill()
     camera(Vector((-20,-42,26)),Vector((2,0,10)),lens=34,fstop=4.0)
-elif SC==3:    # in the pocket: warm, dark, touched all day
-    jeans=bpy.data.objects.new("jeans",None); bpy.context.collection.objects.link(jeans)
-    leg=box("leg",(0,0,7),(20,6,14),denim,2.9); pk=box("pocket",(0,-4.3,8.5),(13,0.4,9.5),denim,0.5)
-    for o_,st in ((leg,0.35),(pk,0.18)):
-        sd=o_.modifiers.new("sub","SUBSURF"); sd.levels=3; sd.render_levels=3
-        tx=bpy.data.textures.new("fold","WOOD"); tx.wood_type='BANDNOISE'; tx.noise_scale=0.9; tx.turbulence=6
-        dm=o_.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=st
-        for pp in o_.data.polygons: pp.use_smooth=True
-    for x0,z0,x1,z1 in ((-6.3,4,-6.3,13),(6.3,4,6.3,13),(-6.3,4,6.3,4)): tubeP([(x0,-4.55,z0),(x1,-4.55,z1)],0.06,stitch)
-    for x in (-6.0,6.0): cyl((x,-4.55,13.0),0.35,0.2,copper,rot=(math.pi/2,0,0),seg=24)
-    ph=phone((0,0,0),s=1.0,on=0.35,germ=0.6); ph.rotation_euler=(math.radians(88),0,0); ph.location=(0,-3.15,11.6)
-    light('POINT',(0,-3.6,12),25,(1.0,0.45,0.15))
-    bathroom_props(); pfill()
-    camera(Vector((-7,-21,17)),Vector((0,-3,14.5)),lens=45,fstop=2.8)
+elif SC==3:    # side view of a standing person's jeans: outseam, front pocket, phone peeking out
+    for o in list(bpy.data.objects):
+        if o.type in ('MESH','CURVE') and o.name!='Sphere': bpy.data.objects.remove(o,do_unlink=True)
+    for o in list(bpy.data.objects):
+        if o.type=='LIGHT': bpy.data.objects.remove(o,do_unlink=True)
+    prof=[(7.6,-60),(7.8,-40),(8.4,-20),(9.2,0),(10.0,15),(10.6,30),(10.9,40),(11.0,48),(11.0,60)]
+    leg=lathe("leg",prof,denim,sy=0.85,seg=160)
+    for p_ in leg.data.polygons: p_.use_smooth=True
+    for zz,k_ in ((22,0.8),(28,1.2),(33,1.0)): dashes([surf(thS+0.95-0.06*j,zz-0.0*j,0.0) for j in range(2)],denim,r=0.0001) if False else None
+    sd=leg.modifiers.new("sub","SUBSURF"); sd.levels=2; sd.render_levels=2
+    tx=bpy.data.textures.new("fold","CLOUDS"); tx.noise_scale=5.0; tx.noise_depth=3
+    dm=leg.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=1.3
+    # waistband, belt, belt loop
+    wb=lathe("waist",[(11.25,44),(11.4,44.4),(11.4,48.6),(11.25,49)],denim,sy=0.85,seg=160)
+    leather=bump_mat("leather",(0.16,0.07,0.03),0.62,coat=0.05,sc=60,st=0.25)
+    bl=lathe("belt",[(11.55,45.0),(11.75,45.2),(11.75,48.2),(11.55,48.4)],leather,sy=0.85,seg=160)
+    def surf(th,z,d=0.0):
+        r=np.interp(z,[p[1] for p in prof],[p[0] for p in prof])+d; return (r*math.cos(th),r*math.sin(th)*0.85,z)
+    thS=math.radians(180)                 # outseam faces the camera (-x)
+    box("loop",surf(thS-0.35,46.7,0.55),(0.35,1.3,5.2),denim,0.15,rot=(0,0,thS-0.35))
+    # outseam: raised seam ridge + double orange stitch
+    seam=[surf(thS,z,0.05) for z in np.linspace(-60,44,60)]; tubeP(seam,0.16,denim)
+    dashes([surf(thS-0.035,z,0.12) for z in np.linspace(-60,44,60)],stitch,r=0.045,ln=0.32,gap=0.2)
+    for zz in (44.3,48.7): dashes([surf(t,zz,0.3) for t in np.linspace(thS-0.9,thS+0.9,40)],stitch,r=0.045,ln=0.32,gap=0.2)
+    # front pocket opening: curve from the waistband down to the outseam
+    pc=[surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.25) for k in range(21)]
+    tubeP(pc,0.14,denim); tubeP([surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.02) for k in range(21)],0.1,mat('slit',(0.01,0.015,0.03),0.9)); dashes([surf(thS+0.95-0.95*(k/20)**0.7,44-20*(k/20)**1.4,0.55) for k in range(21)],stitch,r=0.045,ln=0.32,gap=0.2)
+    cyl(surf(thS-0.02,24.3,0.45),0.42,0.35,copper,rot=(0,math.pi/2,0),seg=32)
+    # phone sliding out of the pocket, tilted
+    ph=phone((0,0,0),s=1.0,on=0.5,germ=0.5,seed=11); ph.rotation_euler=(math.radians(112),0,thS+0.62+math.pi/2); ph.location=surf(thS+0.62,38.5,-1.9)
+    # light: warm key front-left-high, cool rim behind, soft fill; warm glow out of the pocket
+    light('AREA',(-60,-50,75),90000,(1.0,0.92,0.82),size=45); light('AREA',(-40,60,40),30000,(0.6,0.8,1.0),size=30); light('AREA',(-70,10,20),16000,(0.9,0.9,1.0),size=40)
+    light('POINT',surf(thS+0.62,43,0.8),12,(1.0,0.5,0.2))
+    c=camera(Vector((-58,-8,40)),Vector((-8,-3,36)),lens=55,fstop=2.8)
 elif SC==4:    # flush with the lid up: the green cloud shoots up
     toilet((0,6,0),lid_open=1.0); plume(0,6/G-1.0,40,k=0.55); bathroom_props()
     light('AREA',(0,-6,60),90,(0.4,1.0,0.5),size=6); pfill()
