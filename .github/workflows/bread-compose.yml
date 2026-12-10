@@ -35,6 +35,8 @@ jobs:
               while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d fr && rm a.zip; done < ids.txt
             done
           done
+          for b in $(git ls-remote --heads https://github.com/levimtrenk-jpg/bunker3d 'bfr-*' | awk '{print $2}' | sed 's#refs/heads/##'); do
+            rm -rf x && git clone -q --depth 1 -b $b https://github.com/levimtrenk-jpg/bunker3d x && cp x/*.jpg x/*.txt fr/ 2>/dev/null; done
           ls fr/*.jpg | wc -l
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libraqm0 libfribidi0
