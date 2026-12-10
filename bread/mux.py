@@ -115,7 +115,7 @@ def frame_at(fi,nm,lo,hi):
 seq=[]   # (frame file index, shot name, local seconds, shot length seconds)
 for i,(nm,d) in enumerate(SHOTS):
     n=USE[i]
-    nom=int(round(d*FPS)); avail=nom if n<nom else min(NFR[i],n)
+    avail=min(NFR[i],n)
     for k in range(n):
         src=min(NFR[i]-1,int(k*(avail-1)/max(1,n-1)))
         seq.append((START[i]+src,nm,k/FPS,n/FPS))

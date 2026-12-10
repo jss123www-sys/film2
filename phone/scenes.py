@@ -160,6 +160,9 @@ def toilet(loc=(0,0,0),lid_open=1.0,flush=0.0,phone_on_tank=False,germ_phone=0.0
     lid.location=(0,11.0,42.2); lid.rotation_euler=(ang,0,0); P.append(lid)
     if phone_on_tank:
         ph=phone((0,0,0),rz=math.radians(8),s=1.0,on=0.6,germ=germ_phone,seed=9); ph.location=(-8,19,77.8); P.append(ph)
+    P.append(tubeP([(-14,23,44),(-14,24.5,30),(-14,26,10),(-14,30,4),(-14,34,4)],0.55,chrome))
+    P.append(cyl((-14,23,45.5),1.0,2.6,chrome,seg=24)); P.append(box("valve",(-14,30,4),(2.2,2.2,2.2),chrome,0.5)); P.append(cyl((-14,30,6.0),0.9,1.4,chrome,seg=24))
+    P.append(box("seam",(0,21,75.3),(38.2,17.2,0.12),mat("seamD",(0.2,0.2,0.2),0.6),0.05))
     # floor flange bolts caps
     for sx in (-1,1): P.append(sph((sx*9.5,-2,1.0),(1.0,1.0,0.7),ceramic,24))
     for p in P: p.parent=root
@@ -186,32 +189,43 @@ def bathroom_props(side=1):
     leaf=mat("leaf",(0.12,0.4,0.12),0.4,coat=0.3)
     for i in range(9): a=i*0.7; sph((8+0.9*math.cos(a),15+0.9*math.sin(a),3.4+0.25*i%3),(0.45,0.18,1.3),leaf,16).rotation_euler=(0.5*math.cos(a),0.5*math.sin(a),a)
 
+def pfill(f=1.0):
+    # bathroom light: soft ceiling panel above, weak window-side fill from the left; no light from below
+    light('AREA',(0,4,70),420*f,(1.0,0.95,0.88),size=40)
+    light('AREA',(-45,-10,32),160*f,(0.85,0.9,1.0),size=20,rot=(0,math.radians(-70),0))
+for o in bpy.data.objects:          # tame the stage key so white ceramic does not blow out
+    if o.type=='LIGHT' and o.data.type=='AREA': o.data.energy*=0.6
 # ---------------- scenes ----------------
 if SC==0:      # the table: a phone lying face up, the toilet behind it
     toilet((6,10,0),lid_open=0.0); phone((3,-9,0),rz=math.radians(-20),s=0.95,on=1.0)
-    bathroom_props(); fill(); camera(Vector((-46,-60,30)),Vector((0,0,8)),lens=30,fstop=5.6)
+    bathroom_props(); pfill(); camera(Vector((-46,-60,30)),Vector((0,0,8)),lens=30,fstop=5.6)
 elif SC==1:    # macro: the screen covered in colonies
-    phone((0,0,0),rz=0,s=1.0,on=0.9,germ=1.0); bathroom_props(); fill((-8,-14,6),500,10)
+    phone((0,0,0),rz=0,s=1.0,on=0.9,germ=1.0); bathroom_props(); pfill()
     camera(Vector((-2.4,-6.2,2.6)),Vector((-0.4,-1.0,0.85)),lens=50,fstop=2.2)
 elif SC==2:    # clean toilet seat vs dirty screen, side by side
-    toilet((7,8,0),lid_open=1.0); phone((0,-9,0),rz=math.radians(15),s=1.0,on=0.9,germ=1.0); bathroom_props(); fill()
+    toilet((7,8,0),lid_open=1.0); phone((0,-9,0),rz=math.radians(15),s=1.0,on=0.9,germ=1.0); bathroom_props(); pfill()
     camera(Vector((-20,-42,26)),Vector((2,0,10)),lens=34,fstop=4.0)
 elif SC==3:    # in the pocket: warm, dark, touched all day
     jeans=bpy.data.objects.new("jeans",None); bpy.context.collection.objects.link(jeans)
-    leg=box("leg",(0,0,7),(20,6,14),denim,2.4); pk=box("pocket",(0,-4.3,8.5),(13,0.4,9.5),denim,0.5)
+    leg=box("leg",(0,0,7),(20,6,14),denim,2.9); pk=box("pocket",(0,-4.3,8.5),(13,0.4,9.5),denim,0.5)
+    for o_,st in ((leg,0.35),(pk,0.18)):
+        sd=o_.modifiers.new("sub","SUBSURF"); sd.levels=3; sd.render_levels=3
+        tx=bpy.data.textures.new("fold","WOOD"); tx.wood_type='BANDNOISE'; tx.noise_scale=0.9; tx.turbulence=6
+        dm=o_.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=st
+        for pp in o_.data.polygons: pp.use_smooth=True
     for x0,z0,x1,z1 in ((-6.3,4,-6.3,13),(6.3,4,6.3,13),(-6.3,4,6.3,4)): tubeP([(x0,-4.55,z0),(x1,-4.55,z1)],0.06,stitch)
     for x in (-6.0,6.0): cyl((x,-4.55,13.0),0.35,0.2,copper,rot=(math.pi/2,0,0),seg=24)
     ph=phone((0,0,0),s=1.0,on=0.35,germ=0.6); ph.rotation_euler=(math.radians(88),0,0); ph.location=(0,-3.15,11.6)
-    light('POINT',(0,-4.5,9),90,(1.0,0.45,0.15)); light('POINT',(0,-6,13),40,(1.0,0.6,0.25))
-    bathroom_props(); fill((-10,-20,8),600)
+    light('POINT',(0,-3.6,12),25,(1.0,0.45,0.15))
+    bathroom_props(); pfill()
     camera(Vector((-7,-21,17)),Vector((0,-3,14.5)),lens=45,fstop=2.8)
 elif SC==4:    # flush with the lid up: the green cloud shoots up
     toilet((0,6,0),lid_open=1.0); plume(0,6/G-1.0,40,k=0.55); bathroom_props()
-    light('AREA',(0,-6,60),300,(0.4,1.0,0.5),size=6); fill((-10,-22,10),350)
+    light('AREA',(0,-6,60),90,(0.4,1.0,0.5),size=6); pfill()
     camera(Vector((-22,-40,22)),Vector((0,4,18)),lens=32,fstop=4.0)
 elif SC==5:    # the cloud reaches 1.5 m: right where the phone sits on the tank
     toilet((0,6,0),lid_open=1.0,phone_on_tank=True,germ_phone=0.5); plume(0,6/G-1.0,40,k=1.0); bathroom_props()
-    light('AREA',(0,-6,70),300,(0.4,1.0,0.5),size=6); fill((-10,-22,10),350)
+    light('AREA',(0,-6,70),90,(0.4,1.0,0.5),size=6); pfill()
     camera(Vector((-30,-14,54)),Vector((-3,13,36)),lens=36,fstop=3.5)
 elif SC==7:    # back at the table: from the screen to your sandwich
     bt=cutting_board(0,2,22,17)
@@ -227,24 +241,21 @@ elif SC==7:    # back at the table: from the screen to your sandwich
     s2=slice_obj("b2",(4,1,bt+TH+0.9),TH,w=10,h=11)
     phone((-8,-3,bt),rz=math.radians(-25),s=1.0,on=0.9,germ=1.0)
     rr=np.random.default_rng(4); m=140; t=rr.random(m); P=np.stack([-6+t*8,-2+t*3+rr.normal(0,0.6,m),np.full(m,bt+0.03)],1)
-    blobs(P,0.05+0.06*rr.random(m),staphM,sub=2); kitchen(); fill()
+    blobs(P,0.05+0.06*rr.random(m),staphM,sub=2); kitchen(); pfill()
     camera(Vector((-14,-20,13)),Vector((-1,0,2.5)),lens=36,fstop=3.2)
 elif SC==8:    # the fix: alcohol wipe across the screen, lid down
     toilet((12,12,0),lid_open=0.0); phone((2,-6,0),rz=math.radians(10),s=1.0,on=1.0,germ=1.0,clean=0.55)
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=90,y_subdivisions=90,size=1,location=(0,0,0)); wo=bpy.context.object
-    wo.scale=(4.6,8.0,1); bpy.ops.object.transform_apply(scale=True)
-    for v in wo.data.vertices:
-        x,y=v.co.x,v.co.y; ridge=0.9*math.exp(-((x-1.6)**2)*2.5); v.co.z=ridge+0.05*math.sin(x*14)*math.sin(y*14)+0.15*math.sin(y*1.3)*math.exp(-((x-1.6)**2)*2)
-        if x>1.6: v.co.x=1.6-(x-1.6)*0.6; v.co.z=ridge+0.35*(x-1.6)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5,radius=1.0,location=(0,0,0)); wo=bpy.context.object
+    wo.scale=(1.6,2.6,0.55); bpy.ops.object.transform_apply(scale=True)
+    tx=bpy.data.textures.new("crump","VORONOI"); tx.noise_scale=0.45
+    dm=wo.modifiers.new("disp","DISPLACE"); dm.texture=tx; dm.strength=0.45
+    tx2=bpy.data.textures.new("crump2","CLOUDS"); tx2.noise_scale=0.25; dm2=wo.modifiers.new("disp2","DISPLACE"); dm2.texture=tx2; dm2.strength=0.2
     for pp in wo.data.polygons: pp.use_smooth=True
-    md=wo.modifiers.new("sol","SOLIDIFY"); md.thickness=0.06
-    put(wo,mat("wipe",(0.9,0.92,0.94),0.3,coat=0.7,noise=0.3,nscale=45))
-    import mathutils as _mu; ang=math.radians(10); off=_mu.Vector((-0.6,0,0)); off.rotate(_mu.Euler((0,0,ang)))
-    wo.location=(2+off.x,-6+off.y,0.86); wo.rotation_euler=(0,0,ang)
-    rl=cyl((0,0,0),0.55,7.6,wo.data.materials[0],rot=(math.pi/2,0,0),seg=32); rl.scale=(1,1.0,1); bpy.ops.object.select_all(action='DESELECT')
-    rp=_mu.Vector((0.95,0,0)); rp.rotate(_mu.Euler((0,0,ang))); rl.location=(2+rp.x,-6+rp.y,1.25); rl.rotation_euler=(math.pi/2,0,ang)
-    for k_ in range(14): sph((2+rp.x+0.5+R.uniform(0,0.5),-6+rp.y+R.uniform(-3.5,3.5),0.84),(0.05,0.05,0.02),mat("wet",(0.9,0.95,1.0),0.02,trans=1.0,ior=1.33),16)
-    bathroom_props(); fill()
+    put(wo,mat("wipe",(0.92,0.93,0.95),0.25,coat=0.8,noise=0.35,nscale=40))
+    import mathutils as _mu; ang=math.radians(10); rp=_mu.Vector((0.4,0,0)); rp.rotate(_mu.Euler((0,0,ang)))
+    wo.location=(2+rp.x+0.9,-6+rp.y,1.25); wo.rotation_euler=(0.1,0.05,ang)
+    for k_ in range(30): sph((2+rp.x-0.3-R.uniform(0,2.2),-6+rp.y+R.uniform(-5,5),0.84),(R.uniform(.03,.08),)*2+(0.02,),mat("wet",(0.9,0.95,1.0),0.02,trans=1.0,ior=1.33),16)
+    bathroom_props(); pfill()
     camera(Vector((-8,-24,15)),Vector((2,-4,1)),lens=38,fstop=3.0)
 else: raise SystemExit("unknown SCN")
 S.cycles.samples=SMP
