@@ -10,8 +10,12 @@ R=random.Random(4)
 def crumb_mat(name,scale=2.6,base=(0.80,0.63,0.36)):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     tc=nt.nodes.new("ShaderNodeTexCoord")
-    v=nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value=scale; nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
-    v2=nt.nodes.new("ShaderNodeTexVoronoi"); v2.inputs["Scale"].default_value=scale*3.1; nt.links.new(tc.outputs["Object"],v2.inputs["Vector"])
+    wn=nt.nodes.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value=scale*1.7; wn.inputs["Detail"].default_value=3; nt.links.new(tc.outputs["Object"],wn.inputs["Vector"])
+    ws=nt.nodes.new("ShaderNodeVectorMath"); ws.operation='SCALE'; ws.inputs[3].default_value=0.55/scale; nt.links.new(wn.outputs["Color"],ws.inputs[0])
+    wa=nt.nodes.new("ShaderNodeVectorMath"); wa.operation='ADD'; nt.links.new(tc.outputs["Object"],wa.inputs[0]); nt.links.new(ws.outputs[0],wa.inputs[1])
+    v=nt.nodes.new("ShaderNodeTexVoronoi"); v.feature='SMOOTH_F1'; v.inputs["Smoothness"].default_value=0.5; v.inputs["Scale"].default_value=scale; nt.links.new(wa.outputs[0],v.inputs["Vector"])
+    v2=nt.nodes.new("ShaderNodeTexVoronoi"); v2.feature='SMOOTH_F1'; v2.inputs["Smoothness"].default_value=0.4; v2.inputs["Scale"].default_value=scale*3.1; nt.links.new(wa.outputs[0],v2.inputs["Vector"])
+    gn=nt.nodes.new("ShaderNodeTexNoise"); gn.inputs["Scale"].default_value=scale*40; gn.inputs["Detail"].default_value=4; nt.links.new(tc.outputs["Object"],gn.inputs["Vector"])
     n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=scale*6; n.inputs["Detail"].default_value=8; nt.links.new(tc.outputs["Object"],n.inputs["Vector"])
     mn=nt.nodes.new("ShaderNodeMath"); mn.operation='MINIMUM'; nt.links.new(v.outputs["Distance"],mn.inputs[0])
     ml=nt.nodes.new("ShaderNodeMath"); ml.operation='MULTIPLY'; ml.inputs[1].default_value=2.2; nt.links.new(v2.outputs["Distance"],ml.inputs[0]); nt.links.new(ml.outputs[0],mn.inputs[1])
@@ -22,8 +26,9 @@ def crumb_mat(name,scale=2.6,base=(0.80,0.63,0.36)):
     nt.links.new(cr.outputs["Color"],mx.inputs[6]); nt.links.new(n.outputs["Color"],mx.inputs[7]); nt.links.new(mx.outputs[2],b.inputs["Base Color"])
     bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=1.0; bm_.inputs["Distance"].default_value=0.25; nt.links.new(mn.outputs[0],bm_.inputs["Height"])
     bm2=nt.nodes.new("ShaderNodeBump"); bm2.inputs["Strength"].default_value=0.3; bm2.inputs["Distance"].default_value=0.05; nt.links.new(n.outputs["Fac"],bm2.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],bm2.inputs["Normal"])
-    nt.links.new(bm2.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.9
-    try: b.inputs["Subsurface Weight"].default_value=0.08; b.inputs["Subsurface Radius"].default_value=(0.6,0.35,0.15)
+    bm3=nt.nodes.new("ShaderNodeBump"); bm3.inputs["Strength"].default_value=0.35; bm3.inputs["Distance"].default_value=0.02; nt.links.new(gn.outputs["Fac"],bm3.inputs["Height"]); nt.links.new(bm2.outputs["Normal"],bm3.inputs["Normal"])
+    nt.links.new(bm3.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.9
+    try: b.inputs["Subsurface Weight"].default_value=0.15; b.inputs["Subsurface Radius"].default_value=(0.6,0.35,0.15)
     except Exception: pass
     return m
 crumb=crumb_mat("crumb"); crumbF=crumb_mat("crumbF",5.5)
@@ -92,7 +97,7 @@ def _ico(sub):
 import numpy as np
 def mold_patch(cx,cy,z,rad=2.0,n=420,seed=1,sc=1.0,ax='z',sub=1,hs=1.0,hairs=0):
     """fuzzy colony built with numpy (fast): felt base, thin stalks, teal spore heads, white hairs"""
-    rr=np.random.default_rng(seed); V,F=_ico(sub); V0,F0=_ico(1)
+    rr=np.random.default_rng(seed); V,F=_ico(max(sub,2)); V0,F0=_ico(2)
     a=rr.random(n)*6.283; d=rad*(rr.random(n)**0.6)*(0.75+0.35*np.sin(a*3+seed)); x=cx+d*np.cos(a); y=cy+d*np.sin(a); edge=d/rad
     hgt=(0.18+0.32*rr.random(n))*sc*hs*(1.1-0.5*edge)
     verts=[]; faces=[]; mats=[]; off=0

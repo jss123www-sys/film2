@@ -25,7 +25,7 @@ def camera(loc,tgt,lens=35,fstop=4.0,focus=None):
     az,dm,lm,zl=SETUPS[k]; L=Vector(loc); T=Vector(tgt); v=L-T
     a=math.radians(az); v=Vector((v.x*math.cos(a)-v.y*math.sin(a),v.x*math.sin(a)+v.y*math.cos(a),v.z*(1-zl)))*dm
     return _cam0(T+v,T,lens*lm,fstop*0.85 if k else fstop)
-def balls_obj(P,Rad,m,sub=1):
+def balls_obj(P,Rad,m,sub=2):
     V,F=_ico(sub); P=np.asarray(P,dtype=np.float32); Rad=np.asarray(Rad,dtype=np.float32); k=len(P)
     if k==0: return None
     vv=(V[None]*Rad[:,None,None]+P[:,None,:]).reshape(-1,3); ff=(F[None]+(np.arange(k)*len(V))[:,None,None]).reshape(-1,3)
@@ -183,8 +183,10 @@ elif SH=="follow":   # "we spread fast too": the spores gather into a follow but
     camera(Vector((-6,-34+1.2*ss(0,1.2,u),12)),Vector((0,-2,10.5)),lens=33,fstop=5.6)
 elif SH in ("trash","end"):
     drop=ss(0.12,0.55,u) if SH=="trash" else 1.0; lid=ss(0.62,0.85,u) if SH=="trash" else 1.0
-    cyl((0,2,5.5),5.0,11.0,binM,seg=64); cyl((0,2,11.05),4.7,0.12,binD,seg=64); cyl((0,2,0.35),5.15,0.7,binD,seg=64); cyl((0,2,10.6),5.12,0.5,binD,seg=64)
-    la=math.radians(-72*(1-lid)); bpy.ops.mesh.primitive_cylinder_add(location=(0,7.1-5.1*math.cos(la),11.35-5.1*math.sin(la)),radius=5.1,depth=0.5,vertices=64,rotation=(la,0,0)); put(bpy.context.object,binM)
+    cyl((0,2,5.5),5.0,11.0,binM,seg=64); cyl((0,2,10.95),4.7,0.12,mat('binIn',(0.015,0.015,0.017),0.6),seg=64); cyl((0,2,0.35),5.15,0.7,binD,seg=64); cyl((0,2,10.6),5.12,0.5,binD,seg=64)
+    la=math.radians(-72*(1-lid)); bpy.ops.mesh.primitive_cylinder_add(location=(0,7.1-5.1*math.cos(la),11.35-5.1*math.sin(la)),radius=5.1,depth=0.5,vertices=64,rotation=(la,0,0)); put(bpy.context.object,binM); bpy.ops.object.shade_smooth()
+    box("hinge",(0,7.25,11.2),(3.2,0.6,0.6),binD,0.2)
+    for hx in (-1.2,1.2): cyl((hx,7.25,11.35),0.35,0.9,binD,rot=(0,math.radians(90),0),seg=24)
     box("pedal",(0,-3.6,0.35),(2.6,1.8,0.3),binD,0.1)
     if drop<0.999 or lid<0.5:
         grp=bpy.data.objects.new("loaf",None); bpy.context.collection.objects.link(grp)
