@@ -93,7 +93,7 @@ def mold_patch(cx,cy,z,rad=2.0,n=420,seed=1,sc=1.0,ax='z',sub=1,hs=1.0,hairs=0):
     for i in range(n):
         a=rr.random()*6.283; d=rad*(rr.random()**0.6)*(0.75+0.35*math.sin(a*3+seed)); x=cx+d*math.cos(a); y=cy+d*math.sin(a)
         edge=d/rad; hgt=(0.18+0.32*rr.random())*sc*hs*(1.1-0.5*edge)
-        ball((x,y,z+0.0),0.10*sc*(0.7+rr.random()*0.6),2)
+        if i%2==0: ball((x,y,z+0.0),0.12*sc*(0.7+rr.random()*0.6),2)
         if rr.random()<0.85:
             mi=2 if edge>0.82 and rr.random()<0.7 else (0 if rr.random()<0.6 else 1)
             ball((x+rr.uniform(-.04,.04),y+rr.uniform(-.04,.04),z+hgt),(0.085+0.05*rr.random())*sc,mi)
@@ -209,7 +209,7 @@ elif SC in (1,2):      # 1: cut the fuzzy spot off     2: bite the clean part
 elif SC==3:          # the fuzzy spot is only the top (macro on the colony)
     bt=cutting_board(0,2,30,22)
     slice_obj("slice",(0,-4.5,bt),TH)
-    mold_patch(0,2,bt+TH,3.4,5200,seed=1,sc=0.62,sub=2,hs=1.6,hairs=1600)
+    mold_patch(0,2.4,bt+TH,2.6,1900,seed=1,sc=0.7,sub=2,hs=1.6,hairs=600)
     fill((-6,-8,3),500,6)
     camera(Vector((-3.0,-3.2,bt+TH+1.25)),Vector((0.2,2.0,bt+TH+0.3)),lens=45,fstop=2.4)
 elif SC in (4,5,6):  # cross-section: thin white roots reach down / creep through the air holes / poison
@@ -217,7 +217,7 @@ elif SC in (4,5,6):  # cross-section: thin white roots reach down / creep throug
     X0,X1,Y0,Y1,Z0,Z1=-9,9,-2,4,bt,bt+5.2
     crumb_block(X0,X1,Y0,Y1,Z0,Z1,170,bite=(X1+0.6,Z1+0.4,2.3))
     box("crustb",(0,(Y0+Y1)/2,Z0+0.09),(X1-X0+0.02,Y1-Y0+0.02,0.18),crust,0.0); box("crustL",(X0-0.09,(Y0+Y1)/2,(Z0+Z1)/2),(0.2,Y1-Y0+0.02,Z1-Z0),crust,0.05)
-    mold_patch(-5.2,0.6,Z1,2.5,2600,seed=1,sc=0.7,sub=2,hs=1.4,hairs=700)
+    mold_patch(-5.2,0.6,Z1,2.5,1500,seed=1,sc=0.75,sub=1,hs=1.4,hairs=400)
     st=[(-5.2+dx,Y0-0.03,Z1-0.05) for dx in (-1.6,-0.8,0,0.8,1.6)]
     if SC==4:
         hyphae(st[::2],4.6,0.5,2,seed=2,rad=0.022,plane_y=Y0-0.04)
