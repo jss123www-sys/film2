@@ -35,7 +35,7 @@ jobs:
           mkdir -p out
           for k in $(seq 0 $(( ${{ inputs.count }} - 1 ))); do
             f=$(( ${{ matrix.s }} + k ))
-            if [ $f -ge 306 ]; then break; fi
+            if [ $f -ge 1458 ]; then break; fi
             O=$PWD/out/f$(printf %05d $f).jpg
             T0=$(date +%s)
             F=$f RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O python3 film.py > log.txt 2>&1 || true
