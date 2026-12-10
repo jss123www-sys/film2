@@ -41,8 +41,9 @@ jobs:
           pip install -q pillow numpy
           ls fr/*.jpg | wc -l
           mkdir w && mv fr w/fr && cd w && cp ../repo/bread/mux.py . && (cp ../repo/bread/edl.json . 2>/dev/null || true)
-          GR=${{ inputs.gr }} python3 mux.py
-          mkdir ../out && cp final.mp4 ../out/bread.mp4 && cp log.txt ../out/ && cat fr/t*.txt | sort -n > ../out/times.txt && cd ../out
+          mkdir ../out
+          for P in ig tt; do PLAT=$P GR=${{ inputs.gr }} python3 mux.py && cp final.mp4 ../out/bread_$P.mp4; done
+          cp ../out/bread_ig.mp4 final.mp4 && cp final.mp4 ../out/bread.mp4 && cp log.txt ../out/ && cat fr/t*.txt | sort -n > ../out/times.txt && cd ../out
           for t in 0.8 2.5 4.3 7 9.4 12 16 20.5 24 29 32.5 35 38.5 42.5 46 49; do ffmpeg -v error -y -ss $t -i bread.mp4 -frames:v 1 -q:v 3 s$t.jpg; done
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b bread-full && git add . && git commit -qm full

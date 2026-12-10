@@ -28,6 +28,25 @@ def paste_c(base,im,cx,cy,scale=1.0,alpha=1.0):
         im=im.copy(); im.putalpha(im.getchannel("A").point(lambda v:int(v*alpha)))
     base.alpha_composite(im,(int(cx-im.width/2),int(cy-im.height/2)))
 T_title=text_img("מחוץ לקופסה",150,stroke=14); T_follow=text_img("עקוב  +",110,stroke=12); T_ch=text_img("מחוץ לקופסה",64,stroke=0,pad=34,bg=(20,60,45,235),radius=50)
+PLAT=os.environ.get("PLAT","ig")   # ig/yt: follow button bottom-left, next to the name; tt: the + on the avatar, right rail
+TGT={"ig":(300,1690),"yt":(300,1690),"tt":(985,1010)}[PLAT]
+FL=["תעקוב: עובדה אחת ביום","שתגרום לך לראות את העולם אחרת"]; YEL=(255,217,61)
+def curve(d,a,b,k,w=10,bend=-0.35):
+    ax,ay=a; bx,by=b; mx,my=(ax+bx)/2-(by-ay)*bend,(ay+by)/2+(bx-ax)*bend
+    pts=[((1-u)**2*ax+2*(1-u)*u*mx+u*u*bx,(1-u)**2*ay+2*(1-u)*u*my+u*u*by) for u in [i/60*k for i in range(61)]]
+    for i in range(0,len(pts)-1,2): d.line([pts[i],pts[i+1]],fill=YEL+(255,),width=w)
+    if k>0.95:
+        p,q=pts[-1],pts[-3]; an=math.atan2(p[1]-q[1],p[0]-q[0])
+        for s_ in (0.5,-0.5): d.line([p,(p[0]-40*math.cos(an+s_),p[1]-40*math.sin(an+s_))],fill=YEL+(255,),width=w)
+def typewriter(fr,t):
+    d=ImageDraw.Draw(fr); full=FL[0]+"\n"+FL[1]; n=int(max(0,t-0.15)/0.04); ls=full[:n].split("\n")
+    a=ease(t/0.2); d.rounded_rectangle((60,1040,1020,1290),32,fill=(10,30,25,int(215*a)))
+    f=ImageFont.truetype(FONT,60)
+    for i,l in enumerate(ls):
+        q=heb(l); bb=d.textbbox((0,0),q,font=f); d.text((540-(bb[2]-bb[0])/2,1075+i*100),q,font=f,fill=((255,255,255) if i==0 else YEL)+(255,))
+    if n<len(full) and int(t*4)%2==0:
+        q=heb(ls[-1]); bb=d.textbbox((0,0),q,font=f); x=540-(bb[2]-bb[0])/2-14; y=1080+(len(ls)-1)*100; d.rectangle((x,y,x+6,y+64),fill=(255,255,255,255))
+    if n>=len(full): curve(d,(540,1300),TGT,ease((t-0.15-len(full)*0.04)/0.5))
 seq=[]   # (frame file index, shot name, local seconds, shot length seconds)
 for i,(nm,d) in enumerate(SHOTS):
     n=USE[i]
@@ -66,8 +85,7 @@ for (fi,nm,lt,ln) in seq:
     if nm=="title":
         k=ease(lt/0.2); o=ease((ln-lt)/0.2); paste_c(fr,T_title,W/2,430,0.6+0.4*k,min(k,o))
         d=ImageDraw.Draw(fr); wl=int(330*k*o); d.rounded_rectangle((W/2-wl,548,W/2+wl,564),radius=8,fill=(255,217,61,int(255*min(k,o))))
-    if nm=="follow" and lt>ln*0.5:
-        k=ease((lt-ln*0.5)/0.25); paste_c(fr,T_follow,W/2,H*0.305,(0.6+0.4*k)*(1+0.03*math.sin(lt*9)),k)
+    if nm=="follow": typewriter(fr,lt)
     if nm=="end": paste_c(fr,T_ch,W/2,470,1.0,ease(lt/0.3))
     p.stdin.write(fr.convert("RGB").tobytes())
 p.stdin.close(); rc=p.wait()
