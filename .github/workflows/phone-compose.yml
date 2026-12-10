@@ -23,8 +23,9 @@ jobs:
           for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; sleep 10; done
           pip install -q pillow numpy
           mkdir w && mv fr w/fr && cd w && cp ../repo/phone/mux_s.py ../repo/phone/words.json ../repo/phone/voice.mp3 .
-          python3 mux_s.py
-          mkdir ../out && cp final.mp4 ../out/phone_full.mp4 && cd ../out
+          mkdir ../out
+          for P in ig tt; do PLAT=$P python3 mux_s.py && cp final.mp4 ../out/phone_$P.mp4; done
+          cp ../out/phone_ig.mp4 ../out/phone_full.mp4 && cd ../out
           for t in 1 5 9 12 15 17 20 26 31 36 42 47; do ffmpeg -v error -y -ss $t -i phone_full.mp4 -frames:v 1 -q:v 3 s$t.jpg; done
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b phone-full && git add . && git commit -qm s
