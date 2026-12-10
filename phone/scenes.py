@@ -8,14 +8,14 @@ G=0.47                     # real centimetres -> table units (table is a giant s
 R=random.Random(7)
 
 # ---------------- materials ----------------
-ceramic=mat("ceramic",(0.58,0.59,0.58),0.12,coat=1.0,noise=0.015,nscale=200)
+ceramic=mat("ceramic",(0.5,0.51,0.5),0.14,coat=1.0,noise=0.015,nscale=200)
 try: ceramic.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value=0.05
 except Exception: pass
 waterM=mat("waterM",(0.75,0.9,0.95),0.02,trans=1.0,ior=1.33)
 chrome=mat("chromeP",(0.9,0.9,0.92),0.06,metal=1.0)
 frameM=mat("frameP",(0.55,0.56,0.6),0.22,metal=1.0,noise=0.04,nscale=400)
 glassB=mat("glassB",(0.01,0.012,0.016),0.03,coat=1.0)
-seatM=mat("seatM",(0.92,0.92,0.9),0.18,coat=0.6)
+seatM=mat("seatM",(0.6,0.6,0.58),0.2,coat=0.5)
 def screen_mat(on=1.0):
     m=bpy.data.materials.new("screen"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     tc=nt.nodes.new("ShaderNodeTexCoord"); gr=nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type='DIAGONAL'
@@ -40,19 +40,20 @@ staphM=mat("staph",(0.95,0.72,0.15),0.35,coat=0.6,emit=(0.6,0.4,0.05),es=0.15)
 rodM=mat("rod",(0.55,0.2,0.75),0.3,coat=0.7,emit=(0.3,0.08,0.45),es=0.15)
 colG=mat("colG",(0.25,0.75,0.35),0.3,coat=0.6)
 colC=mat("colC",(0.92,0.85,0.66),0.3,coat=0.6)
-laser=mat("laser",(0.1,0.8,0.2),0.2,emit=(0.12,1.0,0.22),es=3.5)
+laser=mat("laser",(0.03,0.6,0.08),0.2,emit=(0.04,1.0,0.1),es=2.2)
 
 def _ico(sub):
     bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1.0)
     V=np.array([v.co[:] for v in bm.verts],dtype=np.float32); F=np.array([[v.index for v in f.verts] for f in bm.faces],dtype=np.int32); bm.free(); return V,F
 _IC={}
-def blobs(P,Rad,m,sub=2,sq=(1,1,1),name="blobs",rot=None):
+def blobs(P,Rad,m,sub=2,sq=(1,1,1),name="blobs",rot=None,hl=None):
     """many spheres in one mesh. sq = per-axis squash; rot = per-ball 3x3 matrices (rods)"""
     P=np.asarray(P,np.float32); Rad=np.asarray(Rad,np.float32)
     if len(P)==0: return None
     if sub not in _IC: _IC[sub]=_ico(sub)
     V,F=_IC[sub]; VV=V*np.array(sq,np.float32)
     vv=VV[None]*Rad[:,None,None]
+    if hl is not None: vv=vv+np.sign(VV[None,:,0:1])*np.stack([np.asarray(hl,np.float32),np.zeros(len(P),np.float32),np.zeros(len(P),np.float32)],1)[:,None,:]
     if rot is not None: vv=np.einsum('kij,kvj->kvi',rot,vv)
     vv=(vv+P[:,None,:]).reshape(-1,3); ff=(F[None]+(np.arange(len(P))*len(V))[:,None,None]).reshape(-1,3)
     me=bpy.data.meshes.new(name); me.vertices.add(len(vv)); me.vertices.foreach_set("co",vv.ravel())
@@ -100,7 +101,7 @@ def slab(name,w,h,th,r,m,bev=0.0):
     if bev: md=o.modifiers.new("bv","BEVEL"); md.width=bev; md.segments=4; md.limit_method='ANGLE'
     for p in me.polygons: p.use_smooth=True
     return o
-def phone(loc=(0,0,0),rz=0.0,s=1.0,on=1.0,germ=0.0,clean=0.0,seed=3,macro=False):
+def phone(loc=(0,0,0),rz=0.0,s=1.0,on=1.0,germ=0.0,clean=0.0,seed=3,macro=True):
     """modern phone, real size 7.2 x 14.7 x 0.8 cm times s. returns the root empty; screen top is at z=0.8*s"""
     root=bpy.data.objects.new("phone",None); bpy.context.collection.objects.link(root)
     W_,H_,T_=7.2*s,14.7*s,0.8*s
@@ -118,7 +119,7 @@ def phone(loc=(0,0,0),rz=0.0,s=1.0,on=1.0,germ=0.0,clean=0.0,seed=3,macro=False)
     for p in parts: p.parent=root
     if germ>0 and germ<0.0:
         pass
-    if germ>0:
+    if germ>0 and not macro:
         sm=bpy.data.materials.new("smudge"); sm.use_nodes=True; nt=sm.node_tree; b=nt.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value=(0.85,0.85,0.8,1); b.inputs["Roughness"].default_value=0.6
         tc=nt.nodes.new("ShaderNodeTexCoord"); w=nt.nodes.new("ShaderNodeTexWave"); w.wave_type='RINGS'; w.inputs["Scale"].default_value=6/s; w.inputs["Distortion"].default_value=4
@@ -264,7 +265,7 @@ def glass_top():
     return m
 def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
     rr=np.random.default_rng(seed)
-    rodM2=bump_mat("rodB",(0.55,0.22,0.72),0.35,coat=0.5,sc=3.0,st=0.35,sss=0.15)
+    rodM2=bump_mat("rodB",(0.35,0.18,0.55),0.45,coat=0.3,sc=9.0,st=0.25,sss=0.2)
     capM=mat("capsule",(0.75,0.6,0.9),0.05,trans=0.85,ior=1.35)
     cocM=bump_mat("coc",(0.95,0.7,0.15),0.35,coat=0.6,sc=4.0,st=0.3,sss=0.12)
     strM=bump_mat("strep",(0.25,0.7,0.45),0.3,coat=0.6,sc=4.0,st=0.3,sss=0.12)
@@ -275,9 +276,10 @@ def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
     blobs(P,np.full(n_rod,0.42),rodM2,sub=3,sq=(1.0,1,1),name="rods0")  # placeholder replaced below
     bpy.data.objects.remove(bpy.data.objects["rods0"],do_unlink=True)
     for i in range(n_rod):
-        sqx=L[i]/0.84
-        blobs(P[i:i+1],np.array([0.42]),rodM2,sub=3,sq=(sqx,1,0.95),rot=_rz(np.array([a[i]])),name="rod")
-        blobs(P[i:i+1],np.array([0.5]),capM,sub=3,sq=(sqx*0.97,1,0.95),rot=_rz(np.array([a[i]])),name="cap")
+        hl_=L[i]/2-0.42
+        blobs(P[i:i+1],np.array([0.42]),rodM2,sub=3,rot=_rz(np.array([a[i]])),hl=[hl_],name="rod")
+        blobs(P[i:i+1],np.array([0.5]),capM,sub=3,rot=_rz(np.array([a[i]])),hl=[hl_],name="cap")
+        if i%5==0: blobs(P[i:i+1],np.array([0.3]),rodM2,sub=3,sq=(0.5,1.3,1.3),rot=_rz(np.array([a[i]])),name="septum")
         if i%2==0:
             d=np.array([np.cos(a[i]),np.sin(a[i]),0]); e=P[i]+d*(L[i]/2); nrm=np.array([-d[1],d[0],0]); ph=rr.random()*6
             pts=[tuple(e+d*k*0.55+nrm*0.3*math.sin(k*1.1+ph)+np.array([0,0,-0.3*k/12])) for k in range(13)]
@@ -285,9 +287,10 @@ def bacteria_field(X,Y,n_rod=70,n_cl=26,n_chain=10,seed=5,z=0.0):
     # staph grape clusters
     Pc=[];Rc=[]
     for i in range(n_cl):
-        c=np.array([rr.uniform(*X),rr.uniform(*Y),z]); k=rr.integers(8,22)
+        c=np.array([rr.uniform(*X),rr.uniform(*Y),z+0.45]); k=rr.integers(3,8); pts_=[c]
         for j in range(k):
-            v=rr.normal(0,1,3); v[2]=abs(v[2]); v=v/np.linalg.norm(v)*rr.uniform(0,1.1); Pc.append(c+v+np.array([0,0,0.5])); Rc.append(0.5)
+            b_=pts_[rr.integers(len(pts_))]; v=rr.normal(0,1,3); v[2]=abs(v[2])*0.4; v=v/np.linalg.norm(v)*0.82; pts_.append(b_+v)
+        for q in pts_: Pc.append(q); Rc.append(0.45)
     blobs(Pc,Rc,cocM,sub=3,name="staphC")
     # strep chains
     Ps=[]
