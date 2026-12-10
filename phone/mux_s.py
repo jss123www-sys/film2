@@ -6,7 +6,7 @@ fr=sorted(glob.glob('fr/f*.jpg')); N=len(fr)
 words=json.load(open('words.json')); KEY={"מלוכלך","אסלה.","חיידקים","עשרה","האסלה.","חם,","מנקה","ענן","מטר","וחצי,","תעקוב:","בלחי,","מכסה","אלכוהול","שלך?"}
 try: FC=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",76,layout_engine=ImageFont.Layout.RAQM)
 except Exception: FC=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",76)
-PLAT=os.environ.get("PLAT","ig"); TGT={"ig":(300,1690),"tt":(985,1010)}[PLAT]; YEL=(255,217,61)
+PLAT=os.environ.get("PLAT","ig"); TGT={"ig":(300,1690),"tt":(985,1010)}[PLAT]; DY=0 if PLAT=="ig" else 300; SRC=(540,1300) if PLAT=="ig" else (900,1335); YEL=(255,217,61)
 F0,F1=29.35,34.05                       # follow window: card + typewriter + arrow to the real follow button
 FL=["תעקוב: עובדה אחת ביום","שתגרום לך לראות את העולם אחרת"]
 def ease(x): x=max(0.0,min(1.0,x)); return 1-(1-x)**3
@@ -23,12 +23,12 @@ def curve(d,a,b,k,w=10,bend=-0.35):
         for s_ in (0.5,-0.5): d.line([p,(p[0]-40*math.cos(an+s_),p[1]-40*math.sin(an+s_))],fill=YEL,width=w)
 def typewriter(im,t):
     ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov); full=FL[0]+"\n"+FL[1]; n=int(max(0,t-0.15)/0.04); ls=full[:n].split("\n")
-    a=ease(t/0.2); d.rectangle((0,0,W,H),fill=(0,0,0,int(70*a))); d.rounded_rectangle((60,1040,1020,1290),32,fill=(10,30,25,int(215*a)))
+    a=ease(t/0.2); d.rectangle((0,0,W,H),fill=(0,0,0,int(70*a))); d.rounded_rectangle((60,1040+DY,1020,1290+DY),32,fill=(10,30,25,int(215*a)))
     for i,l in enumerate(ls):
-        bb=d.textbbox((0,0),l,font=FF); d.text((540-(bb[2]-bb[0])/2,1075+i*100),l,font=FF,fill=((255,255,255) if i==0 else YEL)+(255,))
+        bb=d.textbbox((0,0),l,font=FF); d.text((540-(bb[2]-bb[0])/2,1075+DY+i*100),l,font=FF,fill=((255,255,255) if i==0 else YEL)+(255,))
     if n<len(full) and int(t*4)%2==0:
-        bb=d.textbbox((0,0),ls[-1],font=FF); x=540-(bb[2]-bb[0])/2-14; y=1080+(len(ls)-1)*100; d.rectangle((x,y,x+6,y+64),fill=(255,255,255,255))
-    if n>=len(full): curve(d,(540,1300),TGT,ease((t-0.15-len(full)*0.04)/0.5))
+        bb=d.textbbox((0,0),ls[-1],font=FF); x=540-(bb[2]-bb[0])/2-14; y=1080+DY+(len(ls)-1)*100; d.rectangle((x,y,x+6,y+64),fill=(255,255,255,255))
+    if n>=len(full): curve(d,SRC,TGT,ease((t-0.15-len(full)*0.04)/0.5))
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
 G=[];cur=[]
 for i,(w,t) in enumerate(words):
