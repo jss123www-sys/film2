@@ -3,7 +3,7 @@ import os, glob, json, subprocess
 from PIL import Image, ImageDraw, ImageFont
 FPS=30; W,H=1080,1920
 fr=sorted(glob.glob('fr/f*.jpg')); N=len(fr)
-words=json.load(open('words.json')); KEY={"מלוכלך","אסלה.","חיידקים","עשרה","האסלה."}
+words=json.load(open('words.json')); KEY={"מלוכלך","אסלה.","חיידקים","עשרה","האסלה.","חם,","מנקה","ענן","מטר","וחצי,","תעקוב:","בלחי,","מכסה","אלכוהול","שלך?"}
 try: FC=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",76,layout_engine=ImageFont.Layout.RAQM)
 except Exception: FC=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",76)
 G=[];cur=[]
@@ -12,7 +12,7 @@ for i,(w,t) in enumerate(words):
     if w[-1] in ".,:?" or len(cur)==3: G.append(cur); cur=[]
 if cur: G.append(cur)
 p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i","voice.mp3",
-  "-filter_complex",f"[1:a]atrim=0:{N/FPS},afade=t=out:st={N/FPS-0.4}:d=0.4,loudnorm=I=-15:TP=-1.5[a]","-map","0:v","-map","[a]","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-shortest","final.mp4"],stdin=subprocess.PIPE)
+  "-filter_complex",f"[1:a]atrim=0:{N/FPS},loudnorm=I=-15:TP=-1.5[a]","-map","0:v","-map","[a]","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-shortest","final.mp4"],stdin=subprocess.PIPE)
 for n,f in enumerate(fr):
     im=Image.open(f).convert('RGB').resize((W,H),Image.LANCZOS); tv=n/FPS; d=ImageDraw.Draw(im)
     for gi,g in enumerate(G):
