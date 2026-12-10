@@ -160,8 +160,8 @@ def toilet(loc=(0,0,0),lid_open=1.0,flush=0.0,phone_on_tank=False,germ_phone=0.0
     lid.location=(0,11.0,42.2); lid.rotation_euler=(ang,0,0); P.append(lid)
     if phone_on_tank:
         ph=phone((0,0,0),rz=math.radians(8),s=1.0,on=0.6,germ=germ_phone,seed=9); ph.location=(-8,19,77.8); P.append(ph)
-    P.append(tubeP([(-14,23,44),(-14,24.5,30),(-14,26,10),(-14,30,4),(-14,34,4)],0.55,chrome))
-    P.append(cyl((-14,23,45.5),1.0,2.6,chrome,seg=24)); P.append(box("valve",(-14,30,4),(2.2,2.2,2.2),chrome,0.5)); P.append(cyl((-14,30,6.0),0.9,1.4,chrome,seg=24))
+    P.append(tubeP([(-14,23,44),(-14,24.5,30),(-14,26,10),(-14,28,2.5)],0.55,chrome))
+    P.append(cyl((-14,23,45.5),1.0,2.6,chrome,seg=24)); P.append(box("valve",(-14,27.5,4.5),(2.2,2.2,2.2),chrome,0.5)); P.append(cyl((-14,27.5,6.5),0.9,1.4,chrome,seg=24))
     P.append(box("seam",(0,21,75.3),(38.2,17.2,0.12),mat("seamD",(0.2,0.2,0.2),0.6),0.05))
     # floor flange bolts caps
     for sx in (-1,1): P.append(sph((sx*9.5,-2,1.0),(1.0,1.0,0.7),ceramic,24))
