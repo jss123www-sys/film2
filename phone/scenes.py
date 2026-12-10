@@ -100,7 +100,7 @@ def slab(name,w,h,th,r,m,bev=0.0):
     if bev: md=o.modifiers.new("bv","BEVEL"); md.width=bev; md.segments=4; md.limit_method='ANGLE'
     for p in me.polygons: p.use_smooth=True
     return o
-def phone(loc=(0,0,0),rz=0.0,s=1.0,on=1.0,germ=0.0,clean=0.0,seed=3):
+def phone(loc=(0,0,0),rz=0.0,s=1.0,on=1.0,germ=0.0,clean=0.0,seed=3,macro=False):
     """modern phone, real size 7.2 x 14.7 x 0.8 cm times s. returns the root empty; screen top is at z=0.8*s"""
     root=bpy.data.objects.new("phone",None); bpy.context.collection.objects.link(root)
     W_,H_,T_=7.2*s,14.7*s,0.8*s
@@ -116,7 +116,21 @@ def phone(loc=(0,0,0),rz=0.0,s=1.0,on=1.0,germ=0.0,clean=0.0,seed=3):
     parts.append(box("usb",(0.9*s,-H_/2+0.02*s,T_*0.5),(0.9*s,0.1*s,0.28*s),glassB,0.12*s))
     parts.append(slab("bump",3.0*s,3.0*s,0.18*s,0.7*s,frameM,bev=0.05*s)); parts[-1].location=(-W_/2+1.8*s,H_/2-1.8*s,-0.17*s)
     for p in parts: p.parent=root
+    if germ>0 and germ<0.0:
+        pass
     if germ>0:
+        sm=bpy.data.materials.new("smudge"); sm.use_nodes=True; nt=sm.node_tree; b=nt.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value=(0.85,0.85,0.8,1); b.inputs["Roughness"].default_value=0.6
+        tc=nt.nodes.new("ShaderNodeTexCoord"); w=nt.nodes.new("ShaderNodeTexWave"); w.wave_type='RINGS'; w.inputs["Scale"].default_value=6/s; w.inputs["Distortion"].default_value=4
+        n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=1.2/s; n.inputs["Detail"].default_value=4
+        nt.links.new(tc.outputs["Object"],w.inputs["Vector"]); nt.links.new(tc.outputs["Object"],n.inputs["Vector"])
+        cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position=0.56; cr.color_ramp.elements[1].position=0.66; nt.links.new(n.outputs["Fac"],cr.inputs[0])
+        mu=nt.nodes.new("ShaderNodeMath"); mu.operation='MULTIPLY'; nt.links.new(cr.outputs["Color"],mu.inputs[0]); nt.links.new(w.outputs["Fac"],mu.inputs[1])
+        mu2=nt.nodes.new("ShaderNodeMath"); mu2.operation='MULTIPLY'; mu2.inputs[1].default_value=0.3*germ; nt.links.new(mu.outputs[0],mu2.inputs[0]); nt.links.new(mu2.outputs[0],b.inputs["Alpha"])
+        cw=(W_-0.6*s)*(1-clean); ov=slab("smudgeL",cw,H_-0.6*s,0.004*s,min(0.8*s,cw/2.1),sm); ov.location=((W_-0.6*s)/2-cw/2,0,T_+0.024*s); ov.parent=root
+        rr_=np.random.default_rng(seed); k_=int(900*germ); Pd=np.stack([rr_.uniform(W_/2-0.4*s-cw,W_/2-0.4*s,k_),rr_.uniform(-H_/2+0.4*s,H_/2-0.4*s,k_),np.full(k_,T_+0.03*s)],1)
+        d_=blobs(Pd,rr_.uniform(0.008,0.022,k_)*s,mat("speck",(0.75,0.72,0.6),0.5),sub=1,sq=(1,1,0.5)); d_.parent=root
+    if germ>0 and macro:
         # a clean stripe where the wipe passed (clean = fraction of screen wiped from the left)
         x0=-W_/2+0.3*s+clean*(W_-0.6*s); ww=(W_/2-0.3*s)-x0
         if ww>0.2*s:
@@ -140,9 +154,11 @@ def toilet(loc=(0,0,0),lid_open=1.0,flush=0.0,phone_on_tank=False,germ_phone=0.0
     root=bpy.data.objects.new("toilet",None); bpy.context.collection.objects.link(root)
     P=[]
     # pedestal + bowl outer shell, rim, inner bowl down to the water (one continuous lathe so nothing has seams)
-    prof=[(10.5,0,5),(12.0,0.8,5),(11.2,2.5,4.8),(9.2,8,4.2),(9.4,16,3),(12.4,24,1.2),(16.0,31,0),(17.8,36.5,0),(18.3,38.8,0),(18.0,39.9,0),(17.0,40.2,0),
+    prof=[(10.0,0,5),(11.4,0.8,5),(10.6,2.5,4.8),(8.4,8,4.2),(8.6,16,3),(12.0,24,1.2),(16.0,31,0),(17.8,36.5,0),(18.3,38.8,0),(18.0,39.9,0),(17.0,40.2,0),
           (16.2,39.6,0),(15.4,37.5,0),(13.6,33.5,0),(11.0,29,0),(8.4,26.2,0),(6.6,25.0,0),(5.8,24.6,0)]
-    P.append(lathe("bowl",prof,ceramic,sy=1.3,oy=0.0))
+    P.append(lathe("bowl",prof,ceramic,sy=1.35,oy=0.0))
+    wet=lathe("wet",[(15.0,37.0,0),(13.4,33.2,0),(10.8,28.8,0),(8.2,26.1,0)],mat("wetC",(0.5,0.52,0.5),0.05,coat=1.0),sy=1.35); wet.location=(0,0,0.06); P.append(wet)
+    for bx,by in ((-9,-14),(9,-14),(-11,4),(11,4)): P.append(sph((bx,by,40.6),(1.0,1.0,0.5),mat("bump",(0.85,0.85,0.83),0.5),16))
     w=lathe("water",[(6.4,25.2),(0.01,25.2)],waterM,sy=1.3); P.append(w)
     P.append(lathe("trap",[(5.9,24.6),(4.2,20),(0.01,20)],mat("trapD",(0.25,0.27,0.27),0.3),sy=1.3))
     # back block joining bowl to tank
@@ -161,7 +177,7 @@ def toilet(loc=(0,0,0),lid_open=1.0,flush=0.0,phone_on_tank=False,germ_phone=0.0
     if phone_on_tank:
         ph=phone((0,0,0),rz=math.radians(8),s=1.0,on=0.6,germ=germ_phone,seed=9); ph.location=(-8,19,77.8); P.append(ph)
     P.append(tubeP([(-14,23,44),(-14,24.5,30),(-14,26,10),(-14,28,2.5)],0.55,chrome))
-    P.append(cyl((-14,23,45.5),1.0,2.6,chrome,seg=24)); P.append(box("valve",(-14,27.5,4.5),(2.2,2.2,2.2),chrome,0.5)); P.append(cyl((-14,27.5,6.5),0.9,1.4,chrome,seg=24))
+    P.append(cyl((-14,23,45.5),1.0,2.6,chrome,seg=24)); P.append(box("valve",(-14,27.5,4.5),(2.2,2.2,2.2),chrome,0.5)); P.append(cyl((-14,27.5,6.5),0.9,1.4,chrome,seg=24)); P.append(cyl((-14,28,0.8),2.0,0.5,chrome,seg=32))
     P.append(box("seam",(0,21,75.3),(38.2,17.2,0.12),mat("seamD",(0.2,0.2,0.2),0.6),0.05))
     # floor flange bolts caps
     for sx in (-1,1): P.append(sph((sx*9.5,-2,1.0),(1.0,1.0,0.7),ceramic,24))
