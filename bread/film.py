@@ -16,6 +16,15 @@ def ss(x0,x1,x):
 def lerp(p,q,k): return Vector(p)*(1-k)+Vector(q)*k
 def pulse(x0,x,r=7): return math.exp(-(x-x0)*r) if x>=x0 else 0.0
 u=t/D                      # 0..1 over the nominal length, up to 1.2 in the handle
+# multi-angle coverage: each shot is split into ~1.6 s segments, each from a different camera setup around the same target
+_cam0=camera
+SETUPS=[(0,1.0,1.0,0.0),(38,0.72,1.25,-0.25),(-34,0.85,1.1,0.35),(20,0.6,1.35,-0.1)]
+def camera(loc,tgt,lens=35,fstop=4.0,focus=None):
+    if SH in ("wide","title","end","follow","cut","bite") or os.environ.get("ANG")=="0": return _cam0(loc,tgt,lens,fstop,focus)
+    nseg=max(1,min(4,int(round(D/1.6)))); k=min(nseg-1,int(t/(D/nseg))) if "SEG" not in os.environ else int(os.environ["SEG"])
+    az,dm,lm,zl=SETUPS[k]; L=Vector(loc); T=Vector(tgt); v=L-T
+    a=math.radians(az); v=Vector((v.x*math.cos(a)-v.y*math.sin(a),v.x*math.sin(a)+v.y*math.cos(a),v.z*(1-zl)))*dm
+    return _cam0(T+v,T,lens*lm,fstop*0.85 if k else fstop)
 def balls_obj(P,Rad,m,sub=1):
     V,F=_ico(sub); P=np.asarray(P,dtype=np.float32); Rad=np.asarray(Rad,dtype=np.float32); k=len(P)
     if k==0: return None
@@ -155,7 +164,7 @@ elif SH=="toaster":  # and a toaster does not remove it
     light('POINT',(0,2,9.5),420,(1.0,0.4,0.1)); kitchen(); fill()
     k=ss(0,1.2,u); camera(lerp((-14,-24,13.5),(-11.5,-20.5,12),k),Vector((0,1.5,6.2+0.8*pop)),lens=32,fstop=4.0)
 elif SH=="bag":      # move the bag and they drift onto the other slices
-    sh=0.9*math.sin(t*16)*(1-ss(0.15,0.5,u)); loaf_bag(shake=sh)
+    sh=0.3*math.sin(t*7)*(1-ss(0.15,0.5,u)); loaf_bag(shake=sh)
     rr=np.random.default_rng(6); n=900; uu=rr.random(n); born=rr.random(n)*0.55; prog=np.clip((u*1.25-born)/0.6,0,1)*uu
     g1=rr.normal(0,1,n); g2=rr.normal(0,1,n); g3=rr.normal(0,1,n)
     P=np.stack([-1.5+g1*2.2*prog*1.4,-7.2+prog*16+g2*0.8*np.minimum(1,prog*4),6.3+np.sin(prog*3.1)*3.0+g3*0.9*np.minimum(1,prog*4)],1)
