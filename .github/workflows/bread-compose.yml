@@ -24,29 +24,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: repo
-      - uses: actions/download-artifact@v4
-        with:
-          path: fr
-          pattern: fr-*
-          merge-multiple: true
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        if: ${{ inputs.run2 != '' }}
-        with:
-          path: fr
-          pattern: fr-*
-          merge-multiple: true
-          run-id: ${{ inputs.run2 }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        if: ${{ inputs.run3 != '' }}
-        with:
-          path: fr
-          pattern: fr-*
-          merge-multiple: true
-          run-id: ${{ inputs.run3 }}
-          github-token: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p fr
+          for R in ${{ inputs.run }} ${{ inputs.run2 }} ${{ inputs.run3 }}; do
+            for p in 1 2 3 4; do
+              gh api "repos/${{ github.repository }}/actions/runs/$R/artifacts?per_page=100&page=$p" --jq '.artifacts[].id' > ids.txt
+              [ -s ids.txt ] || break
+              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d fr && rm a.zip; done < ids.txt
+            done
+          done
+          ls fr/*.jpg | wc -l
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libraqm0 libfribidi0
           pip install -q pillow numpy
