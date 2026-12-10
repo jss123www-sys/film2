@@ -47,6 +47,39 @@ def typewriter(fr,t):
     if n<len(full) and int(t*4)%2==0:
         q=heb(ls[-1]); bb=d.textbbox((0,0),q,font=f); x=540-(bb[2]-bb[0])/2-14; y=1080+(len(ls)-1)*100; d.rectangle((x,y,x+6,y+64),fill=(255,255,255,255))
     if n>=len(full): curve(d,(540,1300),TGT,ease((t-0.15-len(full)*0.04)/0.5))
+
+LINES={"wide":"יש עובש על הלחם,","cut":"אז חותכים את הכתם","bite":"ואוכלים את השאר.","push":"רק שבביס הנקי הזה כנראה כבר יש עובש.",
+"macro":"הכתם הירוק הוא רק הקצה. זה החלק שרואים.","roots":"מתחת, הוא שולח חוטים לבנים ודקים, כמו שורשים, עמוק לתוך הלחם.",
+"holes":"ולחם מלא בחורים קטנים של אוויר.","creep":"אז החוטים פשוט זוחלים דרכם, ישר לחלק שנראה לך נקי.",
+"poison":"ויש עובשים שגם מייצרים רעל, בדיוק שם, בתוך הביס שלך.","toaster":"וטוסטר לא מעלים אותו.",
+"fuzz":"והפלומה הירוקה מלאה בזרעים זעירים.","bag":"מספיק להזיז את השקית, והם עפים לפרוסות האחרות.",
+"trash":"אז כתם אחד קטן אומר שכל הכיכר הולכת לפח.","end":"גם הפרוסות שנראות מושלם."}
+KEY={"עובש","הכתם","עובש.","הקצה.","שורשים,","אוויר.","נקי.","רעל,","טוסטר","זעירים.","לפח.","מושלם."}
+FC=ImageFont.truetype(FONT,84)
+def cap_chunks(line):
+    w=line.split(); out=[]; cur=[]
+    for x in w:
+        cur.append(x)
+        if len(cur)==3 or x[-1] in ".,": out.append(cur); cur=[]
+    if cur: out.append(cur)
+    return out
+def draw_caption(fr,nm,lt,ln):
+    if nm not in LINES: return
+    ch=cap_chunks(LINES[nm]); i=min(len(ch)-1,int(lt/ln*len(ch))); words=ch[i]
+    d=ImageDraw.Draw(fr); sp=d.textlength(" ",font=FC); q=[heb(x) for x in words]; wd=[d.textlength(x,font=FC) for x in q]; tot=sum(wd)+sp*(len(q)-1); x=(W+tot)/2
+    k=ease((lt-i*ln/len(ch))/0.12)
+    for w0,s0,l0 in zip(words,q,wd):
+        x-=l0; col=YEL if w0 in KEY else (255,255,255)
+        d.text((x+4,1508+6),s0,font=FC,fill=(0,0,0,140),stroke_width=10,stroke_fill=(0,0,0,140))
+        d.text((x,1508+int(14*(1-k))),s0,font=FC,fill=col+(255,),stroke_width=10,stroke_fill=(0,0,0,255)); x-=sp
+FOCUS={"cut":(0.40,0.45),"bite":(0.55,0.45),"push":(0.6,0.5),"macro":(0.5,0.5),"roots":(0.38,0.55),"holes":(0.5,0.5),"creep":(0.62,0.55),
+"poison":(0.6,0.5),"toaster":(0.5,0.45),"fuzz":(0.5,0.5),"bag":(0.45,0.5),"trash":(0.5,0.45)}
+def punch(img,nm,lt):
+    """cut every ~1.5 s between the full frame and a 122% punch-in on the action: a new view on every beat"""
+    if nm not in FOCUS: return img
+    if int(lt/1.5)%2==0: return img
+    z=1.22; fx,fy=FOCUS[nm]; cw,chh=int(W/z),int(H/z); x0=int(min(max(fx*W-cw/2,0),W-cw)); y0=int(min(max(fy*H-chh/2,0),H-chh))
+    return img.crop((x0,y0,x0+cw,y0+chh)).resize((W,H),Image.LANCZOS)
 seq=[]   # (frame file index, shot name, local seconds, shot length seconds)
 for i,(nm,d) in enumerate(SHOTS):
     n=USE[i]
@@ -81,7 +114,8 @@ for (fi,nm,lt,ln) in seq:
             except Exception: missing+=1
         else: missing+=1
     if last is None: last=Image.new("RGB",(W,H),(10,60,45))
-    fr=last.convert("RGBA")
+    fr=punch(last,nm,lt).convert("RGBA")
+    if nm not in ("title","follow"): draw_caption(fr,nm,lt,ln)
     if nm=="title":
         k=ease(lt/0.2); o=ease((ln-lt)/0.2); paste_c(fr,T_title,W/2,430,0.6+0.4*k,min(k,o))
         d=ImageDraw.Draw(fr); wl=int(330*k*o); d.rounded_rectangle((W/2-wl,548,W/2+wl,564),radius=8,fill=(255,217,61,int(255*min(k,o))))
