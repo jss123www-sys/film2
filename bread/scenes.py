@@ -1,7 +1,7 @@
 import os, math
 HERE=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(HERE,'..','maglev','scenes_t.py')).read().split("\nZF0,ZF1=5.4,6.4")[0])
-S.view_settings.exposure=-0.6
+S.view_settings.exposure=-0.85
 S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.03; S.cycles.sample_clamp_indirect=4.0
 SC=int(os.environ.get("SCN","1"))
 from mathutils import Matrix
@@ -33,11 +33,11 @@ blade=mat("blade",(0.75,0.77,0.80),0.18,metal=1.0,noise=0.04,nscale=60)
 handle=mat("handle",(0.05,0.05,0.06),0.45,coat=0.3)
 moldG=mat("moldG",(0.03,0.36,0.30),0.7,noise=0.3,nscale=80); moldG2=mat("moldG2",(0.10,0.50,0.38),0.7,noise=0.3,nscale=80)
 moldW=mat("moldW",(0.55,0.66,0.60),0.95,noise=0.3,nscale=60)
-hyph=mat("hyph",(0.92,0.95,0.93),0.5,emit=(0.9,0.95,0.92),es=0.5)
+hyph=mat("hyph",(0.85,0.88,0.84),0.6,emit=(0.9,0.95,0.92),es=0.18)
 tox=mat("tox",(0.6,0.8,0.05),0.2,coat=1.0,emit=(0.6,0.9,0.05),es=0.9)
-chrome=mat("chrome",(0.62,0.63,0.66),0.22,metal=1.0,noise=0.05,nscale=40)
+chrome=mat("chrome",(0.5,0.51,0.54),0.3,metal=1.0,noise=0.08,nscale=40)
 hot=mat("hot",(1.0,0.35,0.05),0.4,emit=(1.0,0.3,0.03),es=5)
-binM=mat("bin",(0.55,0.57,0.60),0.3,metal=1.0,noise=0.08,nscale=30); binD=mat("binD",(0.03,0.03,0.035),0.6)
+binM=mat("bin",(0.30,0.31,0.33),0.55,metal=1.0,noise=0.25,nscale=60); binD=mat("binD",(0.03,0.03,0.035),0.6)
 bagM=mat("bag",(0.9,0.95,1.0),0.08,coat=0.5)
 try:
     bb=bagM.node_tree.nodes["Principled BSDF"]; bb.inputs["Transmission Weight"].default_value=0.92; bb.inputs["IOR"].default_value=1.15; bb.inputs["Alpha"].default_value=0.35
@@ -83,31 +83,54 @@ def cutter_bite(cx,cy,z=0.6):
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs: o.select_set(True)
     bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.join(); o=bpy.context.object; o.data.materials.append(crumb); return o
+_ICO={}
+def _ico(sub):
+    if sub not in _ICO:
+        bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1.0); bm.verts.ensure_lookup_table()
+        _ICO[sub]=(np.array([v.co[:] for v in bm.verts],dtype=np.float32),np.array([[v.index for v in f.verts] for f in bm.faces],dtype=np.int32)); bm.free()
+    return _ICO[sub]
+import numpy as np
 def mold_patch(cx,cy,z,rad=2.0,n=420,seed=1,sc=1.0,ax='z',sub=1,hs=1.0,hairs=0):
-    """fuzzy colony: white felt base, thin stalks, teal spore heads. built as ONE mesh for speed"""
-    rr=random.Random(seed); me=bpy.data.meshes.new("mold"); bm=bmesh.new(); mats=[moldG,moldG2,moldW]
-    def ball(p,r_,mi,seg=6):
-        g=bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=r_)
-        for v in g["verts"]: v.co+=Vector(p)
-        for f in {f for v in g["verts"] for f in v.link_faces}: f.material_index=mi; f.smooth=True
-    for i in range(n):
-        a=rr.random()*6.283; d=rad*(rr.random()**0.6)*(0.75+0.35*math.sin(a*3+seed)); x=cx+d*math.cos(a); y=cy+d*math.sin(a)
-        edge=d/rad; hgt=(0.18+0.32*rr.random())*sc*hs*(1.1-0.5*edge)
-        if i%2==0: ball((x,y,z+0.0),0.12*sc*(0.7+rr.random()*0.6),2)
-        if rr.random()<0.85:
-            mi=2 if edge>0.82 and rr.random()<0.7 else (0 if rr.random()<0.6 else 1)
-            ball((x+rr.uniform(-.04,.04),y+rr.uniform(-.04,.04),z+hgt),(0.085+0.05*rr.random())*sc,mi)
-            g=bmesh.ops.create_cone(bm,cap_ends=False,segments=4,radius1=0.012*sc,radius2=0.012*sc,depth=hgt)
-            for v in g["verts"]: v.co+=Vector((x,y,z+hgt/2))
-            for f in {f for v in g["verts"] for f in v.link_faces}: f.material_index=2
-    for i in range(hairs):
-        a=rr.random()*6.283; d=rad*1.12*(rr.random()**0.5); x=cx+d*math.cos(a); y=cy+d*math.sin(a); hgt=(0.3+0.6*rr.random())*sc*hs
-        g=bmesh.ops.create_cone(bm,cap_ends=False,segments=3,radius1=0.008*sc,radius2=0.004*sc,depth=hgt)
-        bmesh.ops.rotate(bm,verts=g["verts"],cent=(0,0,0),matrix=Matrix.Rotation(rr.uniform(-0.5,0.5),3,'X')@Matrix.Rotation(rr.uniform(-0.5,0.5),3,'Y'))
-        for v in g["verts"]: v.co+=Vector((x,y,z+hgt/2))
-        for f in {f for v in g["verts"] for f in v.link_faces}: f.material_index=2
-    bm.to_mesh(me); o=bpy.data.objects.new("mold",me); bpy.context.collection.objects.link(o)
-    for m in mats: me.materials.append(m)
+    """fuzzy colony built with numpy (fast): felt base, thin stalks, teal spore heads, white hairs"""
+    rr=np.random.default_rng(seed); V,F=_ico(sub); V0,F0=_ico(1)
+    a=rr.random(n)*6.283; d=rad*(rr.random(n)**0.6)*(0.75+0.35*np.sin(a*3+seed)); x=cx+d*np.cos(a); y=cy+d*np.sin(a); edge=d/rad
+    hgt=(0.18+0.32*rr.random(n))*sc*hs*(1.1-0.5*edge)
+    verts=[]; faces=[]; mats=[]; off=0
+    def add_balls(P,Rad,MI,VV,FF):
+        nonlocal off
+        k=len(P)
+        if k==0: return
+        vv=(VV[None,:,:]*Rad[:,None,None]+P[:,None,:]).reshape(-1,3); ff=(FF[None,:,:]+(np.arange(k)*len(VV))[:,None,None]+off).reshape(-1,3)
+        verts.append(vv); faces.append(ff); mats.append(np.repeat(MI,len(FF))); off+=len(vv)
+    # felt base
+    sel=np.arange(n)%2==0
+    add_balls(np.stack([x[sel],y[sel],np.full(sel.sum(),z)],1).astype(np.float32),(0.12*sc*(0.7+rr.random(sel.sum())*0.6)).astype(np.float32),np.full(sel.sum(),2),V0,F0)
+    # heads
+    hd=rr.random(n)<0.85; u=rr.random(n); mi=np.where((edge>0.82)&(u<0.7),2,np.where(rr.random(n)<0.6,0,1))
+    P=np.stack([x+rr.uniform(-.04,.04,n),y+rr.uniform(-.04,.04,n),z+hgt],1).astype(np.float32)
+    add_balls(P[hd],((0.085+0.05*rr.random(n))*sc).astype(np.float32)[hd],mi[hd],V,F)
+    # stalks + hairs as 3-sided prisms
+    def add_sticks(B,T,r_):
+        nonlocal off
+        k=len(B)
+        if k==0: return
+        ang=np.array([0,2.094,4.189],dtype=np.float32); ring=np.stack([np.cos(ang),np.sin(ang),np.zeros(3)],1).astype(np.float32)*r_
+        vv=np.concatenate([B[:,None,:]+ring[None],T[:,None,:]+ring[None]*0.5],1).reshape(-1,3)
+        base=np.array([[0,1,4],[0,4,3],[1,2,5],[1,5,4],[2,0,3],[2,3,5]],dtype=np.int32)
+        ff=(base[None]+(np.arange(k)*6)[:,None,None]+off).reshape(-1,3)
+        verts.append(vv); faces.append(ff); mats.append(np.full(len(ff),2)); off+=len(vv)
+    B=np.stack([x,y,np.full(n,z)],1).astype(np.float32); add_sticks(B[hd],P[hd],0.012*sc)
+    if hairs:
+        a2=rr.random(hairs)*6.283; d2=rad*1.12*(rr.random(hairs)**0.5); hx=cx+d2*np.cos(a2); hy=cy+d2*np.sin(a2); hh=(0.35+0.75*rr.random(hairs))*sc*hs
+        Bh=np.stack([hx,hy,np.full(hairs,z)],1).astype(np.float32); Th=Bh+np.stack([rr.uniform(-.35,.35,hairs)*hh,rr.uniform(-.35,.35,hairs)*hh,hh],1).astype(np.float32)
+        add_sticks(Bh,Th,0.007*sc)
+    vv=np.concatenate(verts); ff=np.concatenate(faces); mm=np.concatenate(mats).astype(np.int32)
+    me=bpy.data.meshes.new("mold"); me.vertices.add(len(vv)); me.vertices.foreach_set("co",vv.ravel())
+    me.loops.add(len(ff)*3); me.loops.foreach_set("vertex_index",ff.ravel()); me.polygons.add(len(ff))
+    me.polygons.foreach_set("loop_start",np.arange(0,len(ff)*3,3,dtype=np.int32)); me.polygons.foreach_set("loop_total",np.full(len(ff),3,dtype=np.int32))
+    me.polygons.foreach_set("material_index",mm); me.polygons.foreach_set("use_smooth",np.ones(len(ff),dtype=bool)); me.update(calc_edges=True)
+    o=bpy.data.objects.new("mold",me); bpy.context.collection.objects.link(o)
+    for m in (moldG,moldG2,moldW): me.materials.append(m)
     return o
 def hyphae(starts,depth,spread,n_br=3,seed=2,rad=0.03,plane_y=None,steps=16,toward=None):
     rr=random.Random(seed)
@@ -119,7 +142,7 @@ def hyphae(starts,depth,spread,n_br=3,seed=2,rad=0.03,plane_y=None,steps=16,towa
             p=p+d*(depth/steps)*rr.uniform(0.7,1.3)
             if plane_y is not None: p.y=plane_y+rr.uniform(-0.03,0.03)
             pts.append(tuple(p))
-            if lvl<1 and rr.random()<0.22: walk(p,Vector((rr.choice((-1,1))*rr.uniform(0.5,1),0,-rr.uniform(0.1,0.8))),max(3,st-i-1),lvl+1)
+            if lvl<2 and rr.random()<0.3: walk(p,Vector((rr.choice((-1,1))*rr.uniform(0.5,1),0,-rr.uniform(0.1,0.8))),max(3,st-i-1),lvl+1)
         if len(pts)>2: tubeP(pts,rad*(1.0 if lvl==0 else 0.7),hyph)
     for s in starts:
         for k in range(n_br): walk(s,Vector((rr.uniform(-spread,spread),0,-1)),steps,0)
@@ -179,7 +202,7 @@ def kitchen(side=1):
     cyl((-21*side,-9,1.6),1.5,3.2,mat("jam",(0.45,0.03,0.06),0.1,coat=1.0),seg=32); cyl((-21*side,-9,3.4),1.6,0.5,mat("lid",(0.8,0.1,0.1),0.4,noise=0.1,nscale=40),seg=32)
     box("dish",(19*side,-12,0.2),(5,3.4,0.4),mat("dishm",(0.85,0.87,0.9),0.2,coat=1.0),0.15); box("butter",(19*side,-12,0.95),(3.4,2.0,1.1),mat("butter",(0.95,0.8,0.3),0.4,coat=0.3),0.2)
     crumbs(-8*side,-11,12,3); crumbs(6,-13,8,2)
-def fill(loc=(-8,-18,2.5),e=1200,sz=14,rz=-20): light('AREA',loc,e,(1,0.92,0.8),size=sz,rot=(math.radians(80),0,math.radians(rz)))
+def fill(loc=(-8,-18,2.5),e=750,sz=14,rz=-20): light('AREA',loc,e,(1,0.92,0.8),size=sz,rot=(math.radians(80),0,math.radians(rz)))
 TH=1.3
 MP=(-3.6,3.2)   # mold patch centre on the slice (slice coords: x in -6..6, y in 0..13) -> placed near lower-left corner
 
@@ -191,9 +214,9 @@ elif SC in (1,2):      # 1: cut the fuzzy spot off     2: bite the clean part
     bt=cutting_board(0,2,22,17); sy=-4.5
     if SC==1:
         slice_obj("slice",(0,sy,bt),TH)
-        mold_patch(MP[0],sy+MP[1],bt+TH,2.3,1700,seed=1,sc=0.75,hs=1.3,hairs=500)
+        mold_patch(MP[0],sy+MP[1],bt+TH,2.3,2600,seed=1,sc=0.6,hs=1.5,hairs=2200)
         mold_patch(MP[0]+2.6,sy+MP[1]-1.7,bt+TH,0.6,140,seed=5,sc=0.6,hs=1.3,hairs=60)
-        knife((0.4,sy-1.6,bt+TH*0.15),ang_z=math.radians(-47),tilt=math.radians(-16),L=14,roll=math.radians(38))
+        knife((0.6,sy-1.9,bt+TH*0.35),ang_z=math.radians(-47),tilt=math.radians(0),L=15,roll=math.radians(0))
         camera(Vector((-17,-25,17)),Vector((-1,0.5,1.0)),lens=32,fstop=4.5)
     else:
         c1=cutter_box((MP[0]-2.0,sy+MP[1]-2.2,bt+0.6),(9,9,6),math.radians(38)); c2=cutter_bite(7.4,sy+5.0)
@@ -209,22 +232,22 @@ elif SC in (1,2):      # 1: cut the fuzzy spot off     2: bite the clean part
 elif SC==3:          # the fuzzy spot is only the top (macro on the colony)
     bt=cutting_board(0,2,30,22)
     slice_obj("slice",(0,-4.5,bt),TH)
-    mold_patch(0,2.4,bt+TH,2.6,1900,seed=1,sc=0.7,sub=2,hs=1.6,hairs=600)
-    fill((-6,-8,3),500,6)
+    mold_patch(0,2.4,bt+TH,2.7,5200,seed=1,sc=0.5,sub=2,hs=2.0,hairs=6000)
+    fill((-6,-8,3),160,6)
     camera(Vector((-3.0,-3.2,bt+TH+1.25)),Vector((0.2,2.0,bt+TH+0.3)),lens=45,fstop=2.4)
 elif SC in (4,5,6):  # cross-section: thin white roots reach down / creep through the air holes / poison
     bt=cutting_board(0,1,24,9,0.6)
     X0,X1,Y0,Y1,Z0,Z1=-9,9,-2,4,bt,bt+5.2
     crumb_block(X0,X1,Y0,Y1,Z0,Z1,170,bite=(X1+0.6,Z1+0.4,2.3))
     box("crustb",(0,(Y0+Y1)/2,Z0+0.09),(X1-X0+0.02,Y1-Y0+0.02,0.18),crust,0.0); box("crustL",(X0-0.09,(Y0+Y1)/2,(Z0+Z1)/2),(0.2,Y1-Y0+0.02,Z1-Z0),crust,0.05)
-    mold_patch(-5.2,0.6,Z1,2.5,1500,seed=1,sc=0.75,sub=1,hs=1.4,hairs=400)
+    mold_patch(-5.2,0.6,Z1,2.5,3200,seed=1,sc=0.55,sub=1,hs=1.7,hairs=2500)
     st=[(-5.2+dx,Y0-0.03,Z1-0.05) for dx in (-1.6,-0.8,0,0.8,1.6)]
     if SC==4:
-        hyphae(st[::2],4.6,0.5,2,seed=2,rad=0.022,plane_y=Y0-0.04)
+        hyphae(st,4.6,0.5,2,seed=2,rad=0.011,plane_y=Y0-0.03)
         camera(Vector((-9.5,-17,7.5)),Vector((-3.6,Y0,3.2)),lens=36,fstop=4.0)
     else:
-        hyphae(st[::2],4.2,0.5,1,seed=2,rad=0.022,plane_y=Y0-0.04)
-        hyphae(st,11.5,0.3,2,seed=7,rad=0.02,plane_y=Y0-0.04,steps=26,toward=(X1-1.0,Y0,Z1-1.6))
+        hyphae(st,4.2,0.5,1,seed=2,rad=0.011,plane_y=Y0-0.03)
+        hyphae(st,11.5,0.3,3,seed=7,rad=0.010,plane_y=Y0-0.03,steps=26,toward=(X1-1.0,Y0,Z1-1.6))
         if SC==6:
             rr=random.Random(9)
             for k in range(70):
