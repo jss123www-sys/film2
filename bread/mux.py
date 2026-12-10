@@ -74,12 +74,30 @@ def draw_caption(fr,nm,lt,ln):
         d.text((x,1508+int(14*(1-k))),s0,font=FC,fill=col+(255,),stroke_width=10,stroke_fill=(0,0,0,255)); x-=sp
 FOCUS={"cut":(0.40,0.45),"bite":(0.55,0.45),"push":(0.6,0.5),"macro":(0.5,0.5),"roots":(0.38,0.55),"holes":(0.5,0.5),"creep":(0.62,0.55),
 "poison":(0.6,0.5),"toaster":(0.5,0.45),"fuzz":(0.5,0.5),"bag":(0.45,0.5),"trash":(0.5,0.45)}
-def punch(img,nm,lt):
-    """cut every ~1.5 s between the full frame and a 122% punch-in on the action: a new view on every beat"""
+def punch(img,nm,lt,ln):
+    """slow continuous push-in toward the action (no jump cuts: those read as flashing)"""
     if nm not in FOCUS: return img
-    if int(lt/1.5)%2==0: return img
-    z=1.22; fx,fy=FOCUS[nm]; cw,chh=int(W/z),int(H/z); x0=int(min(max(fx*W-cw/2,0),W-cw)); y0=int(min(max(fy*H-chh/2,0),H-chh))
-    return img.crop((x0,y0,x0+cw,y0+chh)).resize((W,H),Image.LANCZOS)
+    z=1.0+0.10*min(1.0,lt/max(ln,0.1)); fx,fy=FOCUS[nm]; cw,chh=int(W/z),int(H/z)
+    x0=int(min(max(fx*W-cw/2,0),W-cw)); y0=int(min(max(fy*H-chh/2,0),H-chh))
+    return img.crop((x0,y0,x0+cw,y0+chh)).resize((W,H),Image.BICUBIC)
+SMOOTH={"macro":2,"fuzz":2,"roots":1,"holes":1,"creep":1,"poison":1,"bag":2}   # temporal average radius: kills shimmer on fine hairs and the bag jitter
+_cache={}
+def load(fi):
+    if fi in _cache: return _cache[fi]
+    fn=f"fr/f{fi:05d}.jpg"
+    if not os.path.exists(fn): return None
+    im=np.asarray(Image.open(fn).convert("RGB").resize((W,H),Image.BILINEAR)).astype(np.float32)
+    if len(_cache)>8: _cache.pop(next(iter(_cache)))
+    _cache[fi]=im; return im
+def frame_at(fi,nm,lo,hi):
+    r=SMOOTH.get(nm,0); acc=None; n=0
+    for j in range(max(lo,fi-r),min(hi,fi+r)+1):
+        x=load(j)
+        if x is None: continue
+        w=1.0 if j==fi else 0.6
+        acc=x*w if acc is None else acc+x*w; n+=w
+    if acc is None: return None
+    return grade(Image.fromarray(np.clip(acc/n,0,255).astype(np.uint8)))
 seq=[]   # (frame file index, shot name, local seconds, shot length seconds)
 for i,(nm,d) in enumerate(SHOTS):
     n=USE[i]
@@ -105,16 +123,14 @@ for j,(e,at,v) in enumerate(SF):
     fc+=f"[{2+j}:a]volume={v},adelay={int(at*1000)}:all=1[s{j}];"; labs+=f"[s{j}]"
 fc+=f"{labs}amix=inputs={len(SF)+1}:duration=first:normalize=0,atrim=0:{DUR}[au]"
 cmd+=["-filter_complex",fc,"-map","0:v","-map","[au]","-t",str(DUR),"-c:v","libx264","-preset","medium","-crf","17","-maxrate","15M","-bufsize","30M","-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","192k","-ar","48000","final.mp4"]
-p=subprocess.Popen(cmd,stdin=subprocess.PIPE); missing=0; last=None; lastidx=-1
+p=subprocess.Popen(cmd,stdin=subprocess.PIPE); missing=0; last=None
+SR={nm:(START[i],START[i]+NFR[i]-1) for i,(nm,_) in enumerate(SHOTS)}
 for (fi,nm,lt,ln) in seq:
-    fn=f"fr/f{fi:05d}.jpg"
-    if fi!=lastidx:
-        if os.path.exists(fn):
-            try: last=grade(Image.open(fn).convert("RGB").resize((W,H),Image.LANCZOS)); lastidx=fi
-            except Exception: missing+=1
-        else: missing+=1
+    im=frame_at(fi,nm,*SR[nm])
+    if im is None: missing+=1
+    else: last=im
     if last is None: last=Image.new("RGB",(W,H),(10,60,45))
-    fr=punch(last,nm,lt).convert("RGBA")
+    fr=punch(last,nm,lt,ln).convert("RGBA")
     if nm not in ("title","follow"): draw_caption(fr,nm,lt,ln)
     if nm=="title":
         k=ease(lt/0.2); o=ease((ln-lt)/0.2); paste_c(fr,T_title,W/2,430,0.6+0.4*k,min(k,o))
