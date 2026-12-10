@@ -109,8 +109,8 @@ elif SH=="bite":     # a bite out of the clean part
     k=ss(0,1.2,u); camera(lerp((4,-27,17),(8,-22,13),k),Vector((1.5*k,0.5,1.0)),lens=32,fstop=4.5)
 elif SH=="push":     # ...that bite probably already has mould in it: push in, faint threads surface at the bite
     bt=board_set(cut=True,bite=True,slide=2.6,knife_mode='rest',crumb_burst=1.0,mold_n=900,hairs=600); kitchen(); fill()
-    g=ss(0.25,0.9,u); src=[(MP[0]+1.5+dx,SY+MP[1]+0.5+dy,bt+TH+0.02) for dx,dy in ((0,0),(0.8,-0.9),(0.3,1.1),(1.2,0.2))]
-    threads(src,1,5,0.018,g,12.0,steps=26,toward=(6.2,SY+5.0,bt+TH+0.02),fix=('z',bt+TH+0.02),down=False,branch=0.25)
+    g=ss(0.25,0.9,u); src=[(MP[0]+1.5+dx,SY+MP[1]+0.5+dy,bt+TH+0.02) for dx,dy in ((0,0),(0.9,-0.9),(0.4,1.2))]
+    threads(src,1,5,0.012,g,12.0,steps=26,toward=(6.2,SY+5.0,bt+TH+0.02),fix=('z',bt+TH+0.02),down=False,branch=0.14)
     k=ss(0,1.2,u); camera(lerp((13,-19,11),(9.5,-9.5,5.2),k),lerp((2,-0.5,1.5),(5.2,SY+5.2,bt+0.9),k),lens=33,fstop=3.5)
 elif SH=="title":
     board_set(cut=True,bite=True,slide=2.6,knife_mode='rest',crumb_burst=1.0,mold_n=600,hairs=300); kitchen(); fill()
