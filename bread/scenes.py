@@ -267,7 +267,7 @@ elif SC==7:          # a toaster does not remove it
     def toaster(x,y):
         box("tbody",(x,y,3.6),(11,6.4,7.2),chrome,1.2); box("tbase",(x,y,0.3),(11.4,6.8,0.6),binD,0.2)
         for sy_ in (-1.3,1.3):
-            box("slot",(x,y+sy_,7.15),(8.4,1.5,0.2),binD,0.05); box("glow",(x,y+sy_,6.6),(8.0,1.1,0.2),hot,0.02)
+            box("slot",(x,y+sy_,7.19),(8.0,TH*0.85+0.16,0.06),binD,0.02); box("glow",(x,y+sy_,6.6),(8.0,1.1,0.2),hot,0.02)
         box("lever",(x+5.75,y,4.6),(0.5,1.6,0.9),binD,0.15)
         tubeP([(x-5.6,y+1,0.5),(x-9,y+2,0.15),(x-13,y+6,0.15),(x-15,y+12,0.15),(x-20,y+19,0.15)],0.14,binD)
         for k in range(5): box("vent",(x-3+k*1.5,y-3.22,1.6),(0.9,0.05,0.25),binD,0.02); cyl((x+5.56,y,2.0),0.7,0.3,binD,(0,math.pi/2,0),24)
