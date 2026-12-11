@@ -25,3 +25,8 @@
 - The sandbox cannot download Actions artifacts (blob storage host is blocked). Every output I need to look at must come back through a pushed branch (micro-still, micro-out).
 - Content rendered at 15 fps and held x2 in compose, with the 2D push computed at 30 fps, halves render time while the camera motion stays smooth; sparks re-seeded per render frame flicker naturally.
 - loudnorm single pass + limiter landed at -16.7 LUFS; a measured second pass (linear) gets -15 with TP <= -1.8.
+- rice/lib.py box() runs transform_apply with location baked in: never move or rotate a box() object afterwards (the fan blades flew out of the microwave and floated in the sky). Create it at (0,0,0), then set location/rotation.
+- Strict review found what a quick look missed: dark sticks floating above the table (the blades), a towel whose checker was at world scale 6 (read as a glowing white sheet), a cell pattern on the foil (voronoi displace), burnt white plate/floor in the lit cavity, a burnt spark core hiding the fork tines. Always look at full-size frames region by region, and ray-cast from the camera to identify any stray object.
+- Close-ups of sparks: halo radius x2.6 and emission ~2, core ~38; charges 0.05 and emission 4.5. Bigger values turn arcs into white worms.
+- micro-still join force-pushed one branch, so two parallel still runs overwrote each other. Each run now pushes micro-still-<run_number>.
+- The first compose hung 18 min in apt with no output: use DEBIAN_FRONTEND=noninteractive, timeout around apt, and a job timeout.
