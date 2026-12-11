@@ -9,6 +9,7 @@ jobs:
   video:
     permissions: { contents: write, actions: read }
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with: { path: repo }
@@ -24,7 +25,9 @@ jobs:
           done
           ls fr/*.jpg | wc -l; cat fr/t*.txt | sort -n > times.txt; awk '{s+=$2; if($2>m)m=$2} END {print "frames",NR,"avg s",s/NR,"max s",m}' times.txt
       - run: |
-          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; sleep 10; done
+          export DEBIAN_FRONTEND=noninteractive
+          for i in 1 2 3; do timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 install -y -q --no-install-recommends ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 update -q || true; sleep 5; done
+          python3 -c "from PIL import features; print('raqm', features.check('raqm'))"
           pip install -q pillow numpy
           mkdir w && mv fr w/fr && cp times.txt w/ && cd w && cp ../repo/micro/mux.py ../repo/micro/film.py ../repo/micro/words.json ../repo/micro/voice.mp3 .
           mkdir ../out && cp times.txt ../out/
