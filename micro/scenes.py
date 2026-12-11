@@ -266,7 +266,7 @@ def microwave(open_side=False,slide=0.0,door=True,no_back=False,cage_glow=0.0):
     # interior lamp behind a small grille at top-right corner of the cavity
     box("lampg",(CX1-1.4,CY1-1.6,CZ1+0.02),(1.6,1.4,0.05),perforated("lg",0.12,0.045,(0.5,0.5,0.5),'XY'),0.02)
     sph((CX1-1.4,CY1-1.6,CZ1+0.35),(0.4,0.4,0.25),lamp,16)
-    light('POINT',(CX1-1.4,CY1-1.6,CZ1-0.4),110,(1.0,0.78,0.48),size=0.5)
+    light('POINT',(CX1-1.4,CY1-1.6,CZ1-0.4),70,(1.0,0.78,0.48),size=0.5)
     # turntable: roller ring + glass plate + hub
     cyl(((CX0+CX1)/2,(CY0+CY1)/2,CZ0+0.15),0.55,0.3,mat("hub",(0.9,0.9,0.9),0.4),seg=32)
     bpy.ops.mesh.primitive_torus_add(location=((CX0+CX1)/2,(CY0+CY1)/2,CZ0+0.22),major_radius=3.4,minor_radius=0.08,major_segments=64,minor_segments=8); put(bpy.context.object,mat("ring",(0.1,0.1,0.1),0.5))
@@ -357,7 +357,7 @@ def kitchen_props():
     ck.inputs["Color1"].default_value=(0.5,0.06,0.03,1); ck.inputs["Color2"].default_value=(0.5,0.46,0.38,1); nt.links.new(tc.outputs["Object"],ck.inputs["Vector"]); nt.links.new(ck.outputs["Color"],b.inputs["Base Color"])
     n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=220; bmp=nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value=0.5; nt.links.new(n.outputs["Fac"],bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.95
     box("towel",(-19,-6,0.09),(9,7,0.18),m,0.06,rot=(0,0,0.3)); box("towel2",(-18.4,-5.6,0.26),(5,6.3,0.16),m,0.06,rot=(0,0,0.55))
-    lathe("salt",[(0,0),(0.7,0),(0.75,0.2),(0.62,1.8),(0.5,2.3),(0.3,2.5),(0,2.55)],ceram,(15,-9,0),seg=48)
+    lathe("salt",[(0,0),(0.7,0),(0.75,0.2),(0.62,1.8),(0.5,2.3),(0.3,2.5),(0,2.55)],mat("saltg",(0.55,0.54,0.5),0.25,coat=0.8),(15,-9,0),seg=48)
     lathe("pep",[(0,0),(0.7,0),(0.75,0.2),(0.62,1.8),(0.5,2.3),(0.3,2.5),(0,2.55)],mat("pepm",(0.06,0.05,0.05),0.3,coat=0.8),(16.8,-8.2,0),seg=48)
     w=mat("ws",(0.55,0.32,0.15),0.6,noise=0.3,nscale=30)
     tubeP([(13,-13,0.2),(17,-14.2,0.2),(21,-15.4,0.2)],0.22,w); sph((22.2,-15.8,0.32),(1.3,0.85,0.25),w,24)
@@ -415,8 +415,11 @@ elif SC in (3,10):   # cutaway: magnetron fires waves that bounce off the metal 
     path2=[(CX1-0.1,my+1.2,mz+2.0),(CX0+1.5,my+2.5,CZ0+0.6),(CX1-1.5,my+3.0,CZ1-0.4)]
     wave_ribbon(path2,0.25,1.0,0.04,waveM,ph+1.5,(0,1,0))
     light('POINT',(CX1-1.0,my,mz+2.25),40,(1.0,0.6,0.2),size=0.5)
-    fill((-28,-30,10),700,16,-30)
-    if SC==10: camera(Vector((-30,-26,14)),Vector((-1.5,0.0,6.0)),lens=34,fstop=6.0)
+    fill((-28,-30,10),420,16,-30)
+    if SC==10:
+        for _o in list(bpy.data.objects):
+            if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('pen','wd'): bpy.data.objects.remove(_o,do_unlink=True)
+        camera(Vector((-30,-26,14)),Vector((-1.5,0.0,6.0)),lens=34,fstop=6.0)
     else: camera(Vector((-24,-14,12)),Vector((-0.5,0.5,6.4)),lens=30,fstop=6.0)
 elif SC==4:          # waves shake the water in the food -> it heats
     S.view_settings.exposure=-1.5
@@ -439,7 +442,7 @@ elif SC==4:          # waves shake the water in the food -> it heats
     for k in range(3): wave_tube([(-12,-6.5,1.5+k*1.8),(12,-6.5,1.5+k*1.8)],0.4,2.0,0.04,waveW,T*6+k,(0,1,0))
     for k in range(6):
         x=rr.uniform(-5,5); pts=[(x,0,6.2+i*0.9) for i in range(6)]; pts=[(p[0]+0.6*math.sin(i*1.3+k),p[1]+0.3*math.cos(i),p[2]) for i,p in enumerate(pts)]
-        tubeP(pts,0.12,emit_fade("steam",(0.9,0.85,0.8),0.6,0.12))
+        tubeP(pts,0.07,emit_fade("steam",(1.0,0.97,0.92),1.6,0.16))
     plate_with_food((-17,6,0)); kitchen_props()
     light('AREA',(-14,-16,12),300,(1,0.85,0.65),size=8,rot=(math.radians(60),0,math.radians(-40)))
     camera(Vector((-3,-19,6.0)),Vector((0,-4.3,3.2)),lens=40,fstop=4.0)
