@@ -7,11 +7,11 @@ import numpy as np
 S.view_settings.exposure=-0.85
 S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.03; S.cycles.sample_clamp_indirect=4.0
 S.cycles.max_bounces=8; S.cycles.diffuse_bounces=3; S.cycles.glossy_bounces=4; S.cycles.transmission_bounces=6
-SC=int(os.environ.get("SCN","1")); T=float(os.environ.get("TS","0.5"))
+SC=int(os.environ.get("SCN","1")); T=float(os.environ.get("TS","0.5")); FR=int(os.environ.get("FR","0"))   # FR = film frame, changes spark shapes so arcs flicker
 for _o in list(bpy.data.objects):
     if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('pen','wd'):
         _o.location.y-=7.0; _o.location.x-=4.0
-        if _o.data.materials[0].name.split('.')[0]=='pen': _o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.42,0.24,0.01,1)
+        if _o.data.materials[0].name.split('.')[0]=='pen': _o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.2,0.1,0.006,1)
 R=random.Random(7)
 from mathutils import Matrix
 # ---------------- materials ----------------
@@ -92,7 +92,22 @@ btnM=mat("btn",(0.07,0.07,0.08),0.4,coat=0.5,noise=0.05,nscale=200)
 btnT=mat("btnt",(0.85,0.85,0.85),0.4)
 sparkC=emit("spark",(0.75,0.6,1.0),70)          # white-violet arc core
 sparkH=emit_fade("sparkH",(0.45,0.25,1.0),5,0.5)  # violet halo
-plasma=emit_fade("plasma",(0.55,0.12,1.0),1.1,0.45)
+def plasma_mat(name,col,es):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.5
+    inv=nt.nodes.new("ShaderNodeMath"); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1.0; nt.links.new(lw.outputs["Facing"],inv.inputs[1])
+    pw=nt.nodes.new("ShaderNodeMath"); pw.operation='POWER'; pw.inputs[1].default_value=2.2; nt.links.new(inv.outputs[0],pw.inputs[0])
+    tc=nt.nodes.new("ShaderNodeTexCoord"); nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=2.5; nz.inputs["Detail"].default_value=8; nz.noise_dimensions='4D'; nz.inputs["W"].default_value=FR*0.37
+    nt.links.new(tc.outputs["Object"],nz.inputs["Vector"])
+    mul=nt.nodes.new("ShaderNodeMath"); mul.operation='MULTIPLY'; nt.links.new(pw.outputs[0],mul.inputs[0]); nt.links.new(nz.outputs["Fac"],mul.inputs[1])
+    st=nt.nodes.new("ShaderNodeMath"); st.operation='MULTIPLY'; st.inputs[1].default_value=es; nt.links.new(mul.outputs[0],st.inputs[0])
+    e=nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value=(*col,1); nt.links.new(st.outputs[0],e.inputs[1])
+    t=nt.nodes.new("ShaderNodeBsdfTransparent"); mx=nt.nodes.new("ShaderNodeMixShader")
+    cl=nt.nodes.new("ShaderNodeMath"); cl.operation='MULTIPLY'; cl.inputs[1].default_value=1.6; cl.use_clamp=True; nt.links.new(mul.outputs[0],cl.inputs[0])
+    nt.links.new(cl.outputs[0],mx.inputs[0]); nt.links.new(t.outputs[0],mx.inputs[1]); nt.links.new(e.outputs[0],mx.inputs[2])
+    o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(mx.outputs[0],o.inputs[0]); return m
+plasma=plasma_mat("plasma",(0.55,0.15,1.0),9.0)
 waveM=emit_fade("wave",(1.0,0.45,0.04),3.2,0.9)    # microwaves = warm amber light ribbons
 waveW=emit_fade("waveW",(1.0,0.62,0.15),5.0,0.95)
 chargeM=emit("charge",(1.0,0.7,0.15),9)
@@ -144,7 +159,7 @@ def spoon(name="spoon",L=4.4):
     for p in o.data.polygons: p.use_smooth=True
     o.data.materials.clear(); return put(o,steel2)
 def bolt(a,b,seg=14,jit=0.25,core=0.018,seed=1,branch=True):
-    rr=random.Random(seed); A=Vector(a); B=Vector(b); d=B-A; pts=[]; off=Vector((0,0,0))
+    rr=random.Random(seed*7919+FR*104729); A=Vector(a); B=Vector(b); d=B-A; pts=[]; off=Vector((0,0,0))
     side=d.cross(Vector((0,0,1))); side=side.normalized() if side.length>1e-6 else Vector((1,0,0)); up=d.cross(side).normalized()
     for i in range(seg+1):
         u=i/seg; env=math.sin(math.pi*u)
@@ -337,7 +352,7 @@ def kitchen_props():
     lathe("mug2",[(0.0,0.0),(1.25,0.0),(1.35,0.15),(1.4,2.6),(1.32,2.75),(1.22,2.6),(1.18,0.3),(0.0,0.3)],mat("mug2",(0.05,0.18,0.45),0.25,coat=1.0),(-15,8,0),seg=48)
 def fill(loc=(-8,-30,6),e=700,sz=16,rz=-20): light('AREA',loc,e,(1,0.92,0.8),size=sz,rot=(math.radians(80),0,math.radians(rz)))
 def bolt_fan(origin,n,L,seed,spread=1.0,up=1.0):
-    rr=random.Random(seed)
+    rr=random.Random(seed*31+FR*977)
     for k in range(n):
         d=Vector((rr.uniform(-1,1)*spread,rr.uniform(-1,1)*spread*0.6,rr.uniform(0.2,1.0)*up)).normalized()
         bolt(origin,tuple(Vector(origin)+d*L*rr.uniform(0.6,1.0)),10,L*0.07,0.014,seed*10+k)
@@ -368,7 +383,7 @@ if SC==1:            # HOOK: inside the microwave - fork throws sparks, spoon in
     for i,tp in enumerate(tips): bolt_fan(tuple(tp),3,1.6,i+1,1.0,1.2); glow_ball(tuple(tp),0.09,sparkC,12)
     glow_ball(tuple(tips[1]+Vector((0.05,0,0.25))),0.22,plasma,24)
     light('POINT',tuple(tips[1]+Vector((0,0,0.5))),60,(0.6,0.45,1.0),size=0.3)
-    light('AREA',(CC.x,CC.y-2,CZ1-0.3),380,(1,0.8,0.55),size=5,rot=(0,0,0))
+    light('AREA',(CC.x,CC.y-2,CZ1-0.3),620,(1,0.8,0.55),size=5,rot=(0,0,0)); light('POINT',(CX0+1.2,CC.y-2.6,CC.z+2.6),45,(1,0.75,0.45),size=0.6)
     camera(Vector((CX0+0.35,CC.y-3.6,CC.z+3.4)),Vector((CC.x+1.0,CC.y+0.6,CC.z+1.0)),lens=18,fstop=8.0)
 elif SC==2:          # "let's cut it in half": the whole table, tiny microwave, its side panel slides away
     microwave(open_side=True,slide=0.65+0.35*T)
@@ -418,13 +433,16 @@ elif SC in (5,6):    # metal: waves can't enter, they push the charge on its sur
     bpy.context.view_layer.update()
     rr=random.Random(5); dg=bpy.context.evaluated_depsgraph_get(); ev=s.evaluated_get(dg); me=ev.to_mesh()
     pts=[s.matrix_world@v.co for v in me.vertices if v.normal.z>0.3]; ev.to_mesh_clear()
-    for k in range(300 if SC==6 else 140):
-        p=rr.choice(pts); sph(tuple(p+Vector((0,0,0.06))),(0.07,)*3,chargeM,8)
+    yc=8.0-11.0*T
+    band=[p for p in pts if abs(p.y-yc)<2.6] or pts
+    for k in range(260 if SC==6 else 170):
+        p=rr.choice(pts if SC==6 else band); sph(tuple(p+Vector((0,0,0.06))),(0.07,)*3,chargeM,8)
     for k in range(3): wave_tube([(-12,-1+k*2.2,10),(-1.5,-1+k*2.2,1.6)],0.4,1.8,0.045,waveW,T*6+k,(0,1,0))
     for k in range(3): wave_tube([(1.5,-1+k*2.2,1.6),(12,-1+k*2.2,10)],0.3,1.8,0.035,waveM,T*6+k,(0,1,0))
     kitchen_props()
     light('AREA',(-10,-18,14),900,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
-    camera(Vector((5,-12,7.5)),Vector((0,1.5,0.8)),lens=30,fstop=6.0)
+    if SC==6: camera(Vector((-9.5,-7.5,5.5)),Vector((0,-1.2,0.8)),lens=36,fstop=5.0)
+    else: camera(Vector((5,-12,7.5)),Vector((0,1.5,0.8)),lens=30,fstop=6.0)
 elif SC in (7,8):    # fork: charge is pushed into the thin tine tips, piles up, tears the air -> spark (8: spark swallows waves and grows)
     f=fork("bigfork",24); f.location=(-20,-3,0.3); f.rotation_euler=(0,0,math.radians(10))
     bpy.context.view_layer.update(); tips=tine_tips(f)
@@ -444,7 +462,7 @@ elif SC in (7,8):    # fork: charge is pushed into the thin tine tips, piles up,
     light('POINT',tuple(tips[1]+Vector((0.5,0,1.0))),120,(0.7,0.5,1.0),size=0.4)
     kitchen_props()
     light('AREA',(-14,-16,12),800,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
-    camera(Vector((tips[1].x-3.6,tips[1].y-5.6,tips[1].z+4.2)),Vector((tips[1].x-0.3,tips[1].y,tips[1].z+0.9)),lens=32,fstop=4.0)
+    camera(Vector((tips[1].x-2.3,tips[1].y-3.7,tips[1].z+2.8)),Vector((tips[1].x+0.2,tips[1].y,tips[1].z+0.9)),lens=34,fstop=4.0)
 elif SC==9:          # crumpled foil: full of edges, full of sparks
     box("slate",(0,0,0.18),(13,11,0.36),mat("slate",(0.035,0.035,0.04),0.6,noise=0.4,nscale=30),0.12)
     o=crumple_ball((0,0,3.5),3.2)

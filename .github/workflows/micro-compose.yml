@@ -1,0 +1,39 @@
+name: micro-compose
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: 'frames run ids, space separated', required: true }
+      dur: { description: 'seconds to compose', default: '60' }
+      branch: { description: 'output branch', default: 'micro-out' }
+jobs:
+  video:
+    permissions: { contents: write, actions: read }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p fr
+          for r in ${{ inputs.runs }}; do
+            for p in 1 2 3; do
+              gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?per_page=100&page=$p" --jq '.artifacts[].id' > ids.txt
+              [ -s ids.txt ] || break
+              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d fr && rm a.zip; done < ids.txt
+            done
+          done
+          ls fr/*.jpg | wc -l; cat fr/t*.txt | sort -n > times.txt; awk '{s+=$2; if($2>m)m=$2} END {print "frames",NR,"avg s",s/NR,"max s",m}' times.txt
+      - run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; sleep 10; done
+          pip install -q pillow numpy
+          mkdir w && mv fr w/fr && cp times.txt w/ && cd w && cp ../repo/micro/mux.py ../repo/micro/film.py ../repo/micro/words.json ../repo/micro/voice.mp3 .
+          mkdir ../out && cp times.txt ../out/
+          for P in tt ig; do DUR=${{ inputs.dur }} PLAT=$P python3 mux.py | tee -a ../out/log.txt && cp final.mp4 ../out/micro_$P.mp4; done
+          cd ../out
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration -of compact micro_tt.mp4 >> log.txt
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 micro_tt.mp4)
+          for t in $(python3 -c "d=$D; print(' '.join(f'{x:.2f}' for x in [0.5,1.2,3.5,6.0,7.5,8.6,9.8,11.5,15,18.5,19.8,22,27,31,34.5,36.5,40,43.5,47,50,53,57.5,59.7] if x<d-0.05))"); do ffmpeg -v error -y -ss $t -i micro_tt.mp4 -frames:v 1 -q:v 3 s$t.jpg; done
+          ffmpeg -v error -y -pattern_type glob -i 's*.jpg' -vf "scale=270:-1,tile=8x3" -frames:v 1 sheet.jpg || true
+          git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.branch }} && git add . && git commit -qm s
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
