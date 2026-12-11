@@ -9,3 +9,12 @@
 ## 11.12.2026 line B: microwave fork video (micro/)
 - Script A from doc "מחוץ לקופסה: 3 תסריטים לסרטון חדש (פס ב)" picked by Levi; words not yet confirmed final.
 - 12 scenes in micro/scenes.py; stills workflow micro-still (branch micro-still). Next: 10 s sample after stills approval.
+### Timing log (line B, microwave fork) — Levi asked for per-stage times to estimate videos per day
+| Stage | Start (UTC) | End | Minutes | Notes |
+|---|---|---|---|---|
+| 3 scripts researched + doc | 13:43 | 13:46 | 4 | |
+| Levi picks | 13:46 | 13:47 | 1 | approval wait |
+| Build 12 scenes + 3 local draft rounds | 13:48 | 14:00 | 12 | local thumbnails RES 20-40 |
+| Stills render on film2 (12 jobs parallel, RES 75 / 96 smp) | 14:00 | 14:12 | 12 | s01 inside the cavity = 10.6 min, others 2-4 min |
+| Self review + fix round 2 (6 scenes re-render) | 14:12 | ~14:30 | ~18 | |
+- film2 is PUBLIC -> GitHub Actions minutes are free and unlimited for standard runners; the limit is concurrency: 20 jobs at once on a free account (shared by everything in this account).
