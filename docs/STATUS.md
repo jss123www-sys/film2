@@ -18,3 +18,12 @@
 | Stills render on film2 (12 jobs parallel, RES 75 / 96 smp) | 14:00 | 14:12 | 12 | s01 inside the cavity = 10.6 min, others 2-4 min |
 | Self review + fix round 2 (6 scenes re-render) | 14:12 | ~14:30 | ~18 | |
 - film2 is PUBLIC -> GitHub Actions minutes are free and unlimited for standard runners; the limit is concurrency: 20 jobs at once on a free account (shared by everything in this account).
+
+### Line B timing, microwave fork, autonomous run (11.12.2026, UTC)
+| stage | start | end | note |
+|---|---|---|---|
+| narration (2 takes) | 14:23 | 14:26 | take 1 74.6 s too long, take 2 59.7 s; 739 credits |
+| timeline + compose + workflows | 14:26 | 14:30 | film.py 15 fps content, mux.py |
+| sample v1 (frames 0-149) | 14:30 | 15:28 | s1 ~6 min/frame, others ~1.5-2.5 min; discarded after strict review |
+| strict review + fixes round 3 | 15:00 | 15:35 | 5 still runs, see LESSONS |
+| sample v2 | 15:35 | | runs 48815322726 + 48815328103 |
