@@ -11,3 +11,11 @@
 - Render: measure heavy frames before full renders; render only the frames used; never cancel runs with jobs in progress (work lost); max-parallel 17 to keep compose free.
 - Two accounts: film2 (friend) by default; Levi's bunker3d only when he says. bunker3d batches go to branches bfr-<start>, which bread-compose collects.
 - Compose: retry apt-get; page artifact downloads; run input = space-separated run ids.
+# LESSONS (film2) — 11.12.2026, process changes Levi approved (both production lines)
+- Two lines: line A renders only on bunker3d (popcorn video), line B only on film2 (microwave fork video). One video at a time per account.
+- Ladder per video: scripts (doc) -> stills (one per scene + contact sheet) -> 10 s sample with narration + captions -> full video. After each stage I review it myself, fix, and only then send it in ONE notifying reply.
+- Batch scripts: once a day 4-6 scripts at once from the ranked ideas doc "מחוץ לקופסה: 20 רעיונות לסרטונים מדורגים"; line A takes ideas 1,3,5,..., line B 2,4,6,...
+- Narration (ElevenLabs EILAI, one take) is generated right after the script words are approved, in parallel with the stills.
+- Object library: library/README.md. Start from it, always upgrade the object (quality only goes up).
+- micro film: stage pencil is moved away in micro/scenes.py (it ran under the microwave). Area lights must be invisible to the camera (visible_camera False) or they show as white discs on enamel walls.
+- spoon(): the bowl and handle must overlap (handle starts at 0.71 L, bowl rear edge at 0.68 L) - first version had a gap.
