@@ -52,7 +52,9 @@ def push(im,name,u):
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):
     cur.append(i)
-    if w[-1] in ".,:?" or len(cur)==3: G.append(cur); cur=[]
+    nxt=words[i+1][0] if i+1<len(words) else ""
+    if w=="שתים" and nxt.startswith("עשרה"): continue        # keep a spoken number together
+    if w[-1] in ".,:?" or len(cur)>=3 or nxt=="שתים": G.append(cur); cur=[]
 if cur: G.append(cur)
 # SFX (all quiet, placed in the gaps after the cue word): crackle on the hook sparks, whoosh on the cut, hum under the magnetron,
 # zap after "ניצוץ", crackle on the foil, soft thud when the door is named
@@ -82,6 +84,7 @@ for n in range(NOUT):
         d=ImageDraw.Draw(im)
         for gi,g in enumerate(G):
             t0=words[g[0]][1]; t1=words[G[gi+1][0]][1] if gi+1<len(G) else words[g[-1]][2]+0.4
+            if F0-0.05<=t0<F1: continue                          # the follow line lives on its card only
             if not (t0<=tv<t1): continue
             ws=[words[j][0].rstrip(".,:?") if words[j][0][-1] in ".,:" else words[j][0] for j in g]
             sp=d.textlength(" ",font=FC); wd=[d.textlength(x,font=FC) for x in ws]; x=(W+sum(wd)+sp*(len(ws)-1))/2
