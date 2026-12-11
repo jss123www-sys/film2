@@ -30,3 +30,5 @@
 - Close-ups of sparks: halo radius x2.6 and emission ~2, core ~38; charges 0.05 and emission 4.5. Bigger values turn arcs into white worms.
 - micro-still join force-pushed one branch, so two parallel still runs overwrote each other. Each run now pushes micro-still-<run_number>.
 - The first compose hung 18 min in apt with no output: use DEBIAN_FRONTEND=noninteractive, timeout around apt, and a job timeout.
+- Post-mortem, microwave fork (line B, autonomous): 7.5 h end to end (script pick 13:47 to final 20:12 UTC). Biggest losses: sample v1 (1 h) rendered before the strict still review, and the first narration take (412 credits) made before counting words. Order next time: count words -> one take; all 12 stills at full res + strict review -> sample -> full.
+- Caption grouping: keep spoken numbers together ("שתים עשרה") and never show a caption for words that belong to the follow card window.

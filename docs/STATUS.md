@@ -28,4 +28,5 @@
 | strict review + fixes round 3 | 15:00 | 15:35 | 5 still runs, see LESSONS |
 | sample v2 | 15:35 | 16:57 | compose hung in apt once (18 min), fixed with timeouts |
 | sample v3 (frames 0-137 again) | 17:00 | 17:51 | hook spark + towel fixed; approved by me |
-| full render (frames 150-898) | 17:52 | | run 48840961949 |
+| full render (frames 150-898) | 17:52 | 19:53 | run 48840961949, 75 jobs, 0 failures, avg 157 s/frame, max 462 s (hook frames) |
+| compose + full check | 19:57 | 20:12 | 2 caption fixes (number split, follow-line flash), recomposed; 60.0 s, -15.9 LUFS, TP -1.6 |
