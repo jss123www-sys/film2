@@ -80,7 +80,7 @@ steel2=brushed("steel2",(0.72,0.72,0.74),0.18,'X')
 alu=brushed("alu",(0.75,0.76,0.78),0.3,'Z')
 copperW=mat("cuw",(0.75,0.32,0.1),0.3,metal=1.0,noise=0.2,nscale=400)
 iron=mat("iron",(0.12,0.12,0.13),0.45,metal=1.0,noise=0.2,nscale=90)
-mica=mat("mica",(0.62,0.48,0.26),0.4,coat=0.4,noise=0.25,nscale=60)
+mica=mat("mica",(0.46,0.38,0.27),0.55,coat=0.1,noise=0.35,nscale=90)
 pcb=mat("pcb",(0.02,0.2,0.08),0.4,coat=0.5,noise=0.05,nscale=300)
 wireR=mat("wr",(0.7,0.04,0.03),0.4,coat=0.5); wireB=mat("wb",(0.02,0.02,0.02),0.4,coat=0.5); wireY=mat("wy",(0.8,0.6,0.05),0.4,coat=0.5)
 ceram=mat("ceram",(0.8,0.78,0.72),0.2,coat=1.0,noise=0.02,nscale=300)
@@ -90,8 +90,8 @@ potato=mat("pot",(0.75,0.45,0.12),0.5,coat=0.3,noise=0.6,nscale=9)
 dispM=emit("disp",(1.0,0.45,0.05),6)
 btnM=mat("btn",(0.07,0.07,0.08),0.4,coat=0.5,noise=0.05,nscale=200)
 btnT=mat("btnt",(0.85,0.85,0.85),0.4)
-sparkC=emit("spark",(0.75,0.6,1.0),70)          # white-violet arc core
-sparkH=emit_fade("sparkH",(0.45,0.25,1.0),5,0.5)  # violet halo
+sparkC=emit("spark",(0.75,0.6,1.0),38)          # white-violet arc core
+sparkH=emit_fade("sparkH",(0.45,0.25,1.0),2.0,0.4)  # violet halo
 def plasma_mat(name,col,es):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
     for n in list(nt.nodes): nt.nodes.remove(n)
@@ -111,7 +111,8 @@ plasma=plasma_mat("plasma",(0.55,0.15,1.0),9.0)
 waveM=emit_fade("wave",(1.0,0.45,0.04),3.2,0.9)    # microwaves = warm amber light ribbons
 waveW=emit_fade("waveW",(1.0,0.62,0.15),5.0,0.95)
 chargeM=emit("charge",(1.0,0.7,0.15),9)
-lamp=emit("lamp",(1.0,0.8,0.5),25)
+chargeM2=emit("charge2",(1.0,0.72,0.2),4.5)
+lamp=emit("lamp",(1.0,0.8,0.5),7)
 H2O_O=mat("oxy",(0.75,0.06,0.04),0.25,coat=1.0); H2O_H=mat("hyd",(0.85,0.85,0.88),0.25,coat=1.0)
 foilM=mat("foil",(0.8,0.8,0.82),0.18,metal=1.0)
 
@@ -132,14 +133,14 @@ def fork(name="fork",L=4.6):
         vs=[bm.verts.new((x,y,0)) for x,y in pts]; f=bm.faces.new(vs)
         ex=bmesh.ops.extrude_face_region(bm,geom=[f]); bmesh.ops.translate(bm,vec=(0,0,th),verts=[e for e in ex["geom"] if isinstance(e,bmesh.types.BMVert)])
     s=L/4.6
-    handle=[(0,-0.17),(2.3,-0.12),(2.75,-0.07),(3.0,-0.1),(3.2,-0.24),(3.25,0.24),(3.0,0.1),(2.75,0.07),(2.3,0.12),(0,0.19),(-0.1,0.0)]
+    handle=[(0.05,-0.2),(2.3,-0.12),(2.75,-0.07),(3.0,-0.1),(3.2,-0.24),(3.25,0.24),(3.0,0.1),(2.75,0.07),(2.3,0.12),(0.05,0.21),(-0.1,0.19),(-0.2,0.12),(-0.24,0.0),(-0.2,-0.11),(-0.1,-0.18)]
     poly([(x*s,y*s) for x,y in handle],th)
     for k in range(4):
         y0=-0.235+k*0.124
         poly([(3.18*s,(y0)*s),(4.55*s,(y0+0.012)*s),(4.62*s,(y0+0.045)*s),(4.55*s,(y0+0.085)*s),(3.18*s,(y0+0.097)*s)],th)
     bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=0.002); bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     bm.to_mesh(me); o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o)
-    bv=o.modifiers.new("b","BEVEL"); bv.width=0.025; bv.segments=2
+    bv=o.modifiers.new("b","BEVEL"); bv.width=min(0.03*s,th*0.42); bv.segments=3; bv.limit_method='ANGLE'
     for p in me.polygons: p.use_smooth=True
     # curve it slightly like a real fork (bend up the tines)
     return put(o,steel2)
@@ -165,7 +166,7 @@ def bolt(a,b,seg=14,jit=0.25,core=0.018,seed=1,branch=True):
         u=i/seg; env=math.sin(math.pi*u)
         off=off*0.55+side*rr.uniform(-jit,jit)+up*rr.uniform(-jit,jit)
         pts.append(A+d*u+off*env)
-    tubeP([tuple(p) for p in pts],core,sparkC); tubeP([tuple(p) for p in pts],core*4,sparkH)
+    tubeP([tuple(p) for p in pts],core,sparkC); tubeP([tuple(p) for p in pts],core*2.6,sparkH)
     if branch:
         for k in range(2):
             i=rr.randint(3,seg-3); p=pts[i]; q=p+(side*rr.uniform(-1,1)+up*rr.uniform(0.2,1)).normalized()*d.length*0.35
@@ -319,7 +320,7 @@ def microwave(open_side=False,slide=0.0,door=True,no_back=False,cage_glow=0.0):
             o.data.materials.clear(); o.data.materials.append(emit_fade("cg2",(1.0,0.55,0.12),0.9*cage_glow,0.35))
 def plate_with_food(c):
     x,y,z=c
-    cyl((x,y,z+0.1),2.7,0.2,ceram,seg=64); bpy.ops.mesh.primitive_torus_add(location=(x,y,z+0.25),major_radius=2.55,minor_radius=0.18,major_segments=64,minor_segments=10); put(bpy.context.object,ceram)
+    lathe("plate",[(0,0.2),(1.5,0.2),(1.72,0.23),(2.2,0.4),(2.55,0.53),(2.7,0.55),(2.77,0.51),(2.71,0.45),(2.5,0.4),(2.1,0.27),(1.72,0.13),(1.56,0.03),(1.46,0.0),(1.36,0.04),(0,0.07)],ceram,(x,y,z),seg=96)
     # mashed potato mound + peas + carrot coins
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=(x-0.5,y+0.5,z+0.3)); mo=bpy.context.object; mo.scale=(1.35,1.15,0.75)
     tx=bpy.data.textures.new("mash","CLOUDS"); tx.noise_scale=0.35; dsp=mo.modifiers.new("d","DISPLACE"); dsp.texture=tx; dsp.strength=0.22
@@ -369,12 +370,13 @@ def tine_tips(f):
 
 # ================= scenes =================
 CC=Vector(((CX0+CX1)/2,(CY0+CY1)/2,CZ0+0.55))     # turntable top centre
+SPX,SPY=float(os.environ.get("SPX","2.9")),float(os.environ.get("SPY","0.4"))
 def inside_set(spark=1.0,spoon_glow=0.0):
     pz=plate_with_food((CC.x-1.2,CC.y-1.0,CC.z))
-    f=fork(); f.location=(CC.x-4.6,CC.y-2.6,pz+0.3); f.rotation_euler=(math.radians(-4),0,math.radians(22))
-    sx,sy=CC.x+1.6,CC.y-3.3
-    cyl((sx,sy,CC.z+0.08),1.9,0.16,ceram,seg=64); bpy.ops.mesh.primitive_torus_add(location=(sx,sy,CC.z+0.2),major_radius=1.8,minor_radius=0.12,major_segments=64,minor_segments=8); put(bpy.context.object,ceram)
-    s=spoon("spoon",3.8); a=math.radians(-55); s.location=(sx-0.82*3.8*math.cos(a)*0.85,sy-0.82*3.8*math.sin(a)*0.85,CC.z+0.42); s.rotation_euler=(0,0,a)
+    f=fork(); f.location=(CC.x-0.9,CC.y-5.1,pz+0.36); f.rotation_euler=(0,math.radians(5),math.radians(84))
+    sx,sy=CC.x+SPX,CC.y+SPY
+    lathe("saucer",[(0,0.12),(1.2,0.12),(1.6,0.22),(1.9,0.3),(1.95,0.27),(1.6,0.17),(1.2,0.05),(1.1,0.0),(0,0.03)],ceram,(sx,sy,CC.z),seg=96)
+    s=spoon("spoon",3.8); a=math.radians(-55); s.location=(sx-0.82*3.8*math.cos(a)*0.85,sy-0.82*3.8*math.sin(a)*0.85,CC.z+0.31); s.rotation_euler=(0,0,a)
     return f,s
 if SC==1:            # HOOK: inside the microwave - fork throws sparks, spoon in the mug stays calm
     microwave()
@@ -384,7 +386,9 @@ if SC==1:            # HOOK: inside the microwave - fork throws sparks, spoon in
     glow_ball(tuple(tips[1]+Vector((0.05,0,0.25))),0.22,plasma,24)
     light('POINT',tuple(tips[1]+Vector((0,0,0.5))),60,(0.6,0.45,1.0),size=0.3)
     light('AREA',(CC.x,CC.y-2,CZ1-0.3),620,(1,0.8,0.55),size=5,rot=(0,0,0)); light('POINT',(CX0+1.2,CC.y-2.6,CC.z+2.6),45,(1,0.75,0.45),size=0.6)
-    camera(Vector((CX0+0.35,CC.y-3.6,CC.z+3.4)),Vector((CC.x+1.0,CC.y+0.6,CC.z+1.0)),lens=18,fstop=8.0)
+    cv=os.environ.get("CAMV","b")
+    if cv=="a": camera(Vector((CC.x+0.4,CY0+0.45,CC.z+4.4)),Vector((CC.x+0.4,CC.y+0.9,CC.z+0.3)),lens=19,fstop=8.0)
+    else: camera(Vector((CC.x-0.6,CY0+0.35,CC.z+3.0)),Vector((CC.x+0.5,CC.y+0.8,CC.z+0.6)),lens=20,fstop=8.0)
 elif SC==2:          # "let's cut it in half": the whole table, tiny microwave, its side panel slides away
     microwave(open_side=True,slide=0.65+0.35*T)
     kitchen_props(); f,s=inside_set()
@@ -448,13 +452,13 @@ elif SC in (7,8):    # fork: charge is pushed into the thin tine tips, piles up,
     bpy.context.view_layer.update(); tips=tine_tips(f)
     rr=random.Random(6)
     for tp in tips:
-        for k in range(26): sph(tuple(tp+Vector((rr.gauss(0,0.35)-0.4*abs(rr.gauss(0,1)),rr.gauss(0,0.12),0.2+abs(rr.gauss(0,0.05))))),(0.07,)*3,chargeM,8)
+        for k in range(16): sph(tuple(tp+Vector((-0.15-0.9*abs(rr.gauss(0,0.45)),rr.gauss(0,0.08),0.22+abs(rr.gauss(0,0.03))))),(0.05,)*3,chargeM2,10)
     if SC==7:
-        for i,tp in enumerate(tips[:2]): bolt(tuple(tp+Vector((0.2,0,0.3))),tuple(tp+Vector((2.2,0.4,2.6))),14,0.35,0.03,i+3)
+        for i,tp in enumerate(tips[:2]): bolt(tuple(tp+Vector((0.15,0,0.25))),tuple(tp+Vector((1.8,0.3*(i-0.5),2.4))),22,0.2,0.022,i+3)
         glow_ball(tuple(tips[0]+Vector((0.25,0,0.35))),0.35,plasma,24)
     else:
         c=tips[1]+Vector((1.6,0.2,1.8)); glow_ball(tuple(c),1.1+0.5*T,plasma,32); glow_ball(tuple(c),0.55+0.3*T,plasma,32); glow_ball(tuple(c),0.18,sparkC,16)
-        for i,tp in enumerate(tips): bolt(tuple(tp+Vector((0.2,0,0.25))),tuple(c),12,0.3,0.03,i+7)
+        for i,tp in enumerate(tips): bolt(tuple(tp+Vector((0.15,0,0.25))),tuple(c),18,0.2,0.022,i+7)
         for k in range(4):
             a=k*1.57; st=c+Vector((math.cos(a)*9,math.sin(a)*4-3,4+k))
             wave_tube([tuple(st),tuple(c.lerp(st,0.5)+Vector((0,0,1))),tuple(c)],0.35,1.6,0.04,waveW,T*6+k,(0,-1,0.3))
@@ -462,7 +466,7 @@ elif SC in (7,8):    # fork: charge is pushed into the thin tine tips, piles up,
     light('POINT',tuple(tips[1]+Vector((0.5,0,1.0))),120,(0.7,0.5,1.0),size=0.4)
     kitchen_props()
     light('AREA',(-14,-16,12),800,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
-    camera(Vector((tips[1].x-2.3,tips[1].y-3.7,tips[1].z+2.8)),Vector((tips[1].x+0.2,tips[1].y,tips[1].z+0.9)),lens=34,fstop=4.0)
+    tc_=sum(tips,Vector())/4; camera(tc_+Vector((-3.6,-9.0,7.0)),tc_+Vector((-0.6,0.4,1.3)),lens=32,fstop=5.0)
 elif SC==9:          # crumpled foil: full of edges, full of sparks
     box("slate",(0,0,0.18),(13,11,0.36),mat("slate",(0.035,0.035,0.04),0.6,noise=0.4,nscale=30),0.12)
     o=crumple_ball((0,0,3.5),3.2)
@@ -487,13 +491,14 @@ elif SC==11:         # door mesh macro: 1 mm holes vs a 12 cm wave -> it bounces
     camera(Vector((19,10,10)),Vector((-1.5,0.5,6.2)),lens=34,fstop=4.0)
 elif SC==12:         # wide: the closed microwave on the table with the fork outside next to it (manufacturers: no metal at all)
     microwave(); kitchen_props()
-    f=fork(); f.location=(12.5,-12,0.08); f.rotation_euler=(0,0,math.radians(-25))
-    s=spoon(); s.location=(16,-11,0.3); s.rotation_euler=(0,0,math.radians(-40))
+    f=fork(); f.location=(-3.5,-13.5,0.08); f.rotation_euler=(0,0,math.radians(8))
+    s=spoon(); s.location=(-3.2,-15.6,0.25); s.rotation_euler=(0,0,math.radians(12))
     fill((-30,-40,14),450,22,-35)
     camera(Vector((-26,-44,16)),Vector((1,-2,5.5)),lens=34,fstop=6.0)
 else: raise SystemExit("unknown SCN")
 for _o in bpy.data.objects:
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False if (_o.data.type=='AREA' and not _o.get('keepgloss')) else _o.visible_glossy
+    if _o.type=='LIGHT' and SC==1 and _o.data.type=='POINT': _o.visible_glossy=False
 if os.environ.get("NORENDER"): print("BUILD OK",SC,len(bpy.data.objects)); raise SystemExit(0)
 S.cycles.samples=SMP
 RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG'; S.render.filepath=RP
