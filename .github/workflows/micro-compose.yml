@@ -27,8 +27,8 @@ jobs:
       - run: |
           export DEBIAN_FRONTEND=noninteractive
           for i in 1 2 3; do timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 install -y -q --no-install-recommends ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 update -q || true; sleep 5; done
-          python3 -c "from PIL import features; print('raqm', features.check('raqm'))"
           pip install -q pillow numpy
+          python3 -c "from PIL import features; print('raqm', features.check('raqm'))"
           mkdir w && mv fr w/fr && cp times.txt w/ && cd w && cp ../repo/micro/mux.py ../repo/micro/film.py ../repo/micro/words.json ../repo/micro/voice.mp3 .
           mkdir ../out && cp times.txt ../out/
           for P in tt ig; do DUR=${{ inputs.dur }} PLAT=$P python3 mux.py | tee -a ../out/log.txt && cp final.mp4 ../out/micro_$P.mp4; done
