@@ -355,7 +355,7 @@ def mug_with_spoon(c,spoon_t=0.0):
 def kitchen_props():
     # tea towel, salt shaker, wooden spoon, a second mug -> life around the microwave (all on the table top)
     m,nt,b=nodes_mat("towel"); tc=nt.nodes.new("ShaderNodeTexCoord"); ck=nt.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value=0.42
-    ck.inputs["Color1"].default_value=(0.5,0.06,0.03,1); ck.inputs["Color2"].default_value=(0.5,0.46,0.38,1); nt.links.new(tc.outputs["Object"],ck.inputs["Vector"]); nt.links.new(ck.outputs["Color"],b.inputs["Base Color"])
+    ck.inputs["Color1"].default_value=(0.3,0.035,0.02,1); ck.inputs["Color2"].default_value=(0.3,0.27,0.22,1); nt.links.new(tc.outputs["Object"],ck.inputs["Vector"]); nt.links.new(ck.outputs["Color"],b.inputs["Base Color"])
     n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=220; bmp=nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value=0.5; nt.links.new(n.outputs["Fac"],bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.95
     box("towel",(-19,-6,0.09),(9,7,0.18),m,0.06,rot=(0,0,0.3)); box("towel2",(-18.4,-5.6,0.26),(5,6.3,0.16),m,0.06,rot=(0,0,0.55))
     lathe("salt",[(0,0),(0.7,0),(0.75,0.2),(0.62,1.8),(0.5,2.3),(0.3,2.5),(0,2.55)],mat("saltg",(0.55,0.54,0.5),0.25,coat=0.8),(15,-9,0),seg=48)
@@ -395,8 +395,8 @@ if SC==1:            # HOOK: inside the microwave - fork throws sparks, spoon in
     f,s=inside_set()
     bpy.context.view_layer.update(); tips=tine_tips(f)
     for i,tp in enumerate(tips): bolt_fan(tuple(tp),3,1.6,i+1,1.0,1.2); glow_ball(tuple(tp),0.09,sparkC,12)
-    glow_ball(tuple(tips[1]+Vector((0.05,0,0.25))),0.22,plasma,24)
-    light('POINT',tuple(tips[1]+Vector((0,0,0.5))),60,(0.6,0.45,1.0),size=0.3)
+    glow_ball(tuple(tips[1]+Vector((0.05,0,0.3))),0.1,plasma,24)
+    light('POINT',tuple(tips[1]+Vector((0,0,0.6))),26,(0.6,0.45,1.0),size=0.3)
     light('AREA',(CC.x,CC.y-2,CZ1-0.3),620,(1,0.8,0.55),size=5,rot=(0,0,0)); light('POINT',(CX0+1.2,CC.y-2.6,CC.z+2.6),45,(1,0.75,0.45),size=0.6)
     cv=os.environ.get("CAMV","b")
     if cv=="a": camera(Vector((CC.x+0.4,CY0+0.45,CC.z+4.4)),Vector((CC.x+0.4,CC.y+0.9,CC.z+0.3)),lens=19,fstop=8.0)
