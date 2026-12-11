@@ -9,7 +9,9 @@ S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.03; S.cycles.
 S.cycles.max_bounces=8; S.cycles.diffuse_bounces=3; S.cycles.glossy_bounces=4; S.cycles.transmission_bounces=6
 SC=int(os.environ.get("SCN","1")); T=float(os.environ.get("TS","0.5"))
 for _o in list(bpy.data.objects):
-    if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('pen','wd'): _o.location.y-=7.0; _o.location.x-=4.0
+    if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('pen','wd'):
+        _o.location.y-=7.0; _o.location.x-=4.0
+        if _o.data.materials[0].name.split('.')[0]=='pen': _o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.42,0.24,0.01,1)
 R=random.Random(7)
 from mathutils import Matrix
 # ---------------- materials ----------------
@@ -90,7 +92,7 @@ btnM=mat("btn",(0.07,0.07,0.08),0.4,coat=0.5,noise=0.05,nscale=200)
 btnT=mat("btnt",(0.85,0.85,0.85),0.4)
 sparkC=emit("spark",(0.75,0.6,1.0),70)          # white-violet arc core
 sparkH=emit_fade("sparkH",(0.45,0.25,1.0),5,0.5)  # violet halo
-plasma=emit_fade("plasma",(0.85,0.3,1.0),3.5,0.55)
+plasma=emit_fade("plasma",(0.55,0.12,1.0),1.1,0.45)
 waveM=emit_fade("wave",(1.0,0.45,0.04),3.2,0.9)    # microwaves = warm amber light ribbons
 waveW=emit_fade("waveW",(1.0,0.62,0.15),5.0,0.95)
 chargeM=emit("charge",(1.0,0.7,0.15),9)
@@ -194,14 +196,14 @@ def molecule(c,s=1.0,rot=0.0,tilt=0.0):
         sph(tuple(O+d*0.48*s),(0.27*s,)*3,H2O_H,20)
 def crumple_ball(c,r,seed=2):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5,radius=r,location=c); o=bpy.context.object
-    tx=bpy.data.textures.new("cr","VORONOI"); tx.noise_scale=r*0.35; tx.distance_metric='DISTANCE'
-    d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=r*0.28; d.mid_level=0.5
+    tx=bpy.data.textures.new("cr","VORONOI"); tx.noise_scale=r*0.16; tx.distance_metric='DISTANCE'
+    d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=r*0.16; d.mid_level=0.5
     tx2=bpy.data.textures.new("cr2","CLOUDS"); tx2.noise_scale=r*0.5; tx2.noise_depth=3
     d2=o.modifiers.new("d2","DISPLACE"); d2.texture=tx2; d2.strength=r*0.2
     for p in o.data.polygons: p.use_smooth=True
-    m,nt,b=nodes_mat("foilB"); b.inputs["Base Color"].default_value=(0.85,0.85,0.87,1); b.inputs["Metallic"].default_value=1.0; b.inputs["Roughness"].default_value=0.34
+    m,nt,b=nodes_mat("foilB"); b.inputs["Base Color"].default_value=(0.62,0.62,0.65,1); b.inputs["Metallic"].default_value=0.92; b.inputs["Roughness"].default_value=0.26
     tc=nt.nodes.new("ShaderNodeTexCoord"); v=nt.nodes.new("ShaderNodeTexVoronoi"); v.feature='DISTANCE_TO_EDGE'; v.inputs["Scale"].default_value=14/r; nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
-    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.35; nt.links.new(v.outputs["Distance"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
+    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.7; nt.links.new(v.outputs["Distance"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
     o.data.materials.append(m); return o
 
 # ---------------- the microwave ----------------
@@ -387,9 +389,10 @@ elif SC in (3,10):   # cutaway: magnetron fires waves that bounce off the metal 
     if SC==10: camera(Vector((-30,-26,14)),Vector((-1.5,0.0,6.0)),lens=34,fstop=6.0)
     else: camera(Vector((-24,-14,12)),Vector((-0.5,0.5,6.4)),lens=30,fstop=6.0)
 elif SC==4:          # waves shake the water in the food -> it heats
+    S.view_settings.exposure=-1.5
     # macro: a giant potato chunk cut open on the table, water molecules inside, waves passing, steam
     m,nt,b=nodes_mat("potin"); tc=nt.nodes.new("ShaderNodeTexCoord"); v=nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value=3.0; nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
-    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.42,0.27,0.07,1); cr.color_ramp.elements[1].color=(0.52,0.35,0.1,1); nt.links.new(v.outputs["Distance"],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"])
+    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.22,0.12,0.03,1); cr.color_ramp.elements[1].color=(0.4,0.24,0.06,1); nt.links.new(v.outputs["Distance"],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"])
     bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.6; nt.links.new(v.outputs["Distance"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.55
     try: b.inputs["Subsurface Weight"].default_value=0.2; b.inputs["Subsurface Radius"].default_value=(0.8,0.5,0.2)
     except Exception: pass
@@ -441,14 +444,16 @@ elif SC in (7,8):    # fork: charge is pushed into the thin tine tips, piles up,
     light('POINT',tuple(tips[1]+Vector((0.5,0,1.0))),120,(0.7,0.5,1.0),size=0.4)
     kitchen_props()
     light('AREA',(-14,-16,12),800,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
-    camera(Vector((tips[1].x-4.5,tips[1].y-7.5,tips[1].z+5.5)),Vector((tips[1].x-0.6,tips[1].y,tips[1].z+0.9)),lens=34,fstop=4.0)
+    camera(Vector((tips[1].x-3.6,tips[1].y-5.6,tips[1].z+4.2)),Vector((tips[1].x-0.3,tips[1].y,tips[1].z+0.9)),lens=32,fstop=4.0)
 elif SC==9:          # crumpled foil: full of edges, full of sparks
-    o=crumple_ball((0,0,3.2),3.2)
+    box("slate",(0,0,0.18),(13,11,0.36),mat("slate",(0.035,0.035,0.04),0.6,noise=0.4,nscale=30),0.12)
+    o=crumple_ball((0,0,3.5),3.2)
     rr=random.Random(9)
     for k in range(7):
         a=rr.uniform(0,6.28); e=rr.uniform(0.1,1.0); c=Vector((3.2*math.cos(a)*math.cos(e),3.2*math.sin(a)*math.cos(e),3.2+3.2*math.sin(e)))
         bolt(tuple(c),tuple(c+(c-Vector((0,0,3.2))).normalized()*rr.uniform(1.0,2.2)+Vector((0,0,0.6))),10,0.25,0.025,30+k)
     light('POINT',(0,-3,6),150,(0.7,0.5,1.0),size=0.5)
+    for _L in (light('AREA',(6,-6,9),220,(1,0.9,0.8),size=6,rot=(math.radians(50),0,math.radians(40))),light('AREA',(-7,4,8),120,(0.8,0.9,1.0),size=6,rot=(math.radians(-40),0,math.radians(-140))),light('AREA',(0,-2,14),300,(1,1,1),size=10,rot=(0,0,0))): _L['keepgloss']=1
     plate_with_food((9,6,0)); kitchen_props()
     light('AREA',(-12,-16,12),800,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
     camera(Vector((-3,-17,8)),Vector((0,0,3.2)),lens=38,fstop=4.0)
@@ -470,7 +475,7 @@ elif SC==12:         # wide: the closed microwave on the table with the fork out
     camera(Vector((-26,-44,16)),Vector((1,-2,5.5)),lens=34,fstop=6.0)
 else: raise SystemExit("unknown SCN")
 for _o in bpy.data.objects:
-    if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False if _o.data.type=='AREA' else _o.visible_glossy
+    if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False if (_o.data.type=='AREA' and not _o.get('keepgloss')) else _o.visible_glossy
 if os.environ.get("NORENDER"): print("BUILD OK",SC,len(bpy.data.objects)); raise SystemExit(0)
 S.cycles.samples=SMP
 RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG'; S.render.filepath=RP
