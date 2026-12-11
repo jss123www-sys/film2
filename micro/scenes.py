@@ -12,6 +12,9 @@ for _o in list(bpy.data.objects):
     if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('pen','wd'):
         _o.location.y-=7.0; _o.location.x-=4.0
         if _o.data.materials[0].name.split('.')[0]=='pen': _o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.2,0.1,0.006,1)
+# screws at the far table edge read as sticks floating in the air from low cameras -> drop them in this film
+for _o in list(bpy.data.objects):
+    if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('scr','scr2'): bpy.data.objects.remove(_o,do_unlink=True)
 R=random.Random(7)
 from mathutils import Matrix
 # ---------------- materials ----------------
@@ -233,7 +236,9 @@ def microwave(open_side=False,slide=0.0,door=True,no_back=False,cage_glow=0.0):
     # outer case: top, left, right, back, bottom (as separate thick panels so a cutaway shows the wall thickness)
     if not open_side: box("left",(X0+sh/2,0.0,(Z0+Z1)/2),(sh,MW_D-0.2,MW_H),body,0.12)
     else:
-        L=box("left",(X0+sh/2-slide*14,-slide*3,(Z0+Z1)/2+slide*4),(sh,MW_D-0.2,MW_H),body,0.12); L.rotation_euler=(0,0,-slide*0.35)
+        e_=slide*slide*(3-2*slide)
+        if e_<0.985:   # the side panel pulls straight out to the left, turning a little, then it is gone
+            L=box("left",(0,0,0),(sh,MW_D-0.2,MW_H),body,0.12); L.location=(X0+sh/2-e_*13,-e_*2.5,(Z0+Z1)/2+e_*1.2); L.rotation_euler=(0,0,e_*0.3)
     box("right",(X1-sh/2,0.0,(Z0+Z1)/2),(sh,MW_D-0.2,MW_H),body,0.12)
     top=box("top",(0,0.1 if not open_side else 0.1,Z1-sh/2),(MW_W,MW_D-0.0,sh),body,0.14)
     if open_side and slide>0.6: top.location.x+=0.0
@@ -278,7 +283,7 @@ def microwave(open_side=False,slide=0.0,door=True,no_back=False,cage_glow=0.0):
     box("pcb",(X1-0.5,Y0+3.4,CZ0+5.2),(0.1,3.6,4.0),pcb,0.03)
     for k in range(8): box("chip",(X1-0.6,Y0+2.2+(k%4)*0.8,CZ0+4.0+(k//4)*1.6),(0.15,0.5,0.4),bodyD,0.02)
     for k in range(5):
-        a=k*2*math.pi/5; b_=box("blade",(mx-0.2+1.0*math.cos(a)*0,Y1-1.1,CZ0+4.8),(0.18,0.1,1.2),mat("fan",(0.05,0.05,0.06),0.5),0.05)
+        a=k*2*math.pi/5; b_=box("blade",(0,0,0),(0.18,0.1,1.2),mat("fan",(0.05,0.05,0.06),0.5),0.05)
         b_.rotation_euler=(0,a,0); b_.location=(mx-0.2+0.7*math.sin(a),Y1-1.2,CZ0+4.8+0.7*math.cos(a))
     cyl((mx-0.2,Y1-1.2,CZ0+4.8),0.35,0.3,mat("fhub",(0.1,0.1,0.11),0.5),(math.pi/2,0,0),24)
     tubeP([(mx+0.9,my-1.0,mz-0.6),(mx+1.6,my-2.2,CZ0+3),(mx+1.0,Y0+2.8,CZ0+1.8)],0.07,wireR)
@@ -342,8 +347,8 @@ def mug_with_spoon(c,spoon_t=0.0):
 
 def kitchen_props():
     # tea towel, salt shaker, wooden spoon, a second mug -> life around the microwave (all on the table top)
-    m,nt,b=nodes_mat("towel"); tc=nt.nodes.new("ShaderNodeTexCoord"); ck=nt.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value=6
-    ck.inputs["Color1"].default_value=(0.5,0.06,0.03,1); ck.inputs["Color2"].default_value=(0.78,0.72,0.6,1); nt.links.new(tc.outputs["Object"],ck.inputs["Vector"]); nt.links.new(ck.outputs["Color"],b.inputs["Base Color"])
+    m,nt,b=nodes_mat("towel"); tc=nt.nodes.new("ShaderNodeTexCoord"); ck=nt.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value=0.42
+    ck.inputs["Color1"].default_value=(0.5,0.06,0.03,1); ck.inputs["Color2"].default_value=(0.5,0.46,0.38,1); nt.links.new(tc.outputs["Object"],ck.inputs["Vector"]); nt.links.new(ck.outputs["Color"],b.inputs["Base Color"])
     n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=220; bmp=nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value=0.5; nt.links.new(n.outputs["Fac"],bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"],b.inputs["Normal"]); b.inputs["Roughness"].default_value=0.95
     box("towel",(-19,-6,0.09),(9,7,0.18),m,0.06,rot=(0,0,0.3)); box("towel2",(-18.4,-5.6,0.26),(5,6.3,0.16),m,0.06,rot=(0,0,0.55))
     lathe("salt",[(0,0),(0.7,0),(0.75,0.2),(0.62,1.8),(0.5,2.3),(0.3,2.5),(0,2.55)],ceram,(15,-9,0),seg=48)
@@ -390,7 +395,7 @@ if SC==1:            # HOOK: inside the microwave - fork throws sparks, spoon in
     if cv=="a": camera(Vector((CC.x+0.4,CY0+0.45,CC.z+4.4)),Vector((CC.x+0.4,CC.y+0.9,CC.z+0.3)),lens=19,fstop=8.0)
     else: camera(Vector((CC.x-0.6,CY0+0.35,CC.z+3.0)),Vector((CC.x+0.5,CC.y+0.8,CC.z+0.6)),lens=20,fstop=8.0)
 elif SC==2:          # "let's cut it in half": the whole table, tiny microwave, its side panel slides away
-    microwave(open_side=True,slide=0.65+0.35*T)
+    microwave(open_side=True,slide=min(1.0,T*1.15))
     kitchen_props(); f,s=inside_set()
     fill((-30,-40,14),450,22,-35)
     camera(Vector((-40,-44,19)),Vector((-1,0,5.5)),lens=38,fstop=8.0)
