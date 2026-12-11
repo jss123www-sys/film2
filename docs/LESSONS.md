@@ -1,0 +1,13 @@
+# LESSONS (film2) — added 11.12.2026, bread-mold + phone-in-toilet films
+- Multi-angle coverage: camera() wrapper splits shots of 3 s or more into ~1.6 s segments with 2-4 setups (bread/film.py SETUPS). Check new angles on stills first.
+- Flicker: no 1.5 s jump punch-ins. Use one slow continuous push-in, plus 2-3 frame averaging on fine-hair shots. Verify with the frame-diff alternation test.
+- Toaster black band: the slot plate was wider than the slice. Inserts = object size + ~0.08 per side, and thin.
+- Crumb shader: noise-warped SMOOTH_F1 Voronoi + fine noise bump; spores icosphere subdivision 2 or more.
+- Ceramic albedo ~0.5. Phone screen far shots: colony dots (smudges rejected). Plume: green droplets.
+- Micro world: capsule rods with ~110 pili, staph clusters of 4-8, strep chains, pixel-floor glow fading with distance.
+- Jeans side view: belt radius outside the hip; fold displacement ~0.55 so seams stay on the surface.
+- Narration: one ElevenLabs take; the generation result already has word times; EDL and captions from those times.
+- Follow card: darken + typewriter card + curved arrow to the real follow button; captions hidden meanwhile. One export only (ig arrow).
+- Render: measure heavy frames before full renders; render only the frames used; never cancel runs with jobs in progress (work lost); max-parallel 17 to keep compose free.
+- Two accounts: film2 (friend) by default; Levi's bunker3d only when he says. bunker3d batches go to branches bfr-<start>, which bread-compose collects.
+- Compose: retry apt-get; page artifact downloads; run input = space-separated run ids.
