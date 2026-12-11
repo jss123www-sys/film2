@@ -26,4 +26,6 @@
 | timeline + compose + workflows | 14:26 | 14:30 | film.py 15 fps content, mux.py |
 | sample v1 (frames 0-149) | 14:30 | 15:28 | s1 ~6 min/frame, others ~1.5-2.5 min; discarded after strict review |
 | strict review + fixes round 3 | 15:00 | 15:35 | 5 still runs, see LESSONS |
-| sample v2 | 15:35 | | runs 48815322726 + 48815328103 |
+| sample v2 | 15:35 | 16:57 | compose hung in apt once (18 min), fixed with timeouts |
+| sample v3 (frames 0-137 again) | 17:00 | 17:51 | hook spark + towel fixed; approved by me |
+| full render (frames 150-898) | 17:52 | | run 48840961949 |
