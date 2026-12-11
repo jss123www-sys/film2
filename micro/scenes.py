@@ -87,6 +87,7 @@ mica=mat("mica",(0.46,0.38,0.27),0.55,coat=0.1,noise=0.35,nscale=90)
 pcb=mat("pcb",(0.02,0.2,0.08),0.4,coat=0.5,noise=0.05,nscale=300)
 wireR=mat("wr",(0.7,0.04,0.03),0.4,coat=0.5); wireB=mat("wb",(0.02,0.02,0.02),0.4,coat=0.5); wireY=mat("wy",(0.8,0.6,0.05),0.4,coat=0.5)
 ceram=mat("ceram",(0.8,0.78,0.72),0.2,coat=1.0,noise=0.02,nscale=300)
+ceramD=mat("ceramD",(0.5,0.48,0.44),0.25,coat=0.8,noise=0.02,nscale=300)   # plate seen inside the lit cavity: lower albedo so it does not burn white
 mugM=mat("mug",(0.6,0.07,0.04),0.25,coat=1.0,noise=0.02,nscale=300)
 coffee=mat("coffee",(0.07,0.03,0.012),0.08,coat=1.0)
 potato=mat("pot",(0.75,0.45,0.12),0.5,coat=0.3,noise=0.6,nscale=9)
@@ -415,7 +416,10 @@ elif SC in (3,10):   # cutaway: magnetron fires waves that bounce off the metal 
     path2=[(CX1-0.1,my+1.2,mz+2.0),(CX0+1.5,my+2.5,CZ0+0.6),(CX1-1.5,my+3.0,CZ1-0.4)]
     wave_ribbon(path2,0.25,1.0,0.04,waveM,ph+1.5,(0,1,0))
     light('POINT',(CX1-1.0,my,mz+2.25),40,(1.0,0.6,0.2),size=0.5)
-    fill((-28,-30,10),420,16,-30)
+    fill((-28,-30,18),260,16,-30); S.view_settings.exposure=-1.15
+    for _o in bpy.data.objects:
+        if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0]=='ceram': _o.data.materials[0]=ceramD
+    
     if SC==10:
         for _o in list(bpy.data.objects):
             if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('pen','wd'): bpy.data.objects.remove(_o,do_unlink=True)
@@ -442,7 +446,7 @@ elif SC==4:          # waves shake the water in the food -> it heats
     for k in range(3): wave_tube([(-12,-6.5,1.5+k*1.8),(12,-6.5,1.5+k*1.8)],0.4,2.0,0.04,waveW,T*6+k,(0,1,0))
     for k in range(6):
         x=rr.uniform(-5,5); pts=[(x,0,6.2+i*0.9) for i in range(6)]; pts=[(p[0]+0.6*math.sin(i*1.3+k),p[1]+0.3*math.cos(i),p[2]) for i,p in enumerate(pts)]
-        tubeP(pts,0.07,emit_fade("steam",(1.0,0.97,0.92),1.6,0.16))
+        tubeP(pts,0.28,emit_fade("steam",(1.0,0.97,0.92),1.1,0.07))
     plate_with_food((-17,6,0)); kitchen_props()
     light('AREA',(-14,-16,12),300,(1,0.85,0.65),size=8,rot=(math.radians(60),0,math.radians(-40)))
     camera(Vector((-3,-19,6.0)),Vector((0,-4.3,3.2)),lens=40,fstop=4.0)
