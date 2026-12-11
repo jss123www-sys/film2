@@ -215,14 +215,20 @@ def molecule(c,s=1.0,rot=0.0,tilt=0.0):
         sph(tuple(O+d*0.48*s),(0.27*s,)*3,H2O_H,20)
 def crumple_ball(c,r,seed=2):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5,radius=r,location=c); o=bpy.context.object
-    tx=bpy.data.textures.new("cr","VORONOI"); tx.noise_scale=r*0.16; tx.distance_metric='DISTANCE'
-    d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=r*0.16; d.mid_level=0.5
-    tx2=bpy.data.textures.new("cr2","CLOUDS"); tx2.noise_scale=r*0.5; tx2.noise_depth=3
-    d2=o.modifiers.new("d2","DISPLACE"); d2.texture=tx2; d2.strength=r*0.2
+    # lumps (hard noise) + sharp crease ridges (voronoi crackle) + fine wrinkles: reads as crushed foil, not cells
+    for nm,basis,sc,st,hard in (("cr","BLENDER_ORIGINAL",0.5,0.24,True),("cr2","VORONOI_CRACKLE",0.22,0.07,False),("cr3","ORIGINAL_PERLIN",0.09,0.025,True)):
+        tx=bpy.data.textures.new(nm,"CLOUDS"); tx.noise_basis=basis; tx.noise_scale=r*sc; tx.noise_depth=2
+        if hard: tx.noise_type='HARD_NOISE'
+        d=o.modifiers.new(nm,"DISPLACE"); d.texture=tx; d.strength=r*st
     for p in o.data.polygons: p.use_smooth=True
     m,nt,b=nodes_mat("foilB"); b.inputs["Base Color"].default_value=(0.62,0.62,0.65,1); b.inputs["Metallic"].default_value=0.92; b.inputs["Roughness"].default_value=0.26
-    tc=nt.nodes.new("ShaderNodeTexCoord"); v=nt.nodes.new("ShaderNodeTexVoronoi"); v.feature='DISTANCE_TO_EDGE'; v.inputs["Scale"].default_value=14/r; nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
-    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.7; nt.links.new(v.outputs["Distance"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
+    # irregular crinkles (no regular cell pattern): fine noise creases + a few sharp chebychev folds
+    tc=nt.nodes.new("ShaderNodeTexCoord"); n_=nt.nodes.new("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value=9/r; n_.inputs["Detail"].default_value=12; n_.inputs["Roughness"].default_value=0.72; n_.inputs["Distortion"].default_value=1.2
+    nt.links.new(tc.outputs["Object"],n_.inputs["Vector"])
+    v=nt.nodes.new("ShaderNodeTexVoronoi"); v.distance='CHEBYCHEV'; v.feature='DISTANCE_TO_EDGE'; v.inputs["Scale"].default_value=4.5/r; v.inputs["Randomness"].default_value=1.0; nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
+    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.45; nt.links.new(n_.outputs["Fac"],bm_.inputs["Height"])
+    bm2=nt.nodes.new("ShaderNodeBump"); bm2.inputs["Strength"].default_value=0.18; nt.links.new(v.outputs["Distance"],bm2.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],bm2.inputs["Normal"]); nt.links.new(bm2.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Roughness"].default_value=0.3
     o.data.materials.append(m); return o
 
 # ---------------- the microwave ----------------
@@ -482,7 +488,7 @@ elif SC==9:          # crumpled foil: full of edges, full of sparks
     light('POINT',(0,-3,6),150,(0.7,0.5,1.0),size=0.5)
     for _L in (light('AREA',(6,-6,9),220,(1,0.9,0.8),size=6,rot=(math.radians(50),0,math.radians(40))),light('AREA',(-7,4,8),120,(0.8,0.9,1.0),size=6,rot=(math.radians(-40),0,math.radians(-140))),light('AREA',(0,-2,14),300,(1,1,1),size=10,rot=(0,0,0))): _L['keepgloss']=1
     plate_with_food((9,6,0)); kitchen_props()
-    light('AREA',(-12,-16,12),800,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
+    light('AREA',(-12,-16,12),380,(1,0.85,0.65),size=10,rot=(math.radians(55),0,math.radians(-30)))
     camera(Vector((-3,-17,8)),Vector((0,0,3.2)),lens=38,fstop=4.0)
 elif SC==11:         # door mesh macro: 1 mm holes vs a 12 cm wave -> it bounces back, light goes through
     bpy.ops.mesh.primitive_plane_add(size=1,location=(0,0,6),rotation=(math.pi/2,0,0)); sh_=bpy.context.object; sh_.scale=(30,14,1); bpy.ops.object.transform_apply(scale=True); put(sh_,perforated("bigmesh",0.9,0.3,(0.06,0.06,0.065)))
