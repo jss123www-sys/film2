@@ -19,3 +19,9 @@
 - Object library: library/README.md. Start from it, always upgrade the object (quality only goes up).
 - micro film: stage pencil is moved away in micro/scenes.py (it ran under the microwave). Area lights must be invisible to the camera (visible_camera False) or they show as white discs on enamel walls.
 - spoon(): the bowl and handle must overlap (handle starts at 0.71 L, bowl rear edge at 0.68 L) - first version had a gap.
+
+## Line B, microwave fork (11.12.2026)
+- Count words before generating narration: EILAI FRIENDLY on eleven_v4 speaks ~2 words per second including pauses. 150 words came out 74.6 s and cost a second take (412 + 327 credits). For 55-60 s keep the script at ~110-115 words.
+- The sandbox cannot download Actions artifacts (blob storage host is blocked). Every output I need to look at must come back through a pushed branch (micro-still, micro-out).
+- Content rendered at 15 fps and held x2 in compose, with the 2D push computed at 30 fps, halves render time while the camera motion stays smooth; sparks re-seeded per render frame flicker naturally.
+- loudnorm single pass + limiter landed at -16.7 LUFS; a measured second pass (linear) gets -15 with TP <= -1.8.
