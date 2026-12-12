@@ -13,7 +13,7 @@ iron=mat("iron",(0.03,0.03,0.032),0.62,metal=0.4,noise=0.4,nscale=90)           
 capB=mat("capB",(0.015,0.015,0.017),0.22,coat=0.8,noise=0.03,nscale=250)          # black enamel burner cap
 alB=brushed("alB",(0.55,0.53,0.5),0.38,'Z')                                       # aluminium burner body
 port=mat("port",(0.01,0.01,0.01),0.8)
-cer=mat("cer",(0.86,0.84,0.8),0.32,coat=0.25,noise=0.05,nscale=300)                # white ceramic of the electrode
+cer=mat("cer",(0.7,0.68,0.64),0.38,coat=0.2,noise=0.05,nscale=300)                # white ceramic of the electrode
 wireM=mat("wire",(0.78,0.72,0.62),0.3,metal=1.0,noise=0.05,nscale=200)
 hvW=mat("hvW",(0.8,0.79,0.76),0.45,coat=0.2,noise=0.03,nscale=200)                 # white silicone high-voltage wire
 redW=mat("redW",(0.55,0.04,0.03),0.4,coat=0.3); blkW=mat("blkW",(0.03,0.03,0.03),0.4,coat=0.3)
@@ -47,11 +47,11 @@ def spark(a,b,seed=1,r=0.035,n=9,amp=0.18,le=60):
     pts=[a+d*(k/n)+(side*rr.uniform(-amp,amp)+up*rr.uniform(-amp,amp))*(0 if k in (0,n) else 1) for k in range(n+1)]
     tubePoly(pts,r*2.4,sparkM); tubePoly(pts,r,sparkC)
     light('POINT',tuple((a+b)/2),le,(0.7,0.8,1.0),size=0.15)
-def flame(c,rb,h=1.0,n=30):
+def flame(c,rb,h=1.0,n=40):
     for k in range(n):
         a=2*math.pi*k/n; o=Vector((c[0]+math.cos(a)*(rb+0.05),c[1]+math.sin(a)*(rb+0.05),c[2]))
-        f=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.25*h+Vector((0,0,0.18*h))),(0.11,0.11,0.42*h),flameB,12); f.rotation_euler=(0,math.radians(52),a)
-        g=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.15*h+Vector((0,0,0.1*h))),(0.06,0.06,0.2*h),flameI,10); g.rotation_euler=(0,math.radians(52),a)
+        f=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.25*h+Vector((0,0,0.18*h))),(0.09,0.09,0.42*h),flameB,24); f.rotation_euler=(0,math.radians(52),a)
+        g=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.15*h+Vector((0,0,0.1*h))),(0.05,0.05,0.2*h),flameI,20); g.rotation_euler=(0,math.radians(52),a)
         if k%7==0: t=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.62*h+Vector((0,0,0.55*h))),(0.04,0.04,0.14*h),flameT,8); t.rotation_euler=(0,math.radians(40),a)
     light('POINT',(c[0],c[1],c[2]+0.6),180*h,(0.3,0.5,1.0),size=1.0)
 def electrode_pos(key):
@@ -73,7 +73,7 @@ def burner(key,lit=0.0,spk=False,cut=False,seed=1):
     else: cyl((e.x,e.y,HZ+0.15),0.2,1.9,cer,seg=32)
     cyl((e.x,e.y,HZ-0.95),0.26,0.5,cer,seg=32)                                    # the ceramic collar under the top
     tip=Vector((x+math.cos(a)*(rb+0.12),y+math.sin(a)*(rb+0.12),HZ+1.0))
-    tubePoly([Vector((e.x,e.y,HZ-1.2)),Vector((e.x,e.y,HZ+1.1)),Vector((e.x,e.y,HZ+1.18)),tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45)],0.05,wireM)
+    tubePoly([Vector((e.x,e.y,HZ-1.2)),Vector((e.x,e.y,HZ+1.1)),Vector((e.x,e.y,HZ+1.18)),tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45)],0.075 if cut else 0.05,coilM if cut else wireM)
     if spk: spark(tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45),Vector((x+math.cos(a)*(rb+0.02),y+math.sin(a)*(rb+0.02),HZ+1.02)),seed,0.03,7,0.07,12)
     if lit>0.01: flame((x,y,HZ+0.78),rb,lit)
     return Vector((e.x,e.y,HZ-1.2))
@@ -101,7 +101,9 @@ def top_panel(lift=0.0):
     for k,x in KX.items():
         c=cyl((x,KY,HZ),0.45,2,darkP,seg=24); c.hide_render=True; bo=p.modifiers.new("b","BOOLEAN"); bo.object=c; bo.operation='DIFFERENCE'
     H=bpy.data.objects.new("hinge",None); bpy.context.collection.objects.link(H); H.location=(0,12.2,HZ+0.25)   # opens like a car bonnet, hinged at the back
-    p.location=(0,-12.2,-0.13); p.parent=H; H.rotation_euler=(-math.radians(72)*lift,0,0); H.location.z+=2.0*lift; TOP.append(p); return p
+    p.location=(0,-12.2,-0.13); p.parent=H; H.rotation_euler=(-math.radians(28)*lift,0,0); H.location.z+=22.0*lift; H.location.y+=9.0*lift   # lifts up and back, out of the way
+    for f in p.data.polygons: f.use_smooth=False
+    TOP.append(p); return p
 def hob(lift=0.0,lit=None,spk=(),cutE=None,lid=0.0,pulses=None,turn=None,grates=True):
     lit=lit or {}; turn=turn or {}
     obox("tray",(0,0,HZ/2),(28,24,HZ),inoxD,0.1)
@@ -159,7 +161,6 @@ def kitchen_props():
     sph((-21.0,-3.0,4.1),(0.5,0.5,0.35),bak,16)
     for s in (-1,1): obox("ph",(-21.0+s*3.3,-3.0,2.4),(0.9,0.5,0.4),bak,0.15)
     tubePoly([Vector((17.5,-10.0,0.25)),Vector((23.5,-6.5,0.25))],0.2,woodD); sph((24.3,-6.0,0.3),(1.0,0.7,0.25),woodD,16)
-    obox("towel",(19.5,4.0,0.12),(5.5,7.5,0.24),mat("towel",(0.6,0.08,0.06),0.95,noise=0.3,nscale=40),0.1,(0,0,0.2))
     obox("mbox",(18.6,-1.5,0.45),(2.6,1.6,0.9),paper,0.05,(0,0,-0.3))
 # ---------------- the long lighter ----------------
 def helix(x0,x1,r,turns,yc,zc,n=160):
@@ -281,7 +282,7 @@ elif SC==8:          # one knob turned, and every burner ticks at once (only the
     clipcam(camera(Vector((0,-22,24)),Vector((0,0.5,3.0)),lens=34,fstop=8.0))
 elif SC==9:          # the long lighter in the kitchen drawer: no battery, no cord
     key_light(); drawer((0,0,0)); lighter((-1.5+0*T,-0.5,0.4+2.5*sm(T*1.5)),0.18)
-    clipcam(camera(Vector((3-2*T,-12,15.5-1.5*T)),Vector((-1,-0.5,2.0)),lens=38,fstop=6.0))
+    clipcam(camera(Vector((2-2*T,-7,21-1.5*T)),Vector((-1.5,-0.5,1.6)),lens=38,fstop=6.0))
 elif SC==10:         # cut open: a spring and a small hammer; press - the spring loads, the hammer snaps forward and strikes the crystal
     key_light(0.6); pr=sm(T*1.8); hit=sm((T-0.62)*14)
     lighter((-1,0,0.0),0.0,cut=True,press=pr,hit=hit,spk=1.0 if 0.64<T<0.85 else 0.0)
@@ -303,7 +304,7 @@ elif SC==11:         # the crystal makes electricity when struck: + gathers on o
     clipcam(camera(Vector((-2.0+1.5*T,-10.5,5.5)),Vector((-1.0,0,3.2)),lens=38,fstop=4.0))
 elif SC==12:         # 1880: a quartz crystal squeezed in a brass clamp, and the leaves of an electroscope spread apart
     key_light(0.85); curie_bench(sm(T*1.5))
-    clipcam(camera(Vector((-4+7*T,-13,8.0-0.6*T)),Vector((0,0,3.6)),lens=36,fstop=5.0))
+    clipcam(camera(Vector((-4+6*T,-19,9.5-0.6*T)),Vector((-0.5,0,3.6)),lens=30,fstop=6.0))
 else: raise SystemExit("unknown SCN")
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; clipcam(camera(Vector(v[:3]),Vector(v[3:6]),lens=v[6],fstop=16))
