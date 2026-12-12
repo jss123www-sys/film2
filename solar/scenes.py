@@ -217,9 +217,6 @@ def roof_props():
     for k in range(16):
         a=rr.uniform(0,6.28); d=rr.uniform(0,0.9); z=rr.uniform(2.2,3.6)
         sph((-4.0+d*math.cos(a),8.6+d*math.sin(a),R0+z),(rr.uniform(0.5,0.85),)*3,leafM[k%3],16)
-    dish=mat("dish",(0.6,0.6,0.58),0.35,coat=0.3)
-    dsh=lathe("dish",[(0,0),(0.6,0.03),(1.2,0.12),(1.6,0.25),(1.65,0.3),(0,0.05)],dish,(0,0,0),seg=48); dsh.location=(-13.0,-3.0,R0+3.2); dsh.rotation_euler=(math.radians(55),0,math.radians(-30))
-    angle((-13.4,-3.6,R0),(-13.1,-3.1,R0+3.0),0.14,dish); cyl((-12.3,-4.2,R0+3.6),0.06,1.7,dish,(math.radians(-50),0,math.radians(-30)),12)
     tubePoly([Vector((-14.3,-9.5,R0+0.12)),Vector((-14.3,9.8,R0+0.12))],0.1,pvc)
     # bucket + coiled hose near the drain
     lathe("bucket",[(0,0),(0.6,0),(0.75,1.2),(0.8,1.3),(0.72,1.25),(0.55,0.1),(0,0.1)],mat("bk",(0.05,0.25,0.55),0.4,coat=0.5),(12.6,-8.2,R0),seg=40)
