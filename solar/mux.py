@@ -26,32 +26,46 @@ def curve(d,a,b,k,w=10,bend=-0.35):
     if k>0.95:
         p,q=pts[-1],pts[-3]; an=math.atan2(p[1]-q[1],p[0]-q[0])
         for s_ in (0.5,-0.5): d.line([p,(p[0]-40*math.cos(an+s_),p[1]-40*math.sin(an+s_))],fill=YEL,width=w)
-BTN={"tt":((254,44,85),"עקבו"),"ig":((0,149,246),"עקבו")}[PLAT]
-FB=font(58)
-def button(ov,tb,a):
-    """the follow button pops in under the card (soft shadow, overshoot), then a rounded check draws itself and it turns grey"""
+FB=font(56)
+PRESS=next(w[1] for w in words if w[0].startswith("תאקבו"))-F0      # the button is pressed on the spoken "follow"
+def button(ov,t,a):
+    """line A's follow button: red pill '+ עקבו' pops in (soft shadow, light sweep), is pressed on the spoken word,
+    turns white with 'עוקבים' and a green check that draws itself. No arrow."""
+    t0=max(0.25,PRESS-0.9); tb=t-t0
     if tb<0: return ov
-    k=min(1.0,tb/0.4); sc=1.12*ease(k/0.6) if k<0.6 else 1.12-0.12*ss((k-0.6)/0.4)   # grows past full size, settles back
-    done=ss((tb-0.75)/0.25); col=tuple(int(c*(1-done)+v*done) for c,v in zip(BTN[0],(70,72,78)))
-    w,h=int(360*sc),int(110*sc)
+    k=min(1.0,tb/0.4); sc=1.12*ease(k/0.6) if k<0.6 else 1.12-0.12*ss((k-0.6)/0.4)
+    tp=t-PRESS; sc*=1-0.08*math.sin(math.pi*max(0,min(1,tp/0.16))) if tp>0 else 1
+    pr=ss(tp/0.12) if tp>0 else 0.0
+    red=(254,44,85); col=tuple(int(c*(1-pr)+255*pr) for c in red)
+    w,h=int(380*sc),int(112*sc)
     if h<30: return ov
-    cx,cy=540,1385+DY
-    sh=Image.new("RGBA",ov.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((cx-w//2+6,cy-h//2+14,cx+w//2+6,cy+h//2+14),h//2,fill=(0,0,0,int(110*a)))
+    cx,cy=540,1385
     from PIL import ImageFilter as _IF
-    ov=Image.alpha_composite(ov,sh.filter(_IF.GaussianBlur(14)))
-    d=ImageDraw.Draw(ov); d.rounded_rectangle((cx-w//2,cy-h//2,cx+w//2,cy+h//2),h//2,fill=col+(int(255*a),))
-    d.rounded_rectangle((cx-w//2+4,cy-h//2+4,cx+w//2-4,cy-4),h//2,fill=(255,255,255,int(28*a)))
-    if done<0.5:
-        txt="+ "+BTN[1]; bb=d.textbbox((0,0),txt,font=FB); d.text((cx-(bb[2]-bb[0])/2,cy-(bb[3]-bb[1])/2-bb[1]),txt,font=FB,fill=(255,255,255,int(255*a*(1-2*done))))
-    c2=ss((tb-0.85)/0.35)
-    if c2>0:
-        p0,p1,p2=(cx-34,cy+2),(cx-8,cy+26),(cx+38,cy-24); L1=math.dist(p0,p1); L2=math.dist(p1,p2); u=c2*(L1+L2)
-        e=(p0[0]+(p1[0]-p0[0])*min(1,u/L1),p0[1]+(p1[1]-p0[1])*min(1,u/L1)); d.line([p0,e],fill=(255,255,255,int(255*a)),width=12,joint="curve")
+    sh=Image.new("RGBA",ov.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((cx-w//2+4,cy-h//2+16,cx+w//2+4,cy+h//2+16),h//2,fill=(0,0,0,int(120*a)))
+    ov=Image.alpha_composite(ov,sh.filter(_IF.GaussianBlur(16)))
+    bt=Image.new("RGBA",ov.size,(0,0,0,0)); d=ImageDraw.Draw(bt); box=(cx-w//2,cy-h//2,cx+w//2,cy+h//2)
+    d.rounded_rectangle(box,h//2,fill=col+(255,))
+    sw=(tb-0.45)/0.5                                                     # light sweep across the red button
+    if 0<sw<1 and pr<0.5:
+        g=Image.new("RGBA",ov.size,(0,0,0,0)); gd=ImageDraw.Draw(g); x=cx-w//2-80+(w+160)*sw
+        gd.polygon([(x,cy-h//2),(x+46,cy-h//2),(x+6,cy+h//2),(x-40,cy+h//2)],fill=(255,255,255,110))
+        m=Image.new("L",ov.size,0); ImageDraw.Draw(m).rounded_rectangle(box,h//2,fill=255); g.putalpha(Image.composite(g.split()[3],Image.new("L",ov.size,0),m))
+        bt=Image.alpha_composite(bt,g)
+    d=ImageDraw.Draw(bt)
+    if pr<0.5:
+        txt="+ עקבו"; bb=d.textbbox((0,0),txt,font=FB); d.text((cx-(bb[2]-bb[0])/2,cy-(bb[3]-bb[1])/2-bb[1]),txt,font=FB,fill=(255,255,255,255))
+    else:
+        txt="עוקבים"; bb=d.textbbox((0,0),txt,font=FB); tw=bb[2]-bb[0]; tx=cx-(tw+66)/2+66
+        d.text((tx,cy-(bb[3]-bb[1])/2-bb[1]),txt,font=FB,fill=(30,30,34,255))
+        c2=ss((tp-0.15)/0.3); gx=tx-40
+        p0,p1,p2=(gx-18,cy+1),(gx-4,cy+16),(gx+20,cy-14); L1=math.dist(p0,p1); L2=math.dist(p1,p2); u=c2*(L1+L2)
+        GR=(34,197,94,255)
+        if u>0:
+            e=(p0[0]+(p1[0]-p0[0])*min(1,u/L1),p0[1]+(p1[1]-p0[1])*min(1,u/L1)); d.line([p0,e],fill=GR,width=9)
         if u>L1:
-            f=(u-L1)/L2; e2=(p1[0]+(p2[0]-p1[0])*f,p1[1]+(p2[1]-p1[1])*f); d.line([p1,e2],fill=(255,255,255,int(255*a)),width=12,joint="curve")
-        for pt in (p0,):
-            d.ellipse((pt[0]-6,pt[1]-6,pt[0]+6,pt[1]+6),fill=(255,255,255,int(255*a)))
-    return ov
+            f=(u-L1)/L2; e2=(p1[0]+(p2[0]-p1[0])*f,p1[1]+(p2[1]-p1[1])*f); d.line([p1,e2],fill=GR,width=9)
+    bt.putalpha(bt.split()[3].point(lambda v:int(v*a)))
+    return Image.alpha_composite(ov,bt)
 def follow(im,t):
     ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov); full=FL[0]+"\n"+FL[1]; n=int(max(0,t-0.15)/0.045); ls=full[:n].split("\n")
     a=ease(t/0.2)*(1-ease((t-(F1-F0-0.2))/0.2)); d.rectangle((0,0,W,H),fill=(0,0,0,int(70*a))); d.rounded_rectangle((90,1040+DY,990,1290+DY),32,fill=(10,30,22,int(215*a)))
@@ -59,7 +73,7 @@ def follow(im,t):
         bb=d.textbbox((0,0),l,font=FF); d.text((540-(bb[2]-bb[0])/2,1072+DY+i*100),l,font=FF,fill=((255,255,255) if i==0 else YEL)+(int(255*min(1,a*1.5)),))
     if n<len(full) and int(t*4)%2==0:
         bb=d.textbbox((0,0),ls[-1],font=FF); x=540-(bb[2]-bb[0])/2-14; y=1078+DY+(len(ls)-1)*100; d.rectangle((x,y,x+6,y+64),fill=(255,255,255,255))
-    if n>=len(full) and a>0.5: ov=button(ov,t-0.15-len(full)*0.045,a)
+    if a>0.3: ov=button(ov,t,a)
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
 def title(im,t):        # hook title 0.2-1.8 s: pops in, holds, fades
     if not (0.2<=t<1.9): return im
