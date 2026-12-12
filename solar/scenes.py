@@ -76,8 +76,8 @@ def concrete(name,col=(0.36,0.34,0.31),joints=False,cracks=False):
     bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.45; bm_.inputs["Distance"].default_value=0.05; nt.links.new(hgt.outputs[0],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
     return m
 alu=brushed("alu",(0.62,0.63,0.65),0.28,'Y')
-tankM=enamel("tank",(0.74,0.73,0.7),0.16)
-capM=enamel("cap",(0.82,0.24,0.035),0.22)
+tankM=enamel("tank",(0.6,0.59,0.56),0.16)
+capM=enamel("cap",(0.6,0.15,0.02),0.22)
 cutM=mat("cutedge",(0.85,0.32,0.07),0.45,coat=0.3,noise=0.05,nscale=80)      # orange cut face of the opened shell
 insul=mat("insul",(0.93,0.86,0.5),0.9,noise=0.5,nscale=60)                    # yellow foam between shell and inner tank
 absorb=mat("absorb",(0.035,0.045,0.065),0.42,coat=0.3,noise=0.05,nscale=500)   # selective blue-grey absorber (matte, like the reference)
@@ -87,7 +87,7 @@ foam=mat("foam",(0.03,0.03,0.035),0.75,noise=0.25,nscale=110)                 # 
 pipeG=glass("pipeG",(0.92,0.96,0.98),0.02)
 copper=mat("cuP",(0.95,0.45,0.2),0.25,metal=1.0,noise=0.12,nscale=120)
 roofM=concrete("roof",(0.4,0.35,0.28),True,True); capR=concrete("coping",(0.47,0.42,0.34)); plaster=concrete("plaster",(0.5,0.44,0.35))
-orangeP=mat("orangeP",(0.78,0.22,0.03),0.42,coat=0.35,noise=0.06,nscale=220)
+orangeP=mat("orangeP",(0.55,0.13,0.015),0.42,coat=0.35,noise=0.06,nscale=220)
 blackS=mat("blackS",(0.025,0.025,0.028),0.5,metal=0.35,coat=0.2,noise=0.12,nscale=160)
 brass=mat("brass",(0.78,0.55,0.2),0.3,metal=1.0,noise=0.1,nscale=200)
 pvc=mat("pvc",(0.62,0.61,0.58),0.35,coat=0.4,noise=0.02,nscale=300)
@@ -218,7 +218,7 @@ def roof_props():
         a=rr.uniform(0,6.28); d=rr.uniform(0,0.9); z=rr.uniform(2.2,3.6)
         sph((-4.0+d*math.cos(a),8.6+d*math.sin(a),R0+z),(rr.uniform(0.5,0.85),)*3,leafM[k%3],16)
     dish=mat("dish",(0.6,0.6,0.58),0.35,coat=0.3)
-    lathe("dish",[(0,0),(0.6,0.03),(1.2,0.12),(1.6,0.25),(1.65,0.3),(0,0.05)],dish,(0,0,0),seg=48).location=(-13.0,-3.0,R0+3.2); bpy.context.object.rotation_euler=(math.radians(60),0,math.radians(-30))
+    dsh=lathe("dish",[(0,0),(0.6,0.03),(1.2,0.12),(1.6,0.25),(1.65,0.3),(0,0.05)],dish,(0,0,0),seg=48); dsh.location=(-13.0,-3.0,R0+3.2); dsh.rotation_euler=(math.radians(55),0,math.radians(-30))
     angle((-13.4,-3.6,R0),(-13.1,-3.1,R0+3.0),0.14,dish); cyl((-12.3,-4.2,R0+3.6),0.06,1.7,dish,(math.radians(-50),0,math.radians(-30)),12)
     tubePoly([Vector((-14.3,-9.5,R0+0.12)),Vector((-14.3,9.8,R0+0.12))],0.1,pvc)
     # bucket + coiled hose near the drain
@@ -390,7 +390,7 @@ elif SC==3:          # inside the collector: thin pipes over the black plate; th
     roof(); sun_light(2.8,-30,58)
     front=T*1.15
     collector(-2.95,lambda s: 1.0 if s<front-0.05 else (0.0 if s>front+0.05 else 0.5),0,False); collector(2.95,lambda s: 1.0 if s<front-0.12 else (0.0 if s>front else 0.5),0,False)
-    stand()
+    stand(); tank(0.0)
     sun_disc((-18,30,40))
     p=pw(0,PL*0.45,0); camera(p+ND*15.5+Vector((-3.0+2.0*T,-1.0,1.0)),p+Vector((0.5,0,0)),lens=30,fstop=6.0)
 elif SC==4:          # macro: a giant glass pipe of water - hot molecules spread apart and rise, cold ones pack together and sink
@@ -452,7 +452,7 @@ elif SC==10:         # cloudy day: the switch in the stairwell turns on the elem
     sph((-7.55,3.93,R0+2.95),(0.09,)*3,emit("pilot",(1.0,0.05,0.02),0.5+15*on),12)
     camera(Vector((-1-2*T,-15,12.5)),Vector((-5.0,3.6,8.4)),lens=30,fstop=6.0)
 elif SC in (11,12):  # roofs pop up on the table one after another, each with a heater (12: the camera rises over the whole town)
-    sun_light(1.3,-30,46)
+    sun_light(1.3,-30,46); S.view_settings.exposure=-1.2
     rr=random.Random(21); k=0
     for gx in range(-3,4):
         for gy in range(-2,3):
