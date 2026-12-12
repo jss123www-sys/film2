@@ -106,7 +106,7 @@ darkP=mat("dp",(0.05,0.05,0.055),0.45,coat=0.3)
 potM=mat("pot",(0.45,0.16,0.06),0.75,noise=0.2,nscale=40)
 leafM=[mat("lf%d"%i,c,0.55,coat=0.2,noise=0.1,nscale=60) for i,c in enumerate([(0.05,0.2,0.04),(0.08,0.28,0.05),(0.04,0.16,0.05)])]
 soilM=mat("soil",(0.06,0.04,0.025),0.95,noise=0.4,nscale=80)
-BLUE=(0.03,0.22,0.95); ORNG=(1.0,0.32,0.03)
+BLUE=(0.03,0.22,0.95); ORNG=(1.0,0.32,0.03); MIDW=(0.62,0.6,0.5)
 def coll_mat():
     m,nt,b=nodes_mat("coll"); tc=nt.nodes.new("ShaderNodeTexCoord")
     wv=nt.nodes.new("ShaderNodeTexWave"); wv.wave_type='BANDS'; wv.bands_direction='X'; wv.inputs["Scale"].default_value=1.6; nt.links.new(tc.outputs["Object"],wv.inputs["Vector"])
@@ -119,7 +119,7 @@ _wc={}
 def water_col(h):
     q=int(round(max(0,min(1,h))*15))
     if q not in _wc:
-        f=q/15.0; c=tuple(BLUE[i]*(1-f)+ORNG[i]*f for i in range(3))
+        f=q/15.0; c=tuple((BLUE[i]+(MIDW[i]-BLUE[i])*f*2) if f<0.5 else (MIDW[i]+(ORNG[i]-MIDW[i])*(f*2-1)) for i in range(3))   # via a warm white, never purple
         _wc[q]=mat("wat%d"%q,c,0.2,coat=0.6,emit=c,es=0.14)
     return _wc[q]
 dropH=mat("dropH",(1.0,0.42,0.08),0.1,coat=1.0,emit=(1.0,0.45,0.08),es=1.2); dropC=mat("dropC",(0.15,0.45,1.0),0.1,coat=1.0,emit=(0.15,0.45,1.0),es=1.2)
@@ -130,6 +130,7 @@ def strat_mat(name,level,soft=0.06):
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=2.0; nt.links.new(tc.outputs["Object"],nz.inputs["Vector"])
     ad=nt.nodes.new("ShaderNodeMath"); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=0.06; nt.links.new(nz.outputs["Fac"],ad.inputs[0]); nt.links.new(mr.outputs["Result"],ad.inputs[2])
     cr=nt.nodes.new("ShaderNodeValToRGB"); e0,e1=cr.color_ramp.elements; e0.position=max(0,min(1,level-soft)); e0.color=(*BLUE,1); e1.position=max(0,min(1,level+soft)); e1.color=(*ORNG,1)
+    em=cr.color_ramp.elements.new(max(0,min(1,level))); em.color=(*MIDW,1)
     nt.links.new(ad.outputs[0],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"]); nt.links.new(cr.outputs["Color"],b.inputs["Emission Color"])
     b.inputs["Emission Strength"].default_value=0.18; b.inputs["Roughness"].default_value=0.15; b.inputs["Coat Weight"].default_value=0.6
     return m
