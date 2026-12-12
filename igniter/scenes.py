@@ -82,7 +82,8 @@ def burner(key,lit=0.0,spk=False,cut=False,seed=1):
     cyl((e.x,e.y,HZ-0.95),0.26,0.5,cer,seg=32)                                    # the ceramic collar under the top
     tip=Vector((x+math.cos(a)*(rb+0.12),y+math.sin(a)*(rb+0.12),HZ+1.0))
     tubePoly([Vector((e.x,e.y,HZ-1.2)),Vector((e.x,e.y,HZ+1.1)),Vector((e.x,e.y,HZ+1.18)),tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45)],0.075 if cut else 0.05,coilM if cut else wireM)
-    if spk: spark(tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45),Vector((x+math.cos(a)*(rb+0.02),y+math.sin(a)*(rb+0.02),HZ+1.02)),seed+FR,0.03,7,0.07,4)
+    if spk and globals().get('BIGSPARK'): spark(tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45),Vector((x+math.cos(a)*(rb+0.02),y+math.sin(a)*(rb+0.02),HZ+1.02)),seed+FR,0.06,8,0.14,14)
+    elif spk: spark(tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45),Vector((x+math.cos(a)*(rb+0.02),y+math.sin(a)*(rb+0.02),HZ+1.02)),seed+FR,0.03,7,0.07,4)
     if lit>0.01: flame((x,y,HZ+0.78),rb,lit)
     return Vector((e.x,e.y,HZ-1.2))
 def grate(key):
@@ -266,6 +267,7 @@ def key_light(e=1.0):
 SC=int(os.environ.get("SCN","1"))
 if SC==1:            # HOOK: close on the front-right burner: click, click, click (sparks), then the blue flame ring
     key_light(); kitchen_props()
+    S.view_settings.exposure=-0.45; BIGSPARK=True
     ss=[k for k,(a,b) in enumerate([(0.0,0.05),(0.1,0.15),(0.2,0.25)]) if a<=T<=b]          # click, click, click
     hob(spk=("FR",) if ss else (),lit={"FR":sm((T-0.27)*6)},turn={"FR":-math.radians(60)*sm(T*12)})
     x,y,rb=BUR["FR"]
