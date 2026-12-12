@@ -39,3 +39,14 @@
 - Before building: an animation list per shot (what moves, from where to where, when).
 - Self-review: per shot compare 3 frames (start/middle/end); near-identical frames = fail. Stills cannot show motion, so this check happens on the sample and the full video.
 - Why my review missed it: I checked single stills and single sample frames for looks and defects only.
+
+## 12.12.2026 (line B, solar + igniter)
+- Levi's rule: while a full video renders, the line already prepares the next one (script, fact check, narration, then stills) so its render starts the moment the runners are free after his approval. Never sit idle during a render.
+- Estimate full-render time from real job durations, not from one fast job: 10 frames at RES 75 / 64 samples took 17-40 min per job (avg ~27) on a runner, and only 20 jobs run at once on this account. Two ~850-frame films in parallel = ~4 h. Tell Levi the moment the estimate slips.
+- References first: Israeli roofs use upright tanks (midrag poll: ~90% of installers prefer them); collectors are blue-black absorbers in silver aluminium frames, not orange.
+- Blending blue->orange in RGB passes through purple. Blend through a warm white instead.
+- lathe() does not set bpy.context.object: assign its return value.
+- Remove the stage's loose scale props (pencil, coin, pins...) in every set, they read as stray objects.
+- Close-up scenes: big stage pools + point lights near a white/translucent part burn it to pure white. Lower light energy and albedo for macro shots, and keep the electrode/ceramic white around 0.5.
+- Gas flames: many small blue cones (outer + pale inner) leaning out and up from each port, not stretched spheres.
+- Hinged lids that open toward the camera fill the frame with a blurred wall; lift the lid up and away out of frame instead.
