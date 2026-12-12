@@ -32,3 +32,10 @@
 - The first compose hung 18 min in apt with no output: use DEBIAN_FRONTEND=noninteractive, timeout around apt, and a job timeout.
 - Post-mortem, microwave fork (line B, autonomous): 7.5 h end to end (script pick 13:47 to final 20:12 UTC). Biggest losses: sample v1 (1 h) rendered before the strict still review, and the first narration take (412 credits) made before counting words. Order next time: count words -> one take; all 12 stills at full res + strict review -> sample -> full.
 - Caption grouping: keep spoken numbers together ("שתים עשרה") and never show a caption for words that belong to the follow card window.
+
+## Motion law (Levi, 12.12.2026, after the microwave-fork video)
+- Feedback: too much "still picture with words", needs much more animation and movement. Standing rule for every video.
+- Every shot needs real object/character animation that tells the beat (fork sliding into the food, plate turning, panel lifting, charge flowing along the fork, foil being crumpled, wave hitting the mesh and bouncing back, door closing). Camera drift, glow flicker, wave phase or captions alone do not count.
+- Before building: an animation list per shot (what moves, from where to where, when).
+- Self-review: per shot compare 3 frames (start/middle/end); near-identical frames = fail. Stills cannot show motion, so this check happens on the sample and the full video.
+- Why my review missed it: I checked single stills and single sample frames for looks and defects only.
