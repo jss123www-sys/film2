@@ -50,6 +50,6 @@
 - Close-up scenes: big stage pools + point lights near a white/translucent part burn it to pure white. Lower light energy and albedo for macro shots, and keep the electrode/ceramic white around 0.5.
 - Gas flames: many small blue cones (outer + pale inner) leaning out and up from each port, not stretched spheres.
 - Hinged lids that open toward the camera fill the frame with a blurred wall; lift the lid up and away out of frame instead.
-- Channel name is spelled "מחוץ לקופסה" (with ה), never "קופסא". Grep captions, title/follow cards, descriptions, pinned comments and scripts for "קופסא" before every delivery.
+- Channel name is now "the.dan.studio" exactly (lowercase, with dots; hashtag #thedanstudio), set by Levi 12.12.2026. The old name "מחוץ לקופסה" was spelled with ה, never "קופסא". Grep captions, title/follow cards, descriptions, pinned comments and scripts for "קופסא" before every delivery.
 - Never promise "in the next video" / a named upcoming topic unless that exact video is finished and is the very next upload. End on a loop or a question instead.
 - Narration is always ElevenLabs "EILAI - FRIENDLY" (voice_id 5ZuCTWWvxNUUVgzchR0n) on model eleven_v4, one take. Check both voice and model before generating, and read the model back from the flow (creative_get_flow shows model_id) before mixing.
