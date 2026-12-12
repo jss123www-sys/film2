@@ -13,7 +13,7 @@ iron=mat("iron",(0.03,0.03,0.032),0.62,metal=0.4,noise=0.4,nscale=90)           
 capB=mat("capB",(0.015,0.015,0.017),0.22,coat=0.8,noise=0.03,nscale=250)          # black enamel burner cap
 alB=brushed("alB",(0.55,0.53,0.5),0.38,'Z')                                       # aluminium burner body
 port=mat("port",(0.01,0.01,0.01),0.8)
-cer=mat("cer",(0.7,0.68,0.64),0.38,coat=0.2,noise=0.05,nscale=300)                # white ceramic of the electrode
+cer=mat("cer",(0.52,0.5,0.47),0.4,coat=0.2,noise=0.05,nscale=300)                # white ceramic of the electrode
 wireM=mat("wire",(0.78,0.72,0.62),0.3,metal=1.0,noise=0.05,nscale=200)
 hvW=mat("hvW",(0.8,0.79,0.76),0.45,coat=0.2,noise=0.03,nscale=200)                 # white silicone high-voltage wire
 redW=mat("redW",(0.55,0.04,0.03),0.4,coat=0.3); blkW=mat("blkW",(0.03,0.03,0.03),0.4,coat=0.3)
@@ -314,7 +314,7 @@ elif SC==11:         # the crystal makes electricity when struck: + gathers on o
     clipcam(camera(Vector((-2.0+1.5*T,-10.5,5.5)),Vector((-1.0,0,3.2)),lens=38,fstop=4.0))
 elif SC==12:         # 1880: a quartz crystal squeezed in a brass clamp, and the leaves of an electroscope spread apart
     key_light(0.85); curie_bench(sm(T*1.5))
-    clipcam(camera(Vector((-3+5*T,-17,9.0-0.5*T)),Vector((0.0,0,3.4)),lens=23,fstop=6.0))
+    clipcam(camera(Vector((-3+5*T,-17,7.6-0.5*T)),Vector((0.0,0,4.6)),lens=23,fstop=6.0))
 else: raise SystemExit("unknown SCN")
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; clipcam(camera(Vector(v[:3]),Vector(v[3:6]),lens=v[6],fstop=16))
