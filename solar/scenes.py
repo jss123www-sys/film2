@@ -12,7 +12,7 @@ S.cycles.max_bounces=8; S.cycles.diffuse_bounces=3; S.cycles.glossy_bounces=4; S
 SC=int(os.environ.get("SCN","1")); T=float(os.environ.get("TS","0.5")); FR=int(os.environ.get("FR","0"))
 # keep the table props but move them away from the roof footprint
 for _o in list(bpy.data.objects):
-    if _o.type=='MESH' and _o.data.materials and _o.data.materials[0].name.split('.')[0] in ('scr','scr2'): bpy.data.objects.remove(_o,do_unlink=True)
+    if _o.type in ('MESH','CURVE') and _o.data.materials and _o.data.materials[0] and _o.data.materials[0].name.split('.')[0] in ('scr','scr2','pen','wd','coin','clip','eras','pp','rub','shav'): bpy.data.objects.remove(_o,do_unlink=True)   # loose scale props read as stray objects next to the roof
 R=random.Random(7)
 def sm(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 # ---------------- materials ----------------
@@ -51,26 +51,46 @@ def emit_fade(name,col,es,alpha=0.85):
     t=nt.nodes.new("ShaderNodeBsdfTransparent"); mx=nt.nodes.new("ShaderNodeMixShader"); mx.inputs[0].default_value=alpha
     nt.links.new(t.outputs[0],mx.inputs[1]); nt.links.new(e.outputs[0],mx.inputs[2])
     o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(mx.outputs[0],o.inputs[0]); return m
-def concrete(name,col=(0.36,0.34,0.31)):
+def concrete(name,col=(0.36,0.34,0.31),joints=False,cracks=False):
+    """weathered roof concrete: big damp stains, fine aggregate, hairline cracks, optional expansion-joint grid"""
     m,nt,b=nodes_mat(name); tc=nt.nodes.new("ShaderNodeTexCoord")
-    n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=9; n.inputs["Detail"].default_value=10; nt.links.new(tc.outputs["Object"],n.inputs["Vector"])
-    v=nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value=140; nt.links.new(tc.outputs["Object"],v.inputs["Vector"])
-    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(col[0]*0.72,col[1]*0.7,col[2]*0.66,1); cr.color_ramp.elements[1].color=(col[0]*1.12,col[1]*1.1,col[2]*1.06,1)
-    nt.links.new(n.outputs["Fac"],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.88
-    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.25; nt.links.new(v.outputs["Distance"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
+    n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=0.35; n.inputs["Detail"].default_value=8; n.inputs["Roughness"].default_value=0.65; nt.links.new(tc.outputs["Object"],n.inputs["Vector"])
+    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position=0.35; cr.color_ramp.elements[0].color=(col[0]*0.55,col[1]*0.55,col[2]*0.52,1); cr.color_ramp.elements[1].position=0.7; cr.color_ramp.elements[1].color=(*col,1)
+    nt.links.new(n.outputs["Fac"],cr.inputs[0])
+    ag=nt.nodes.new("ShaderNodeTexNoise"); ag.inputs["Scale"].default_value=60; ag.inputs["Detail"].default_value=4; nt.links.new(tc.outputs["Object"],ag.inputs["Vector"])
+    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='OVERLAY'; mx.inputs[0].default_value=0.35; nt.links.new(cr.outputs["Color"],mx.inputs[6]); nt.links.new(ag.outputs["Color"],mx.inputs[7])
+    out=mx.outputs[2]
+    ck=nt.nodes.new("ShaderNodeTexVoronoi"); ck.feature='DISTANCE_TO_EDGE'; ck.inputs["Scale"].default_value=0.22; nt.links.new(tc.outputs["Object"],ck.inputs["Vector"])
+    cm0=nt.nodes.new("ShaderNodeMath"); cm0.operation='LESS_THAN'; cm0.inputs[1].default_value=0.0035 if cracks else -1.0; nt.links.new(ck.outputs["Distance"],cm0.inputs[0])
+    msk=nt.nodes.new("ShaderNodeTexNoise"); msk.inputs["Scale"].default_value=0.5; nt.links.new(tc.outputs["Object"],msk.inputs["Vector"])
+    mg=nt.nodes.new("ShaderNodeMath"); mg.operation='GREATER_THAN'; mg.inputs[1].default_value=0.58; nt.links.new(msk.outputs["Fac"],mg.inputs[0])
+    cm=nt.nodes.new("ShaderNodeMath"); cm.operation='MULTIPLY'; nt.links.new(cm0.outputs[0],cm.inputs[0]); nt.links.new(mg.outputs[0],cm.inputs[1])     # sparse hairline cracks only in a few areas
+    hgt=nt.nodes.new("ShaderNodeMath"); hgt.operation='MULTIPLY_ADD'; hgt.inputs[1].default_value=-1.0; nt.links.new(cm.outputs[0],hgt.inputs[0]); nt.links.new(ag.outputs["Fac"],hgt.inputs[2])
+    if joints:
+        bk=nt.nodes.new("ShaderNodeTexBrick"); bk.inputs["Scale"].default_value=0.16; bk.inputs["Mortar Size"].default_value=0.012; bk.offset=0.0
+        bk.inputs["Color1"].default_value=(1,1,1,1); bk.inputs["Color2"].default_value=(1,1,1,1); bk.inputs["Mortar"].default_value=(0,0,0,1); nt.links.new(tc.outputs["Object"],bk.inputs["Vector"])
+        jm=nt.nodes.new("ShaderNodeMix"); jm.data_type='RGBA'; jm.blend_type='MULTIPLY'; jm.inputs[0].default_value=0.35; nt.links.new(out,jm.inputs[6]); nt.links.new(bk.outputs["Color"],jm.inputs[7]); out=jm.outputs[2]
+        h2=nt.nodes.new("ShaderNodeMath"); h2.operation='ADD'; nt.links.new(hgt.outputs[0],h2.inputs[0]); nt.links.new(bk.outputs["Fac"],h2.inputs[1]); hgt=h2
+    cm2=nt.nodes.new("ShaderNodeMix"); cm2.data_type='RGBA'; cm2.inputs[0].default_value=1.0; nt.links.new(cm.outputs[0],cm2.inputs[0]); nt.links.new(out,cm2.inputs[6]); cm2.inputs[7].default_value=(col[0]*0.45,col[1]*0.43,col[2]*0.4,1)
+    nt.links.new(cm2.outputs[2],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.9
+    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.45; bm_.inputs["Distance"].default_value=0.05; nt.links.new(hgt.outputs[0],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
     return m
 alu=brushed("alu",(0.62,0.63,0.65),0.28,'Y')
-tankM=enamel("tank",(0.66,0.64,0.6))
-capM=enamel("cap",(0.58,0.56,0.52),0.3)
+tankM=enamel("tank",(0.74,0.73,0.7),0.16)
+capM=enamel("cap",(0.82,0.24,0.035),0.22)
 cutM=mat("cutedge",(0.85,0.32,0.07),0.45,coat=0.3,noise=0.05,nscale=80)      # orange cut face of the opened shell
 insul=mat("insul",(0.93,0.86,0.5),0.9,noise=0.5,nscale=60)                    # yellow foam between shell and inner tank
-absorb=mat("absorb",(0.012,0.016,0.03),0.25,coat=0.7,noise=0.04,nscale=500)   # selective black-blue absorber
+absorb=mat("absorb",(0.035,0.045,0.065),0.42,coat=0.3,noise=0.05,nscale=500)   # selective blue-grey absorber (matte, like the reference)
 backM=mat("backsheet",(0.24,0.24,0.25),0.5,metal=0.6,noise=0.06,nscale=90)
-glassC=glass("cover",(0.86,0.92,0.9),0.025)
+glassC=glass("cover",(0.82,0.9,0.95),0.012)
 foam=mat("foam",(0.03,0.03,0.035),0.75,noise=0.25,nscale=110)                 # black pipe insulation
 pipeG=glass("pipeG",(0.92,0.96,0.98),0.02)
 copper=mat("cuP",(0.95,0.45,0.2),0.25,metal=1.0,noise=0.12,nscale=120)
-roofM=concrete("roof",(0.24,0.225,0.2)); capR=concrete("coping",(0.32,0.3,0.27))
+roofM=concrete("roof",(0.4,0.35,0.28),True,True); capR=concrete("coping",(0.47,0.42,0.34)); plaster=concrete("plaster",(0.5,0.44,0.35))
+orangeP=mat("orangeP",(0.78,0.22,0.03),0.42,coat=0.35,noise=0.06,nscale=220)
+blackS=mat("blackS",(0.025,0.025,0.028),0.5,metal=0.35,coat=0.2,noise=0.12,nscale=160)
+brass=mat("brass",(0.78,0.55,0.2),0.3,metal=1.0,noise=0.1,nscale=200)
+pvc=mat("pvc",(0.62,0.61,0.58),0.35,coat=0.4,noise=0.02,nscale=300)
 tarM=mat("tar",(0.06,0.055,0.05),0.8,noise=0.3,nscale=50)
 whiteP=mat("wp",(0.46,0.44,0.4),0.4,coat=0.3,noise=0.03,nscale=200)
 darkP=mat("dp",(0.05,0.05,0.055),0.45,coat=0.3)
@@ -78,14 +98,22 @@ potM=mat("pot",(0.45,0.16,0.06),0.75,noise=0.2,nscale=40)
 leafM=[mat("lf%d"%i,c,0.55,coat=0.2,noise=0.1,nscale=60) for i,c in enumerate([(0.05,0.2,0.04),(0.08,0.28,0.05),(0.04,0.16,0.05)])]
 soilM=mat("soil",(0.06,0.04,0.025),0.95,noise=0.4,nscale=80)
 BLUE=(0.03,0.22,0.95); ORNG=(1.0,0.32,0.03)
+def coll_mat():
+    m,nt,b=nodes_mat("coll"); tc=nt.nodes.new("ShaderNodeTexCoord")
+    wv=nt.nodes.new("ShaderNodeTexWave"); wv.wave_type='BANDS'; wv.bands_direction='X'; wv.inputs["Scale"].default_value=1.6; nt.links.new(tc.outputs["Object"],wv.inputs["Vector"])
+    st=nt.nodes.new("ShaderNodeMath"); st.operation='GREATER_THAN'; st.inputs[1].default_value=0.8; nt.links.new(wv.outputs["Fac"],st.inputs[0])
+    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; nt.links.new(st.outputs[0],mx.inputs[0]); mx.inputs[6].default_value=(0.05,0.07,0.1,1); mx.inputs[7].default_value=(0.12,0.14,0.17,1)
+    nt.links.new(mx.outputs[2],b.inputs["Base Color"]); nt.links.new(st.outputs[0],b.inputs["Metallic"]); b.inputs["Roughness"].default_value=0.25; b.inputs["Coat Weight"].default_value=1.0; b.inputs["Coat Roughness"].default_value=0.03
+    return m
+COLL=coll_mat()
 _wc={}
 def water_col(h):
     q=int(round(max(0,min(1,h))*15))
     if q not in _wc:
         f=q/15.0; c=tuple(BLUE[i]*(1-f)+ORNG[i]*f for i in range(3))
-        _wc[q]=mat("wat%d"%q,c,0.15,coat=0.6,emit=c,es=1.6)
+        _wc[q]=mat("wat%d"%q,c,0.18,coat=0.6,emit=c,es=0.45)
     return _wc[q]
-dropH=emit("dropH",(1.0,0.45,0.08),9); dropC=emit("dropC",(0.15,0.45,1.0),9)
+dropH=mat("dropH",(1.0,0.42,0.08),0.1,coat=1.0,emit=(1.0,0.45,0.08),es=2.2); dropC=mat("dropC",(0.15,0.45,1.0),0.1,coat=1.0,emit=(0.15,0.45,1.0),es=2.2)
 def strat_mat(name,level,soft=0.06):
     """water in the tank: hot (orange) on top, cold (blue) below; boundary at 'level' (0 bottom..1 top) in object Z"""
     m,nt,b=nodes_mat(name); tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sp.inputs[0])
@@ -94,7 +122,7 @@ def strat_mat(name,level,soft=0.06):
     ad=nt.nodes.new("ShaderNodeMath"); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=0.06; nt.links.new(nz.outputs["Fac"],ad.inputs[0]); nt.links.new(mr.outputs["Result"],ad.inputs[2])
     cr=nt.nodes.new("ShaderNodeValToRGB"); e0,e1=cr.color_ramp.elements; e0.position=max(0,min(1,level-soft)); e0.color=(*BLUE,1); e1.position=max(0,min(1,level+soft)); e1.color=(*ORNG,1)
     nt.links.new(ad.outputs[0],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"]); nt.links.new(cr.outputs["Color"],b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value=1.3; b.inputs["Roughness"].default_value=0.15; b.inputs["Coat Weight"].default_value=0.6
+    b.inputs["Emission Strength"].default_value=0.45; b.inputs["Roughness"].default_value=0.15; b.inputs["Coat Weight"].default_value=0.6
     return m
 # ---------------- geometry helpers ----------------
 def obox(name,loc,size,m,bw=0.04,rot=(0,0,0),parent=None):
@@ -164,12 +192,12 @@ def roof():
     # bitumen membrane patches + drain + parapet with coping on 3 sides (front kept low so the camera sees the heater)
     obox("tarA",(-6,6,R0+0.02),(9,6,0.04),tarM,0.02,(0,0,0.08)); obox("tarB",(8,-6,R0+0.02),(6,5,0.04),tarM,0.02,(0,0,-0.12))
     for (x,y,sx,sy) in [(0,RY-0.35,2*RX,0.7),(-RX+0.35,0,0.7,2*RY),(RX-0.35,0,0.7,2*RY)]:
-        obox("par",(x,y,R0+0.6),(sx,sy,1.2),roofM,0.08); obox("cop",(x,y,R0+1.27),(sx+0.25,sy+0.25,0.16),capR,0.05)
-    obox("parF",(0,-RY+0.35,R0+0.25),(2*RX,0.7,0.5),roofM,0.08); obox("copF",(0,-RY+0.35,R0+0.56),(2*RX+0.25,0.95,0.14),capR,0.05)
+        obox("par",(x,y,R0+0.6),(sx,sy,1.2),plaster,0.08); obox("cop",(x,y,R0+1.27),(sx+0.25,sy+0.25,0.16),capR,0.05)
+    obox("parF",(0,-RY+0.35,R0+0.25),(2*RX,0.7,0.5),plaster,0.08); obox("copF",(0,-RY+0.35,R0+0.56),(2*RX+0.25,0.95,0.14),capR,0.05)
     cyl((RX-1.2,-RY+1.6,R0+0.02),0.35,0.06,darkP,seg=24)
 def roof_props():
     # stairwell head with a door, AC outdoor unit, TV antenna, potted plant, bucket, conduit
-    obox("stair",(-10.5,6.8,R0+2.6),(6,5.4,5.2),whiteP,0.1); obox("stairCap",(-10.5,6.8,R0+5.28),(6.4,5.8,0.2),capR,0.06)
+    obox("stair",(-10.5,6.8,R0+2.6),(6,5.4,5.2),plaster,0.1); obox("stairCap",(-10.5,6.8,R0+5.28),(6.4,5.8,0.2),capR,0.06)
     obox("door",(-10.5,4.07,R0+1.9),(2.1,0.12,3.8),mat("doorM",(0.14,0.2,0.24),0.35,metal=0.6,noise=0.08,nscale=60),0.03)
     sph((-9.75,3.98,R0+1.9),(0.12,0.12,0.12),alu,12)
     ac=obox("ac",(10.5,6.2,R0+1.55),(4.6,1.8,3.1),whiteP,0.12)
@@ -189,6 +217,10 @@ def roof_props():
     for k in range(16):
         a=rr.uniform(0,6.28); d=rr.uniform(0,0.9); z=rr.uniform(2.2,3.6)
         sph((-4.0+d*math.cos(a),8.6+d*math.sin(a),R0+z),(rr.uniform(0.5,0.85),)*3,leafM[k%3],16)
+    dish=mat("dish",(0.6,0.6,0.58),0.35,coat=0.3)
+    lathe("dish",[(0,0),(0.6,0.03),(1.2,0.12),(1.6,0.25),(1.65,0.3),(0,0.05)],dish,(0,0,0),seg=48).location=(-13.0,-3.0,R0+3.2); bpy.context.object.rotation_euler=(math.radians(60),0,math.radians(-30))
+    angle((-13.4,-3.6,R0),(-13.1,-3.1,R0+3.0),0.14,dish); cyl((-12.3,-4.2,R0+3.6),0.06,1.7,dish,(math.radians(-50),0,math.radians(-30)),12)
+    tubePoly([Vector((-14.3,-9.5,R0+0.12)),Vector((-14.3,9.8,R0+0.12))],0.1,pvc)
     # bucket + coiled hose near the drain
     lathe("bucket",[(0,0),(0.6,0),(0.75,1.2),(0.8,1.3),(0.72,1.25),(0.55,0.1),(0,0.1)],mat("bk",(0.05,0.25,0.55),0.4,coat=0.5),(12.6,-8.2,R0),seg=40)
     hose=mat("hose",(0.06,0.3,0.08),0.5,coat=0.4)
@@ -204,8 +236,11 @@ NS=12
 def collector(xc,heat=None,glass_off=0.0,cover=True):
     """one flat-plate collector, local frame: x across, y up the slope, z out of the glass"""
     E=bpy.data.objects.new("panel",None); bpy.context.collection.objects.link(E); E.location=(xc,PY0,PZ0); E.rotation_euler=(TH,0,0)
-    for sx in (-1,1): obox("fr",(sx*(PW/2-0.12),PL/2,0.22),(0.24,PL,0.46),alu,0.04,parent=E)
-    for sy in (0,1): obox("fr",(0,0.12 if sy==0 else PL-0.12,0.22),(PW,0.24,0.46),alu,0.04,parent=E)
+    for sx in (-1,1): obox("fr",(sx*(PW/2-0.12),PL/2,0.22),(0.24,PL,0.46),orangeP,0.05,parent=E)
+    for sy in (0,1): obox("fr",(0,0.12 if sy==0 else PL-0.12,0.22),(PW,0.24,0.46),orangeP,0.05,parent=E)
+    for sx in (-1,1):
+        for yy in (0.12,PL-0.12): sph((0,0,0),(0.06,0.06,0.03),alu,10).parent=E; bpy.context.object.location=(sx*(PW/2-0.12),yy,0.46)
+    for sx in (-1,1): obox("gask",(sx*(PW/2-0.27),PL/2,0.43),(0.06,PL-0.4,0.04),darkP,0.01,parent=E)
     obox("back",(0,PL/2,0.04),(PW-0.1,PL-0.1,0.08),backM,0.02,parent=E)
     obox("abs",(0,PL/2,0.2),(PW-0.5,PL-0.5,0.03),absorb,0.0,parent=E)
     nr=8
@@ -225,21 +260,27 @@ def collector(xc,heat=None,glass_off=0.0,cover=True):
     # brand plate at the bottom frame (blank, no text)
     obox("plate",(0,0.02,0.22),(1.2,0.04,0.25),whiteP,0.01,parent=E)
     return E
+def angle(a,b,w=0.22,m=None):
+    """steel L-angle between two points (two thin flanges)"""
+    m=m or blackS; a=Vector(a); b=Vector(b); d=b-a; L=d.length; q=d.to_track_quat('Z','Y')
+    for k,(sx,sy) in enumerate(((w,0.04),(0.04,w))):
+        o=box("ang",(0,0,0),(sx,sy,L),m,0.012); o.rotation_mode='QUATERNION'; o.rotation_quaternion=q
+        off=Vector(((w/2-0.02) if k==0 else 0,0 if k==0 else (w/2-0.02),0)); off.rotate(q); o.location=(a+b)/2+off
 def stand():
-    # front feet, rear legs up to the panel top, tank saddles and posts, diagonal braces, roof anchors
     top=pw(0,PL,0)
-    for x in (-5.7,-0.2,0.2,5.7):
-        obox("foot",(x,PY0-0.2,R0+0.4),(0.3,0.6,0.8),alu,0.04)
+    for x in (-5.7,-0.25,0.25,5.7):                         # collector feet: short legs + rubber pad (as in the photo)
+        bot=pw(x,0.3,0); angle((x,bot.y,R0),(x,bot.y,bot.z-0.05)); obox("pad",(x,bot.y,R0+0.05),(0.5,0.5,0.1),darkP,0.03)
     for x in (-5.4,5.4):
-        tubePoly([Vector((x,top.y+0.1,R0)),Vector((x,top.y+0.1,top.z-0.25))],0.13,alu)
-        tubePoly([Vector((x,PY0+1.0,R0+0.8)),Vector((x,top.y,top.z-0.6))],0.09,alu)
-        obox("anchor",(x,top.y+0.1,R0+0.06),(0.6,0.6,0.12),alu,0.03)
-    for x in (-4.0,4.0):
-        obox("saddle",(x,TY,TZ-TR-0.2),(0.5,2.6,0.4),alu,0.05)
-        for dy in (-1.1,1.1):
-            tubePoly([Vector((x,TY+dy,R0)),Vector((x,TY+dy,TZ-TR-0.35))],0.12,alu); obox("anchor",(x,TY+dy,R0+0.06),(0.55,0.55,0.12),alu,0.03)
-        tubePoly([Vector((x,TY-1.1,R0+0.4)),Vector((x,TY+1.1,TZ-TR-0.6))],0.07,alu)
-    pass
+        angle((x,top.y-0.3,R0),(x,top.y-0.3,top.z-0.3)); obox("plate",(x,top.y-0.3,R0+0.04),(0.6,0.6,0.08),blackS,0.02)
+        angle((x,PY0+1.2,R0),(x,top.y-0.3,top.z-1.6),0.16)
+    for x in (-4.6,4.6):                                     # tank stand: 4 legs, saddles, X braces both sides
+        for dy in (-1.2,1.2):
+            angle((x,TY+dy,R0),(x,TY+dy,TZ-TR-0.3)); obox("plate",(x,TY+dy,R0+0.04),(0.6,0.6,0.08),blackS,0.02)
+        angle((x,TY-1.2,R0+0.4),(x,TY+1.2,TZ-TR-0.6),0.16); angle((x,TY+1.2,R0+0.4),(x,TY-1.2,TZ-TR-0.6),0.16)
+        obox("saddle",(x,TY,TZ-TR-0.15),(0.35,2.8,0.3),blackS,0.04)
+    for dy in (-1.2,1.2):
+        angle((-4.6,TY+dy,R0+1.0),(4.6,TY+dy,TZ-TR-0.9),0.16); angle((4.6,TY+dy,R0+1.0),(-4.6,TY+dy,TZ-TR-0.9),0.16)
+        angle((-4.6,TY+dy,TZ-TR-0.3),(4.6,TY+dy,TZ-TR-0.3),0.2)
 def tank(open_top=0.0,level=0.7,shell=True):
     """horizontal tank; open_top swings the FRONT shell half away (0 closed .. 1 gone) and shows the water cut vertically: hot on top, cold below"""
     c=Vector((0,TY,TZ))
@@ -253,7 +294,9 @@ def tank(open_top=0.0,level=0.7,shell=True):
         cutter=box("cutter",(0,0,0),(TL+2,4,5),darkP); cutter.location=(0,TY-2.0,TZ); cutter.hide_render=True
         bo=w.modifiers.new("b","BOOLEAN"); bo.object=cutter; bo.operation='DIFFERENCE'
     cyl((-TL/2-0.62,TY-0.6,TZ-0.6),0.38,0.3,darkP,(0,math.pi/2,0),32); obox("tstat",(-TL/2-0.85,TY-0.6,TZ-0.6),(0.3,0.7,0.5),whiteP,0.05)
-    cyl((TL/2+0.6,TY+0.5,TZ+0.6),0.22,0.2,alu,(0,math.pi/2,0),24)
+    for (dy,dz) in ((0.5,0.6),(0.5,-0.3),(-0.4,0.15)): cyl((TL/2+0.62,TY+dy,TZ+dz),0.13,0.35,brass,(0,math.pi/2,0),20); ring((TL/2+0.78,TY+dy,TZ+dz),0.15,0.04,brass,'X')
+    cyl((TL/2+0.9,TY-0.4,TZ+0.15),0.09,0.4,brass,(0,0,0),16)
+    tubePoly(catmull([(TL/2+0.8,TY+0.5,TZ-0.3),(TL/2+1.6,TY+0.6,TZ-0.4),(TL/2+1.8,TY+0.8,R0+1.2),(TL/2+1.7,TY+0.9,R0+0.12),(TL/2+1.0,8.5,R0+0.12)],8),0.12,pvc)
     if open_top<0.02:
         for x in (-4.0,4.0): ring((x,TY,TZ),TR+0.06,0.07,alu,'X')       # straps around the closed tank
     return c
@@ -282,8 +325,10 @@ def droplets(path,u0,n,m,r=0.2,tail=True):
 def heater(full=True,heat=None,glass_off=0.0,cover=True,cut=False,open_top=0.0,level=0.7,hot_h=1.0,cold_h=0.0):
     E1=collector(-2.95,heat,glass_off,cover); E2=collector(2.95,heat,glass_off,cover)
     stand(); tank(open_top,level); pipes(cut,hot_h,cold_h)
-def sun_light(e=3.2,az=-35,el=48,col=(1.0,0.88,0.7)):
-    d=bpy.data.lights.new("sun",'SUN'); d.energy=e; d.color=col; d.angle=math.radians(2.5)
+def sun_light(e=3.2,az=-35,el=48,col=(1.0,0.86,0.66),sky=True):
+    if sky:     # big soft sky panel overhead: cool fill + a blue reflection on the collector glass
+        sk=light('AREA',(6,-30,34),420,(0.62,0.78,1.0),size=40,rot=(math.radians(40),0,math.radians(10))); sk['keepgloss']=1
+    d=bpy.data.lights.new("sun",'SUN'); d.energy=e; d.color=col; d.angle=math.radians(3.5)
     o=bpy.data.objects.new("sun",d); bpy.context.collection.objects.link(o)
     o.rotation_euler=(math.radians(90-el),0,math.radians(az)); return o
 def sun_disc(pos,r=2.2):
@@ -311,19 +356,23 @@ _mol={}; hydro=mat("mH",(0.85,0.85,0.88),0.2,coat=0.8)
 def house(x,y,s,grow=1.0,seed=1):
     """small house block with a solar heater on its roof (for the city shots)"""
     rr=random.Random(seed); h=rr.uniform(2.2,4.2)*s; w=rr.uniform(3.2,4.4)*s; d=rr.uniform(3.0,4.0)*s
-    wall=mat("hw%d"%(seed%4),[(0.62,0.58,0.5),(0.55,0.5,0.44),(0.66,0.6,0.52),(0.5,0.48,0.45)][seed%4],0.7,noise=0.2,nscale=30)
+    wall=concrete("hw%d"%(seed%4),[(0.5,0.44,0.35),(0.46,0.42,0.36),(0.52,0.46,0.37),(0.44,0.4,0.34)][seed%4])
     obox("h",(x,y,h/2),(w,d,h),wall,0.06); obox("hc",(x,y,h+0.06),(w+0.15,d+0.15,0.12),capR,0.03)
-    win=mat("win",(0.05,0.07,0.1),0.1,coat=1.0,emit=(1.0,0.7,0.35),es=0.5)
+    win=mat("win",(0.04,0.06,0.09),0.05,coat=1.0)
     for k in range(int(w/1.1)):
-        for j in range(max(1,int(h/1.3))): obox("wi",(x-w/2+0.7+k*1.1,y-d/2-0.02,0.9+j*1.3),(0.5,0.05,0.6),win,0.0)
+        for j in range(max(1,int(h/1.3))): obox("wf",(x-w/2+0.7+k*1.1,y-d/2-0.02,0.9+j*1.3),(0.62,0.05,0.72),whiteP,0.01); obox("wi",(x-w/2+0.7+k*1.1,y-d/2-0.05,0.9+j*1.3),(0.5,0.05,0.6),win,0.0)
     g=sm(grow)
     if g>0.01:
-        ts=0.28*s*g; zt=h+0.12
+        ts=0.3*s*g; zt=h+0.12
         E=bpy.data.objects.new("mini",None); bpy.context.collection.objects.link(E); E.location=(x,y,zt); E.scale=(ts,ts,ts)
-        for xc in (-2.95,2.95):
-            p=obox("mp",(xc,-2.0,2.4),(PW,PL*0.8,0.3),absorb,0.05,rot=(TH,0,0),parent=E)
-        t=cyl((0,0,0),TR,TL,tankM,(0,math.pi/2,0),32); t.location=(0,TY,6.2); t.parent=E
-        for xx in (-4,4): obox("ml",(xx,TY,2.4),(0.4,0.4,4.8),alu,0.05,parent=E)
+        for xc in (-2.4,2.4):
+            obox("mfr",(xc,-1.8,2.0),(4.6,6.8,0.35),orangeP,0.06,rot=(TH,0,0),parent=E)
+            obox("mcol",(xc,-1.9,2.18),(4.0,6.2,0.1),COLL,0.0,rot=(TH,0,0),parent=E)
+        t=cyl((0,0,0),2.0,10.0,tankM,(0,math.pi/2,0),32); t.location=(0,2.6,6.6); t.parent=E
+        for sx in (-1,1):
+            d_=sph((0,0,0),(0.6,2.0,2.0),capM,24); d_.location=(sx*5.0,2.6,6.6); d_.parent=E
+            for dy in (-1.0,1.0): obox("ml",(sx*3.4,2.6+dy,2.3),(0.3,0.3,4.6),blackS,0.04,parent=E)
+        p_=cyl((0,0,0),0.22,3.4,foam,(0.5,0,0),12); p_.location=(4.9,0.9,4.6); p_.parent=E
 # ================= scenes =================
 cam_t=T
 if SC==1:            # HOOK: the heater on its roof, glowing drops climb the hot pipe by themselves, sun rays on the collector
@@ -403,7 +452,7 @@ elif SC==10:         # cloudy day: the switch in the stairwell turns on the elem
     sph((-7.55,3.93,R0+2.95),(0.09,)*3,emit("pilot",(1.0,0.05,0.02),0.5+15*on),12)
     camera(Vector((-1-2*T,-15,12.5)),Vector((-5.0,3.6,8.4)),lens=30,fstop=6.0)
 elif SC in (11,12):  # roofs pop up on the table one after another, each with a heater (12: the camera rises over the whole town)
-    sun_light(2.1,-30,46)
+    sun_light(1.3,-30,46)
     rr=random.Random(21); k=0
     for gx in range(-3,4):
         for gy in range(-2,3):
@@ -418,7 +467,7 @@ elif SC in (11,12):  # roofs pop up on the table one after another, each with a 
 else: raise SystemExit("unknown SCN")
 for _o in bpy.data.objects:
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False if (_o.data.type=='AREA' and not _o.get('keepgloss')) else _o.visible_glossy
-    if _o.type=='LIGHT' and _o.data.type=='POINT': _o.visible_glossy=False; _o.visible_transmission=False
+    if _o.type=='LIGHT' and _o.data.type in ('POINT','SPOT'): _o.visible_glossy=False; _o.visible_transmission=False   # no lamp hot-spots on the collector glass
 if os.environ.get("NORENDER"): print("BUILD OK",SC,len(bpy.data.objects)); raise SystemExit(0)
 S.cycles.samples=SMP
 RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG'; S.render.filepath=RP
