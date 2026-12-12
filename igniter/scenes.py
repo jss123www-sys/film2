@@ -24,8 +24,9 @@ coilM=mat("coil",(0.9,0.42,0.16),0.25,metal=1.0,noise=0.08,nscale=300)
 pcb=mat("pcb",(0.03,0.22,0.1),0.4,coat=0.4,noise=0.05,nscale=120)
 capC=mat("capC",(0.08,0.2,0.6),0.3,coat=0.6)
 battM=mat("batt",(0.05,0.18,0.55),0.3,coat=0.7); battT=mat("battT",(0.75,0.7,0.6),0.25,metal=1.0)
-lightO=mat("lightO",(0.85,0.28,0.04),0.35,coat=0.7,noise=0.03,nscale=200)          # orange lighter body
-lightG=mat("lightG",(0.07,0.07,0.08),0.5,coat=0.2,noise=0.2,nscale=180)            # grey rubber grip
+lightO=mat("lightO",(0.035,0.036,0.04),0.42,coat=0.35,noise=0.12,nscale=260)          # charcoal plastic lighter body
+lightG=mat("lightG",(0.16,0.16,0.17),0.7,noise=0.5,nscale=60)            # ribbed grey rubber grip
+trigR=mat("trigR",(0.45,0.03,0.02),0.35,coat=0.4,noise=0.05,nscale=200)   # red trigger
 butane=glass("butane",(0.95,0.75,0.45),0.05,1.4)
 pzH=mat("pzH",(0.16,0.16,0.15),0.45,coat=0.3)                           # translucent piezo housing
 crys=glass("crys",(0.92,0.95,0.98),0.08,1.54)                                      # quartz
@@ -33,7 +34,7 @@ leaf=mat("leaf",(1.0,0.72,0.25),0.2,metal=1.0)
 woodD=mat("woodD",(0.2,0.1,0.045),0.5,noise=0.25,nscale=40)
 paper=mat("paper",(0.75,0.68,0.52),0.85,noise=0.1,nscale=80)
 sparkM=emit("spark",(0.75,0.82,1.0),40); sparkC=emit("sparkC",(1.0,1.0,1.0),80)
-flameB=emit_fade("flameB",(0.12,0.35,1.0),9,0.7); flameI=emit_fade("flameI",(0.45,0.75,1.0),14,0.8); flameT=emit_fade("flameT",(1.0,0.55,0.15),5,0.5)
+flameB=emit_fade("flameB",(0.1,0.32,1.0),7,0.55); flameI=emit_fade("flameI",(0.5,0.8,1.0),10,0.75); flameT=emit_fade("flameT",(1.0,0.55,0.15),5,0.5)
 pulseM=emit("pulse",(0.55,0.75,1.0),18)
 plusM=mat("plus",(0.95,0.15,0.08),0.2,coat=1.0,emit=(1.0,0.2,0.1),es=2.5); minusM=mat("minus",(0.1,0.35,1.0),0.2,coat=1.0,emit=(0.15,0.4,1.0),es=2.5)
 def clipcam(c,near=0.01): c.data.clip_start=near; return c
@@ -47,13 +48,20 @@ def spark(a,b,seed=1,r=0.035,n=9,amp=0.18,le=60):
     pts=[a+d*(k/n)+(side*rr.uniform(-amp,amp)+up*rr.uniform(-amp,amp))*(0 if k in (0,n) else 1) for k in range(n+1)]
     tubePoly(pts,r*2.4,sparkM); tubePoly(pts,r,sparkC)
     light('POINT',tuple((a+b)/2),le,(0.7,0.8,1.0),size=0.15)
+def cone_at(base,dirv,r,L,m,seg=20):
+    d=Vector(dirv).normalized(); bpy.ops.mesh.primitive_cone_add(vertices=seg,radius1=r,radius2=0.0,depth=L,location=tuple(Vector(base)+d*L/2),rotation=d.to_track_quat('Z','Y').to_euler())
+    o=bpy.context.object
+    for p in o.data.polygons: p.use_smooth=True
+    sub=o.modifiers.new("s","SUBSURF"); sub.levels=1; sub.render_levels=2; return put(o,m)
 def flame(c,rb,h=1.0,n=40):
+    """one small blue cone per port, leaning out and up (natural gas burns as short blue cones), a pale inner cone in each"""
+    rr=random.Random(5)
     for k in range(n):
-        a=2*math.pi*k/n; o=Vector((c[0]+math.cos(a)*(rb+0.05),c[1]+math.sin(a)*(rb+0.05),c[2]))
-        f=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.25*h+Vector((0,0,0.18*h))),(0.09,0.09,0.42*h),flameB,24); f.rotation_euler=(0,math.radians(52),a)
-        g=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.15*h+Vector((0,0,0.1*h))),(0.05,0.05,0.2*h),flameI,20); g.rotation_euler=(0,math.radians(52),a)
-        if k%7==0: t=sph(tuple(o+Vector((math.cos(a),math.sin(a),0))*0.62*h+Vector((0,0,0.55*h))),(0.04,0.04,0.14*h),flameT,8); t.rotation_euler=(0,math.radians(40),a)
-    light('POINT',(c[0],c[1],c[2]+0.6),180*h,(0.3,0.5,1.0),size=1.0)
+        a=2*math.pi*k/n; out=Vector((math.cos(a),math.sin(a),0)); o=Vector((c[0],c[1],c[2]))+out*(rb+0.03)
+        dv=out*0.62+Vector((0,0,0.78)); L=(0.62+rr.uniform(-0.06,0.08))*h
+        cone_at(o,dv,0.085,L,flameB); cone_at(o+dv.normalized()*0.02,dv,0.045,L*0.45,flameI,14)
+        if k%9==0: cone_at(o+dv.normalized()*L*0.8,dv,0.025,0.16*h,flameT,10)
+    light('POINT',(c[0],c[1],c[2]+0.6),150*h,(0.3,0.5,1.0),size=1.0)
 def electrode_pos(key):
     x,y,rb=BUR[key]; a=math.radians(-60 if y<0 else 60) if x>0 else math.radians(-120 if y<0 else 120)
     return Vector((x+math.cos(a)*(rb+0.55),y+math.sin(a)*(rb+0.55),0)),a
@@ -74,7 +82,7 @@ def burner(key,lit=0.0,spk=False,cut=False,seed=1):
     cyl((e.x,e.y,HZ-0.95),0.26,0.5,cer,seg=32)                                    # the ceramic collar under the top
     tip=Vector((x+math.cos(a)*(rb+0.12),y+math.sin(a)*(rb+0.12),HZ+1.0))
     tubePoly([Vector((e.x,e.y,HZ-1.2)),Vector((e.x,e.y,HZ+1.1)),Vector((e.x,e.y,HZ+1.18)),tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45)],0.075 if cut else 0.05,coilM if cut else wireM)
-    if spk: spark(tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45),Vector((x+math.cos(a)*(rb+0.02),y+math.sin(a)*(rb+0.02),HZ+1.02)),seed,0.03,7,0.07,12)
+    if spk: spark(tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45),Vector((x+math.cos(a)*(rb+0.02),y+math.sin(a)*(rb+0.02),HZ+1.02)),seed+FR,0.03,7,0.07,4)
     if lit>0.01: flame((x,y,HZ+0.78),rb,lit)
     return Vector((e.x,e.y,HZ-1.2))
 def grate(key):
@@ -177,6 +185,8 @@ def lighter(loc=(0,0,0),rz=0.0,cut=False,press=0.0,hit=0.0,spk=0.0):
         cu=box("hcut",(0,0,0),(14,2,4),darkP); cu.location=(6.0,-1.0,hz); cu.hide_render=True
         for c in (inn,cu): bo=outer.modifiers.new("b","BOOLEAN"); bo.object=c; bo.operation='DIFFERENCE'
     g=keep(box("grip",(0,0,0),(5.0,1.78,0.6),lightG,0.25)); g.location=(8.0,0,hz-1.15)
+    for k in range(9): keep(box("rib",(0,0,0),(0.12,1.82,0.66),lightG,0.04)).location=(5.9+k*0.52,0,hz-1.15)
+    keep(box("lock",(0,0,0),(1.0,0.3,0.4),trigR,0.1)).location=(4.6,-0.86 if not cut else 0.9,hz+1.1)   # child-lock slider
     if cut:
         cu2=box("gcut",(0,0,0),(14,2,4),darkP); cu2.location=(6.0,-1.0,hz); cu2.hide_render=True; bo=g.modifiers.new("b","BOOLEAN"); bo.object=cu2; bo.operation='DIFFERENCE'
     # nozzle: steel tube with a guard at the end
@@ -188,7 +198,7 @@ def lighter(loc=(0,0,0),rz=0.0,cut=False,press=0.0,hit=0.0,spk=0.0):
     keep(cyl((-12.1,0,hz+0.75),0.44,0.3,chrome,(0,math.pi/2,0),40))
     keep(box("collar",(0,0,0),(1.0,1.8,1.6),lightO,0.3)).location=(0.3,0,hz+0.7)
     # trigger under the front of the handle, pushed in by 'press'
-    tr=keep(box("trig",(0,0,0),(1.4,1.0,1.4),lightG,0.3)); tr.location=(1.6+press*0.9,0,hz-1.55+press*0.45)
+    tr=keep(box("trig",(0,0,0),(1.4,1.0,1.4),trigR,0.3)); tr.location=(1.6+press*0.9,0,hz-1.55+press*0.45)
     if cut:
         keep(box("tank",(0,0,0),(4.4,1.0,1.7),butane,0.3)).location=(8.6,0.1,hz+0.1)
         keep(cyl((6.2,0.1,hz+0.6),0.12,1.0,brass,(0,math.pi/2,0),12))
@@ -256,8 +266,8 @@ def key_light(e=1.0):
 SC=int(os.environ.get("SCN","1"))
 if SC==1:            # HOOK: close on the front-right burner: click, click, click (sparks), then the blue flame ring
     key_light(); kitchen_props()
-    ph=T*3.0; ss=[k for k,(a,b) in enumerate([(0.1,0.2),(0.35,0.45),(0.6,0.7)]) if a<=T<=b]
-    hob(spk=("FR",) if ss else (),lit={"FR":sm((T-0.7)*4)},turn={"FR":-math.radians(60)*sm(T*5)})
+    ss=[k for k,(a,b) in enumerate([(0.0,0.05),(0.1,0.15),(0.2,0.25)]) if a<=T<=b]          # click, click, click
+    hob(spk=("FR",) if ss else (),lit={"FR":sm((T-0.27)*6)},turn={"FR":-math.radians(60)*sm(T*12)})
     x,y,rb=BUR["FR"]
     clipcam(camera(Vector((x-3.6-0.8*T,y-6.4+1.0*T,HZ+8.6-0.8*T)),Vector((x+0.2,y-0.2,HZ+0.9)),lens=42,fstop=4.0))
 elif SC==2:          # "let's lift the hob top": the steel top with its grates rises and tilts away, the inside shows
@@ -271,40 +281,40 @@ elif SC==4:          # all four white leads run back to one small black box, whi
     key_light(); hob(lift=1.0)
     clipcam(camera(Vector((-6+5*T,-6,15-1.5*T)),Vector((0.5,6.5,1.2)),lens=30,fstop=6.0))
 elif SC in (5,6):    # the knob turns, the box opens: a coil turns the mains into thousands of volts, pulses run out on the leads
-    key_light(); hob(lift=1.0,lid=1.0,pulses=T*2.0,turn={"FR":-math.radians(70)*sm(T*3)})
+    key_light(); hob(lift=1.0,lid=1.0,pulses=T*2.0,turn={"FR":-math.radians(70)*sm(T*5)})
     clipcam(camera(Vector((7-3*T,-4.5,12.5)),Vector((1.5,4.0,1.2)),lens=30,fstop=6.0))
 elif SC==7:          # macro: the voltage jumps through the air from the rod to the burner: the spark, then the gas lights
-    key_light(0.7); hob(spk=("FR",) if T<0.6 else (),lit={"FR":sm((T-0.45)*3)},grates=False)
+    key_light(0.7); hob(spk=("FR",) if (T<0.74 and (FR//2)%3!=2) else (),lit={"FR":sm((T-0.72)*4)},grates=False)
     x,y,rb=BUR["FR"]; e,a=electrode_pos("FR")
     clipcam(camera(Vector((e.x-2.6,e.y-2.6,HZ+2.0)),Vector((e.x-0.3,e.y+0.4,HZ+1.0)),lens=55,fstop=2.8))
 elif SC==8:          # one knob turned, and every burner ticks at once (only the open one lights)
-    key_light(0.8); kitchen_props(); hob(spk=tuple(BUR),lit={"FR":0.8},turn={"FR":-math.radians(70)})
+    key_light(0.8); kitchen_props(); hob(spk=tuple(BUR) if (FR//2)%2==0 else (),lit={"FR":0.8},turn={"FR":-math.radians(70)})
     clipcam(camera(Vector((0,-22,24)),Vector((0,0.5,3.0)),lens=34,fstop=8.0))
 elif SC==9:          # the long lighter in the kitchen drawer: no battery, no cord
     key_light(); drawer((0,0,0)); lighter((-1.5+0*T,-0.5,0.4+2.5*sm(T*1.5)),0.18)
     clipcam(camera(Vector((2-2*T,-7,21-1.5*T)),Vector((-1.5,-0.5,1.6)),lens=38,fstop=6.0))
 elif SC==10:         # cut open: a spring and a small hammer; press - the spring loads, the hammer snaps forward and strikes the crystal
-    key_light(0.6); pr=sm(T*1.8); hit=sm((T-0.62)*14)
-    lighter((-1,0,0.0),0.0,cut=True,press=pr,hit=hit,spk=1.0 if 0.64<T<0.85 else 0.0)
+    key_light(0.6); pr=sm((T-0.3)*3.4); hit=sm((T-0.8)*14)
+    lighter((-1,0,0.0),0.0,cut=True,press=pr,hit=hit,spk=1.0 if 0.82<T<0.97 else 0.0)
     clipcam(camera(Vector((2.4,-6.2+0.8*T,2.6)),Vector((2.0,0,1.5)),lens=42,fstop=4.0))
 elif SC==11:         # the crystal makes electricity when struck: + gathers on one face, - on the other, enough for a spark
     key_light(0.5)
     q=cyl((0,0,3.0),1.6,3.2,glass("pzc",(0.88,0.9,0.93),0.04,1.3),(0,math.pi/2,0),48)
     for sx in (-1.68,1.68): cyl((sx,0,3.0),1.62,0.16,brass,(0,math.pi/2,0),48)
-    hx=2.0+3.5*(1-sm(T*2.2)); obox("ham",(hx+1.4,0,3.0),(2.6,2.4,2.4),chrome,0.2)
-    sq=sm((T-0.42)*4)
+    hx=2.0+3.5*(1-sm(T*5)); obox("ham",(hx+1.4,0,3.0),(2.6,2.4,2.4),chrome,0.2)
+    sq=sm((T-0.2)*3)
     rr=random.Random(3)
     for k in range(18):
         a=rr.uniform(0,6.28); r=rr.uniform(0,1.2); x=rr.uniform(-1.1,1.1)
         xp=x+(1.3-x)*sq; xm=x+(-1.3-x)*sq
         sph((xp,math.cos(a)*r,3.0+math.sin(a)*r-0.0),(0.17,0.17,0.17),plusM,12); sph((xm,math.cos(a+1)*r,3.0+math.sin(a+1)*r),(0.17,0.17,0.17),minusM,12)
     tubePoly(catmull([(-1.9,0,3.0),(-3.5,-0.5,3.6),(-6.0,-1.0,3.0)],10),0.1,redW); tubePoly(catmull([(1.9,0,4.6),(0.0,-0.8,5.8),(-6.0,-1.5,4.2)],10),0.1,blkW)
-    if T>0.55: spark((-6.0,-1.0,3.0),(-6.0,-1.5,4.2),11,0.04,7,0.12,6)
+    if T>0.72: spark((-6.0,-1.0,3.0),(-6.0,-1.5,4.2),11,0.04,7,0.12,6)
     obox("stand",(0,0,0.8),(6,3.6,1.6),plast,0.2)
     clipcam(camera(Vector((-2.0+1.5*T,-10.5,5.5)),Vector((-1.0,0,3.2)),lens=38,fstop=4.0))
 elif SC==12:         # 1880: a quartz crystal squeezed in a brass clamp, and the leaves of an electroscope spread apart
     key_light(0.85); curie_bench(sm(T*1.5))
-    clipcam(camera(Vector((-4+6*T,-19,9.5-0.6*T)),Vector((-0.5,0,3.6)),lens=30,fstop=6.0))
+    clipcam(camera(Vector((-3+5*T,-17,9.0-0.5*T)),Vector((0.0,0,3.4)),lens=23,fstop=6.0))
 else: raise SystemExit("unknown SCN")
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; clipcam(camera(Vector(v[:3]),Vector(v[3:6]),lens=v[6],fstop=16))
