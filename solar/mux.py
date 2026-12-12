@@ -16,7 +16,7 @@ FC=font(78); FF=font(62); FT=font(104); FT2=font(88)
 CAPY=1400                                   # caption strip: above the bottom UI band, below the subject
 F0,F1=16.40,19.40                           # follow window = the spoken follow line
 FL=["כל יום משהו חדש","תעקבו"]
-TGT={"ig":(300,1690),"tt":(985,1010)}[PLAT]; DY=0 if PLAT=="ig" else 300; SRC=(540,1300) if PLAT=="ig" else (900,1335)
+TGT={"ig":(300,1690),"tt":(985,1010)}[PLAT]; DY=0   # card sits mid-frame on every platform now that there is no arrow to aim; SRC=(540,1300) if PLAT=="ig" else (900,1335)
 def ease(x): x=max(0.0,min(1.0,x)); return 1-(1-x)**3
 def ss(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 def curve(d,a,b,k,w=10,bend=-0.35):
@@ -26,6 +26,32 @@ def curve(d,a,b,k,w=10,bend=-0.35):
     if k>0.95:
         p,q=pts[-1],pts[-3]; an=math.atan2(p[1]-q[1],p[0]-q[0])
         for s_ in (0.5,-0.5): d.line([p,(p[0]-40*math.cos(an+s_),p[1]-40*math.sin(an+s_))],fill=YEL,width=w)
+BTN={"tt":((254,44,85),"עקבו"),"ig":((0,149,246),"עקבו")}[PLAT]
+FB=font(58)
+def button(ov,tb,a):
+    """the follow button pops in under the card (soft shadow, overshoot), then a rounded check draws itself and it turns grey"""
+    if tb<0: return ov
+    k=min(1.0,tb/0.4); sc=1.12*ease(k/0.6) if k<0.6 else 1.12-0.12*ss((k-0.6)/0.4)   # grows past full size, settles back
+    done=ss((tb-0.75)/0.25); col=tuple(int(c*(1-done)+v*done) for c,v in zip(BTN[0],(70,72,78)))
+    w,h=int(360*sc),int(110*sc)
+    if h<30: return ov
+    cx,cy=540,1385+DY
+    sh=Image.new("RGBA",ov.size,(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((cx-w//2+6,cy-h//2+14,cx+w//2+6,cy+h//2+14),h//2,fill=(0,0,0,int(110*a)))
+    from PIL import ImageFilter as _IF
+    ov=Image.alpha_composite(ov,sh.filter(_IF.GaussianBlur(14)))
+    d=ImageDraw.Draw(ov); d.rounded_rectangle((cx-w//2,cy-h//2,cx+w//2,cy+h//2),h//2,fill=col+(int(255*a),))
+    d.rounded_rectangle((cx-w//2+4,cy-h//2+4,cx+w//2-4,cy-4),h//2,fill=(255,255,255,int(28*a)))
+    if done<0.5:
+        txt="+ "+BTN[1]; bb=d.textbbox((0,0),txt,font=FB); d.text((cx-(bb[2]-bb[0])/2,cy-(bb[3]-bb[1])/2-bb[1]),txt,font=FB,fill=(255,255,255,int(255*a*(1-2*done))))
+    c2=ss((tb-0.85)/0.35)
+    if c2>0:
+        p0,p1,p2=(cx-34,cy+2),(cx-8,cy+26),(cx+38,cy-24); L1=math.dist(p0,p1); L2=math.dist(p1,p2); u=c2*(L1+L2)
+        e=(p0[0]+(p1[0]-p0[0])*min(1,u/L1),p0[1]+(p1[1]-p0[1])*min(1,u/L1)); d.line([p0,e],fill=(255,255,255,int(255*a)),width=12,joint="curve")
+        if u>L1:
+            f=(u-L1)/L2; e2=(p1[0]+(p2[0]-p1[0])*f,p1[1]+(p2[1]-p1[1])*f); d.line([p1,e2],fill=(255,255,255,int(255*a)),width=12,joint="curve")
+        for pt in (p0,):
+            d.ellipse((pt[0]-6,pt[1]-6,pt[0]+6,pt[1]+6),fill=(255,255,255,int(255*a)))
+    return ov
 def follow(im,t):
     ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov); full=FL[0]+"\n"+FL[1]; n=int(max(0,t-0.15)/0.045); ls=full[:n].split("\n")
     a=ease(t/0.2)*(1-ease((t-(F1-F0-0.2))/0.2)); d.rectangle((0,0,W,H),fill=(0,0,0,int(70*a))); d.rounded_rectangle((90,1040+DY,990,1290+DY),32,fill=(10,30,22,int(215*a)))
@@ -33,7 +59,7 @@ def follow(im,t):
         bb=d.textbbox((0,0),l,font=FF); d.text((540-(bb[2]-bb[0])/2,1072+DY+i*100),l,font=FF,fill=((255,255,255) if i==0 else YEL)+(int(255*min(1,a*1.5)),))
     if n<len(full) and int(t*4)%2==0:
         bb=d.textbbox((0,0),ls[-1],font=FF); x=540-(bb[2]-bb[0])/2-14; y=1078+DY+(len(ls)-1)*100; d.rectangle((x,y,x+6,y+64),fill=(255,255,255,255))
-    if n>=len(full) and a>0.5: curve(d,SRC,TGT,ease((t-0.15-len(full)*0.045)/0.5))
+    if n>=len(full) and a>0.5: ov=button(ov,t-0.15-len(full)*0.045,a)
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
 def title(im,t):        # hook title 0.2-1.8 s: pops in, holds, fades
     if not (0.2<=t<1.9): return im
