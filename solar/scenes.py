@@ -111,9 +111,9 @@ def water_col(h):
     q=int(round(max(0,min(1,h))*15))
     if q not in _wc:
         f=q/15.0; c=tuple(BLUE[i]*(1-f)+ORNG[i]*f for i in range(3))
-        _wc[q]=mat("wat%d"%q,c,0.18,coat=0.6,emit=c,es=0.45)
+        _wc[q]=mat("wat%d"%q,c,0.2,coat=0.6,emit=c,es=0.14)
     return _wc[q]
-dropH=mat("dropH",(1.0,0.42,0.08),0.1,coat=1.0,emit=(1.0,0.45,0.08),es=2.2); dropC=mat("dropC",(0.15,0.45,1.0),0.1,coat=1.0,emit=(0.15,0.45,1.0),es=2.2)
+dropH=mat("dropH",(1.0,0.42,0.08),0.1,coat=1.0,emit=(1.0,0.45,0.08),es=1.2); dropC=mat("dropC",(0.15,0.45,1.0),0.1,coat=1.0,emit=(0.15,0.45,1.0),es=1.2)
 def strat_mat(name,level,soft=0.06):
     """water in the tank: hot (orange) on top, cold (blue) below; boundary at 'level' (0 bottom..1 top) in object Z"""
     m,nt,b=nodes_mat(name); tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sp.inputs[0])
@@ -122,7 +122,7 @@ def strat_mat(name,level,soft=0.06):
     ad=nt.nodes.new("ShaderNodeMath"); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=0.06; nt.links.new(nz.outputs["Fac"],ad.inputs[0]); nt.links.new(mr.outputs["Result"],ad.inputs[2])
     cr=nt.nodes.new("ShaderNodeValToRGB"); e0,e1=cr.color_ramp.elements; e0.position=max(0,min(1,level-soft)); e0.color=(*BLUE,1); e1.position=max(0,min(1,level+soft)); e1.color=(*ORNG,1)
     nt.links.new(ad.outputs[0],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"]); nt.links.new(cr.outputs["Color"],b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value=0.45; b.inputs["Roughness"].default_value=0.15; b.inputs["Coat Weight"].default_value=0.6
+    b.inputs["Emission Strength"].default_value=0.18; b.inputs["Roughness"].default_value=0.15; b.inputs["Coat Weight"].default_value=0.6
     return m
 # ---------------- geometry helpers ----------------
 def obox(name,loc,size,m,bw=0.04,rot=(0,0,0),parent=None):
@@ -415,7 +415,7 @@ elif SC==6:          # the whole loop in a cutaway: hot water rises into the top
 elif SC==7:          # time-lapse of a day: the sun crosses the sky, the shadow swings, the tank fills with hot water from the top down
     roof(); roof_props()
     az=-80+160*T; el=20+40*math.sin(math.pi*T)
-    sun_light(3.2,az,el); sun_disc((-40*math.sin(math.radians(az))*-1, 36*math.cos(math.radians(az*0.3)), 10+30*math.sin(math.pi*T)))
+    sun_light(2.6,az,el); sun_disc((-34+68*T, 44, 30+12*math.sin(math.pi*T)),1.8)
     heater(heat=lambda s: 0.6+0.4*T,cover=True,cut=True,open_top=1.0,level=0.85-0.6*T)
     droplets(HOT,T*2.0,6,dropH,0.21)
     camera(Vector((-30,-28,20)),Vector((0,1.0,6.5)),lens=31,fstop=8.0)
@@ -471,10 +471,10 @@ RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG
 bpy.ops.render.render(write_still=True)
 from PIL import Image, ImageFilter
 x=np.asarray(Image.open(RP).convert('RGB')).astype(np.float32)/255; os.remove(RP)
-br=np.clip((x.max(-1,keepdims=True)-0.82)/0.18,0,1)*x
+br=np.clip((x.max(-1,keepdims=True)-0.93)/0.07,0,1)*x
 gimg=Image.fromarray((br*255).astype(np.uint8)); hh,ww,_=x.shape
 g1=np.asarray(gimg.filter(ImageFilter.GaussianBlur(ww*0.006))).astype(np.float32)/255; g2=np.asarray(gimg.filter(ImageFilter.GaussianBlur(ww*0.022))).astype(np.float32)/255
-x=1-(1-x)*(1-np.clip(g1*0.8+g2*0.6,0,1))
+x=1-(1-x)*(1-np.clip(g1*0.4+g2*0.25,0,1))
 yy,xx=np.mgrid[0:hh,0:ww]; r=np.hypot((xx-ww/2)/(ww/2),(yy-hh/2)/(hh/2))
 x=x*(1-0.3*np.clip(r-0.4,0,1)**1.6)[...,None]
 k=0.5; x=(x*(1-0.07*k))**(1+0.22*k); x=x+0.05*k*np.sin((x-0.5)*np.pi)
