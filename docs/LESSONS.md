@@ -53,3 +53,4 @@
 - Channel name is now "the.dan.studio" exactly (lowercase, with dots; hashtag #thedanstudio), set by Levi 12.12.2026. The old name "מחוץ לקופסה" was spelled with ה, never "קופסא". Grep captions, title/follow cards, descriptions, pinned comments and scripts for "קופסא" before every delivery.
 - Never promise "in the next video" / a named upcoming topic unless that exact video is finished and is the very next upload. End on a loop or a question instead.
 - Narration is always ElevenLabs "EILAI - FRIENDLY" (voice_id 5ZuCTWWvxNUUVgzchR0n) on model eleven_v4, one take. Check both voice and model before generating, and read the model back from the flow (creative_get_flow shows model_id) before mixing.
+- Before suggesting topics, check what the channel already made and what line A is making now (repo folders, coordinator, memory), so Levi never picks a repeat. Zipper (5.12) and fingerprint sensor (line A, 12.12) are taken.
