@@ -57,3 +57,9 @@
 - Follow card: no arrow. A follow button pops in under the card (grows past full size and settles, soft shadow), then a rounded check draws itself and the button turns grey. Card and button sit mid-frame (y ~1040-1440), out of the bottom UI band.
 - Pre-delivery checklist, at every stage (script, stills, sample, full): facts in 2+ sources and in scope; no "next video" promise; channel the.dan.studio, spelling and grammar; voice EILAI - FRIENDLY + eleven_v4; transcribe the narration and compare word by word, screen for words that could sound rude; follow card = button only; all visual rules (realism, warm colours, proportions, motion in every shot, scene change every 5-10 s); SFX under the narration; ask "what will Levi say is wrong?" and fix it first. Report the checks in one line with each delivery.
 - Topics can be anything, not only devices (like the elevator or the camera videos). Never two videos in a row on the same theme (two phone topics, two cooling topics, two food topics), and alternate build videos with how-it-works videos across both lines. Planned order from 13.12: escalator (B), speaker build (A), 5-second rule (B), fridge build (A), overnight 100% charging (B), AC build (A), Israeli tap water (B), microwave cold middle (A).
+
+## Pace: one video at a time per line (Levi, 13.12.2026)
+- Per line/account only ONE full video renders at a time, and only after everything is approved. Never start two full renders together again (solar + igniter ran together; that was the last time).
+- While a full render runs, prepare only the NEXT single video: script, stills, 10-second sample. Its full render starts only when the line is free.
+- Never work on several future videos at once (no script for video 5 while video 1 renders) unless Levi says so.
+- Script principle (build and how-it-works): don't name the end result in the first line; open with a mystery or a relatable situation, give a reason for every step, reveal at the end.
