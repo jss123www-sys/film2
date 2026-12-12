@@ -330,7 +330,7 @@ if SC==1:            # HOOK: the heater on its roof, glowing drops climb the hot
     roof(); roof_props(); sun_light(2.4,-30,50)
     heater(cut=True,hot_h=1.0,cold_h=0.05)
     droplets(HOT,T*0.9,6,dropH,0.21); droplets(COLD,1-T*0.9,5,dropC,0.2)
-    sun_disc((-26,34,34)); rays(9,(0,-1.5,5.6),(-26,34,34),5.0,2.5,0.75,3+FR//4)
+    sun_disc((-26,34,34))
     a=math.radians(-28+12*T); r=33-5*T
     camera(Vector((r*math.sin(a),-r*math.cos(a),13.5-1.5*T)),Vector((0.6,0.2,6.4)),lens=34,fstop=7.0)
 elif SC==2:          # "let's take it apart": collector glass lifts off and slides away, the tank's upper shell rises
@@ -342,7 +342,7 @@ elif SC==3:          # inside the collector: thin pipes over the black plate; th
     front=T*1.15
     collector(-2.95,lambda s: 1.0 if s<front-0.05 else (0.0 if s>front+0.05 else 0.5),0,False); collector(2.95,lambda s: 1.0 if s<front-0.12 else (0.0 if s>front else 0.5),0,False)
     stand()
-    sun_disc((-18,30,40)); rays(14,(0,-1.0,5.2),(-18,30,40),5.5,3.5,0.7,5+FR//4)
+    sun_disc((-18,30,40))
     p=pw(0,PL*0.45,0); camera(p+ND*15.5+Vector((-3.0+2.0*T,-1.0,1.0)),p+Vector((0.5,0,0)),lens=30,fstop=6.0)
 elif SC==4:          # macro: a giant glass pipe of water - hot molecules spread apart and rise, cold ones pack together and sink
     R2=random.Random(11)
@@ -418,7 +418,7 @@ elif SC in (11,12):  # roofs pop up on the table one after another, each with a 
 else: raise SystemExit("unknown SCN")
 for _o in bpy.data.objects:
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False if (_o.data.type=='AREA' and not _o.get('keepgloss')) else _o.visible_glossy
-    if _o.type=='LIGHT' and _o.data.type=='POINT': _o.visible_glossy=False
+    if _o.type=='LIGHT' and _o.data.type=='POINT': _o.visible_glossy=False; _o.visible_transmission=False
 if os.environ.get("NORENDER"): print("BUILD OK",SC,len(bpy.data.objects)); raise SystemExit(0)
 S.cycles.samples=SMP
 RP=os.path.splitext(OUT)[0]+'_raw.png'; S.render.image_settings.file_format='PNG'; S.render.filepath=RP
