@@ -8,6 +8,14 @@ head,tail=src.split("# ---------------- scenes ----------------")
 exec(head)
 post=tail.split('if os.environ.get("NORENDER"):')[1]
 SC=int(os.environ.get("SCN","1")); U=sm(T)
+SPK_CORE=emit("spkCore",(0.85,0.92,1.0),30); SPK_HALO=emit_fade("spkHalo",(0.35,0.55,1.0),5,0.35); SPK_W=1.0
+def spark(a,b,seed=1,r=0.035,n=9,amp=0.18,le=60):
+    # a thin, sharp lightning line (the old thick tube read as a white cloud): bright core + faint blue halo
+    a=Vector(a); b=Vector(b); d=b-a; rr=random.Random(seed); side=d.orthogonal().normalized(); up=d.cross(side).normalized()
+    n=max(n,10); amp=max(amp,0.06)
+    pts=[a+d*(k/n)+(side*rr.uniform(-amp,amp)+up*rr.uniform(-amp,amp))*(0 if k in (0,n) else 1) for k in range(n+1)]
+    tubePoly(pts,0.012*SPK_W,SPK_CORE,4); tubePoly(pts,0.04*SPK_W,SPK_HALO,4)
+    light('POINT',tuple((a+b)/2),min(le,12)*SPK_W,(0.6,0.75,1.0),size=0.1)
 def lerp(a,b,u): return tuple(a[i]+(b[i]-a[i])*u for i in range(len(a)))
 def key_light(e=1.0):
     sb=light('AREA',(0,-6,40),700*e,(1.0,0.97,0.92),size=36); sb.data.shape='RECTANGLE'; sb.data.size_y=20; sb['keepgloss']=1
@@ -34,7 +42,7 @@ def kitchen(counter=True):
     nt.links.new(mp.outputs["Vector"],bk.inputs["Vector"]); nt.links.new(bk.outputs["Color"],b.inputs["Base Color"])
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.4; nt.links.new(bk.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     b.inputs["Roughness"].default_value=0.2; b.inputs["Coat Weight"].default_value=0.5
-    obox("wall",(0,24.5,14),(96,1.0,30),m,0.0)
+    obox("wall",(0,24.5,28),(96,1.0,60),m,0.0)
     wd=_wood("cab",(0.42,0.26,0.14),9,'X')
     for cx in (-34,-17,17,34): obox("cab",(cx,21.0,24),(16,6,10),wd,0.2); obox("knobC",(cx+(5 if cx<0 else -5),17.9,20.5),(1.6,0.3,0.4),inox,0.1)
     obox("hood",(0,21.5,25),(30,6,6),inox,0.3); obox("hoodC",(0,22.5,33),(10,4,10),inox,0.2)
@@ -64,13 +72,13 @@ def soft_spark(a,b):
 if SC in (1,12):   # hook / ending: a big spark jumps from the white stick to the burner (ending: the gas is already lit)
     key_light(0.8); kitchen(); BIGSPARK=True
     soft_spark(12,22); hob(spk=("FR",),lit={"FR":1.0 if SC==12 else 0.0},turn={"FR":-math.radians(60)},grates=False)
-    o=(tipF.x-3.4,tipF.y-3.6,HZ+3.6) if SC==1 else (tipF.x-3.0,tipF.y-3.2,HZ+3.2)
-    o2=(tipF.x-2.6,tipF.y-2.8,HZ+3.0)
+    o=(tipF.x-2.7,tipF.y-2.9,HZ+3.0) if SC==1 else (tipF.x-3.0,tipF.y-3.2,HZ+3.2)
+    o2=(tipF.x-2.1,tipF.y-2.3,HZ+2.5)
     tg=tipF.lerp(Vector((eF.x,eF.y,HZ+0.9)),0.6)
     cam(lerp(o,o2,U) if SC==1 else lerp(o2,o,U),tuple(tg),lens=40,fstop=3.5,e=0.6)
 elif SC==2:        # "let's lift the hob": the top rises and tilts back, the inside shows
     key_light(); kitchen(); hob(lift=0.35+0.4*U)
-    cam(lerp((-10,-30,24),(-8,-27,22),U),(0,-1,5.5),lens=34,fstop=5.0,e=0.5)
+    cam(lerp((-12,-36,22),(-10,-33,21),U),(0,0,9.0),lens=32,fstop=5.0,e=0.5)
 elif SC==3:        # the white stick beside the burner, cut open: a metal wire runs through it
     key_light(0.8); kitchen(); hob(lift=1.0,cutE="FL")
     e,a=electrode_pos("FL")
@@ -97,10 +105,10 @@ elif SC==8:        # macro: the strong electricity jumps through the air from th
     side=Vector((math.cos(aF+math.pi/2),math.sin(aF+math.pi/2),0))
     c=tipF-side*3.2+Vector((0,0,0.6)); cam(lerp(tuple(c-side*0.5),tuple(c),U),tuple(tipF+Vector((0,0,-0.1))),lens=55,fstop=3.0,e=0.5)
 elif SC==9:        # one knob, every burner ticks at once
-    key_light(0.8); kitchen(); BIGSPARK=True; hob(spk=tuple(BUR),lit={"FR":0.8},turn={"FR":-math.radians(70)})
-    cam(lerp((0,-20,23),(0,-18,21),U),(0,0.5,3.0),lens=36,fstop=5.0,e=0.5)
+    key_light(0.7); kitchen(); BIGSPARK=True; SPK_W=4.0; hob(spk=tuple(BUR),lit={"FR":0.8},turn={"FR":-math.radians(70)},grates=False)
+    cam(lerp((0,-17,24),(0,-15.5,22),U),(0,0.5,3.0),lens=30,fstop=5.0,e=0.5)
 elif SC==10:       # the long lighter in the kitchen drawer
-    key_light(); kitchen(counter=False); drawer((0,0,0)); lighter((-1.5,-0.5,0.4+2.5*sm(0.6+0.4*U)),0.18)
+    key_light(); kitchen(counter=False); drawer((0,0,0)); obox("ctrB",(0,16,3.0),(96,17,6.0),mat("stone2",(0.42,0.4,0.37),0.3,coat=0.4,noise=0.25,nscale=18),0.15); lighter((-1.5,-0.5,0.4+2.5*sm(0.6+0.4*U)),0.18)
     cam(lerp((-1,-12,17),(-1,-10,15.5),U),(-1.5,-0.5,3.0),lens=36,fstop=4.5,e=0.5)
 elif SC==11:       # inside the lighter: a small hammer hits a small special stone, and the hit makes electricity
     key_light(0.6); kitchen(counter=False)
@@ -110,6 +118,6 @@ elif SC==11:       # inside the lighter: a small hammer hits a small special sto
     for o in bpy.data.objects:   # the stone is the one thing in gold, it is what the narrator names
         if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0]=='pzs':
             o.data.materials[0]=mat("stoneH",(1.0,0.7,0.2),0.3,coat=0.6,emit=(1.0,0.6,0.15),es=1.4)
-    cam(lerp((1.0,-4.4,3.9),(0.9,-3.8,3.5),U),(0.9,0.1,1.75),lens=55,fstop=3.6,e=0.5)
+    cam(lerp((1.6,-6.2,3.9),(1.5,-5.6,3.6),U),(1.6,0.1,1.7),lens=45,fstop=4.0,e=0.5)
 else: raise SystemExit("unknown SCN")
 exec('if os.environ.get("NORENDER"):'+post)
