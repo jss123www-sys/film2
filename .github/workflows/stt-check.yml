@@ -1,0 +1,31 @@
+name: stt-check
+on:
+  workflow_dispatch:
+    inputs:
+      file: { description: 'audio path in repo', required: true }
+      cuts: { description: 'space separated start:dur pairs', default: '0:6' }
+      branch: { description: 'output branch', default: 'stt-out' }
+jobs:
+  stt:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+          pip install -q faster-whisper
+          mkdir -p /tmp/o && i=0
+          for c in ${{ inputs.cuts }}; do s=${c%%:*}; d=${c##*:}; ffmpeg -v error -y -i "${{ inputs.file }}" -ss $s -t $d /tmp/o/c$i.wav; i=$((i+1)); done
+          python3 - <<'P' > /tmp/o/out.txt
+          from faster_whisper import WhisperModel
+          import glob
+          for size in ("medium","large-v3"):
+              m=WhisperModel(size,device="cpu",compute_type="int8")
+              for f in sorted(glob.glob('/tmp/o/c*.wav')):
+                  seg,_=m.transcribe(f,language="he",beam_size=5)
+                  print(size,f.split('/')[-1]," ".join(s.text for s in seg),flush=True)
+          P
+          cat /tmp/o/out.txt
+          cd /tmp/o && rm -f *.wav && git init -q -b ${{ inputs.branch }} && git config user.name film-bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm stt
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
