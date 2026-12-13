@@ -48,7 +48,7 @@ elif SC==2:
     xm=(XA+XB)/2; cam(lerp((xm-5,-10.5,zpath(xm)+1.2),(xm-3.5,-9.0,zpath(xm)+0.4),U),(xm+1,0,zpath(xm)-1.2),lens=22)
 elif SC==3:   # camera travels along the chain loop
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
-    x=XA-2+(XB-XA+4)*U; cam((x-2.5,-6.5,zpath(x)-0.8),(x+2,0,zpath(x)-1.3),lens=20,fstop=5.0)
+    x=XA+3.0+(XB-XA-1.0)*U; cam((x-2.5,-6.5,zpath(x)-0.8),(x+2,0,zpath(x)-1.3),lens=20,fstop=5.0)
 elif SC==4:   # motor and gearbox at the top
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
     zt=zpath(XU)-HC-RS; cam(lerp((XU-7.5,-8.5,zt+1.5),(XU-6.5,-7.0,zt+1.0),U),(XU-1.6,0,zt-0.2),lens=26,fstop=5.5)
