@@ -36,12 +36,12 @@ def step_mesh2():
     wf=hl(ORANGE,1.2) if 'wheels' in HL else wheelM; wt=hl(BLUE,1.2) if 'wheels' in HL else wheelM
     for m in (stepM,dark,yel,riserM,wf,axleM,wt): me.materials.append(m)
     return me
-def steps2(hero_x=None):
+def steps2(hero_x=None,inv=False):
     me=step_mesh2(); hero=None; best=1e9
     for k in range(NST):
         x,z,ang=chain_at(k*PST+SHIFT)
         o=bpy.data.objects.new("step%d"%k,me); bpy.context.collection.objects.link(o); o.location=(x,0,z); o.rotation_euler=(0,ang,0)
-        if hero_x is not None and abs(ang)<0.01 and abs(x-hero_x)<best: best=abs(x-hero_x); hero=o
+        if hero_x is not None and abs(ang-(math.pi if inv else 0))<0.01 and abs(x-hero_x)<best: best=abs(x-hero_x); hero=o
     if hero is not None:
         hm=hl(GOLD,0.9,0.35,0.6)
         for s in hero.material_slots:
@@ -53,9 +53,9 @@ def tracks2():
     X=xs(XL,XU,0.1)
     for sy in (-1,1):
         yc=sy*(SW/2+0.18); yt=sy*(SW/2-0.4)
-        tubePoly([(x,yc,zpath(x)-HC-0.22) for x in X],0.07,rc,res=6)
-        tubePoly([(x+PST*0.85,yt,zpath(x)-HC-0.2) for x in X],0.07,rt,res=6)
-        tubePoly([(x,yc,zpath(x)-HC-2*RS+0.22) for x in X],0.07,rc,res=6)
+        tubePoly([(x,yc,zpath(x)-HC-0.22) for x in X],0.11,rc,res=6)
+        tubePoly([(x+PST*0.85,yt,zpath(x)-HC-0.2) for x in X],0.11,rt,res=6)
+        tubePoly([(x,yc,zpath(x)-HC-2*RS+0.22) for x in X],0.11,rc,res=6)
 def cut_near(keep_hand=False):
     keep=('low','land','lgroove','comb','tooth','band','pit','up','edge','post','step','spr','chain')
     for o in list(bpy.data.objects):
@@ -79,6 +79,18 @@ def dim_yellow():
     for m in bpy.data.materials:
         if m.name.split('.')[0]=='yel':
             b=m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value=(0.32,0.27,0.12,1); b.inputs["Coat Weight"].default_value=0.0
+def drive_unit(ang):
+    mx=XU+3.6; mz=ZT-0.9; mtr=MOTOR_M if 'MOTOR_M' in globals() else brushed("motorM",(0.2,0.24,0.22),0.35,'Y')
+    cyl((mx,-0.6,mz),0.75,2.4,mtr,rot=(math.radians(90),0,0))
+    for i in range(12): cyl((mx,-0.6-1.1+i*0.2,mz),0.82,0.05,dark,rot=(math.radians(90),0,0))
+    obox("tbox",(mx,-0.6,mz+0.95),(0.7,0.8,0.5),mtr,0.06)
+    for sy in (-1.5,0.3): obox("foot",(mx,sy,mz-0.8),(1.3,0.35,0.3),dark,0.04)
+    obox("bed",(mx,-0.6,mz-1.0),(1.8,3.2,0.2),dark,0.04)
+    obox("gearbox",(mx,1.2,mz),(1.7,1.3,1.7),GB_M if 'GB_M' in globals() else mat("gbM",(0.18,0.2,0.22),0.4,metal=0.5),0.1)
+    cyl((mx,2.0,mz),0.45,0.25,axleM,rot=(math.radians(90),0,ang))
+    dm=DRV_M if 'DRV_M' in globals() else dark
+    tubePoly([(mx,2.0,mz+0.45),(XU,2.0,ZT+0.55),(XU-0.55,2.0,ZT),(XU,2.0,ZT-0.55),(mx,2.0,mz-0.45),(mx+0.45,2.0,mz),(mx,2.0,mz+0.45)],0.07,dm)
+    cyl((XU,2.0,ZT),0.6,0.22,axleM,rot=(math.radians(90),0,ang))
 def lights_base():
     k=light('AREA',(-30,-34,34),750,(1.0,0.88,0.72),size=16); aim(k,(0,0,8)); k['keepgloss']=1
     f=light('AREA',(30,-20,18),500,(0.7,0.8,1.0),size=14); aim(f,(0,0,8))
@@ -91,7 +103,7 @@ def key_on(c,t,e=1.0,side=(-0.35,0.0,0.55)):
 def inner_lights():
     for xi in (XA-2,(XA+XB)/2-4,(XA+XB)/2+4,XU-1):
         l=light('AREA',(xi,-9,zpath(xi)-0.6),140,(1.0,0.93,0.84),size=6); aim(l,(xi,0,zpath(xi)-1.3)); l['keepgloss']=1
-def build(cut=False,lift=1.0,hero_x=None,keep_hand=False):
+def build(cut=False,lift=1.0,hero_x=None,keep_hand=False,inv=False):
     floors(); balustrade(); mall()
     for _l in bpy.data.objects:
         if _l.type=='LIGHT' and _l.get('shop'): _l.data.energy*=0.35
@@ -107,17 +119,15 @@ def build(cut=False,lift=1.0,hero_x=None,keep_hand=False):
                 if o.name.split('.')[0]=='clad' and min((o.matrix_world@Vector(v)).y for v in o.bound_box)<-HY:
                     o.location.z+=lift*14; o.location.y-=lift*3; o.rotation_euler.x=-lift*0.35
         else: cut_near(keep_hand)
-    if HL and not ({'comb'}&HL): dim_yellow()
-    hero=steps2(hero_x)
+    if HL: dim_yellow()
+    hero=steps2(hero_x,inv)
+    global MOTOR_M,GB_M,DRV_M
+    if 'motor' in HL: MOTOR_M=hl((0.15,0.75,0.35),0.6,0.35,0.5); GB_M=hl((0.15,0.6,0.3),0.4,0.4,0.5); DRV_M=hl((0.15,0.75,0.35),0.8)
     sm_=hl(ORANGE,1.3) if 'spr' in HL else None
     sprocket(XU,ZT,-SHIFT/RS,sm_); sprocket(XL,zpath(XL)-HC-RS,-SHIFT/RS,sm_); drive_unit(-SHIFT/RS)
     chain_links(SHIFT,hl(ORANGE,1.5,0.35,0.7) if 'chain' in HL else None)
-    if 'motor' in HL:
-        for o in bpy.data.objects:
-            if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0] in ('motorM','gbM'):
-                o.data.materials[0]=hl((0.15,0.75,0.35),0.8,0.35,0.5)
     if 'comb' in HL:
-        cm=hl(GOLD,0.7,0.3,0.2)
+        cm=hl((1.0,0.6,0.05),0.5,0.3,0.2)
         for o in bpy.data.objects:
             if o.name.split('.')[0] in ('comb','tooth') and o.location.x>0: o.data.materials[0]=cm
     if 'hand' in HL:
@@ -129,91 +139,98 @@ def build(cut=False,lift=1.0,hero_x=None,keep_hand=False):
 def cam(c,t,lens=30,fstop=6.0,e=1.0):
     camera(Vector(c),Vector(t),lens=lens,fstop=fstop); key_on(c,t,e)
 lights_base()
-if SC==1:    # hook: top landing, one step about to vanish, slow push-in
-    build(hero_x=XC1-1.2)
-    t=(XC1-0.6,0,ZZ+0.1); cam(lerp((XC1-4.4,0.0,ZZ+3.0),(XC1-3.4,0.0,ZZ+2.5),U),t,lens=30,fstop=3.5)
-elif SC==2:  # low front at the comb: the step slides under the teeth (reverse angle, 180 deg from shot 1)
-    build()
-    cam(lerp((XC1+2.8,1.2,ZZ+1.3),(XC1+2.3,1.0,ZZ+1.0),U),(XC1-0.6,0,ZZ+0.0),lens=36,fstop=3.2)
+if SC==1:    # hook: riding up, the steps ahead go flat and slide under the glowing teeth plate at the top
+    HL.update({'comb'}); xs_=XB-2.5; build(hero_x=XC1-1.6)
+    cam(lerp((xs_-0.8,0.5,zpath(xs_-0.8)+3.6),(xs_,0.5,zpath(xs_)+3.4),U),(XC1-0.4,0,ZZ+0.1),lens=32,fstop=4.0)
+elif SC==2:  # reverse angle from the landing: the treads slide under the teeth
+    HL.update({'comb'}); build()
+    cam(lerp((XC1+3.0,1.4,ZZ+1.9),(XC1+2.5,1.1,ZZ+1.5),U),(XC1-0.3,0,ZZ+0.0),lens=40,fstop=3.2)
 elif SC==3:  # wide 3/4: the near side panels lift off
-    build(cut=True,lift=0.15+0.2*U)
-    cam(lerp((-21,-23,11),(-19,-21,10.5),U),(3,0,7.5),lens=28,fstop=4.0,e=0.6)
-elif SC==4:  # side cutaway, chain highlighted, camera tracks one link
+    build(cut=True,lift=0.45+0.4*U)
+    cam(lerp((-21,-25,11),(-19,-23,10.5),U),(2,-1,8.0),lens=28,fstop=4.0,e=0.6)
+elif SC==4:  # side cutaway, the chain highlighted, close enough to see its links
     HL.update({'chain'}); build(cut=True)
-    x=XA+2+5*U; cam((x-1.0,-7.2,zpath(x)+0.2),(x,-2.6,zpath(x)-0.8),lens=30,fstop=5.0)
-elif SC==5:  # bicycle chain on its two gears (match cut)
-    for o in list(bpy.data.objects):
-        if o.type in ('MESH','CURVE') and o.location.z>0.2: pass
+    x=XA+3+3*U; cam((x-0.6,-6.0,zpath(x)+0.0),(x,-2.6,zpath(x)-0.6),lens=42,fstop=4.5)
+elif SC==5:  # match cut: a bicycle chain on its two gears, standing on the mall floor (real blurred background)
+    floors(); mall()
+    for _l in bpy.data.objects:
+        if _l.type=='LIGHT' and _l.get('shop'): _l.data.energy*=0.35
+    BX,BY=-20.0,-9.0
     blk=mat("bk",(0.02,0.02,0.022),0.35,metal=0.8); chm=hl(ORANGE,1.2,0.3,0.8); fr=mat("frame",(0.05,0.25,0.55),0.25,coat=1.0)
-    cz=4.2; R1,R2,dx=2.2,0.9,7.0
+    cz=Z0+4.2; R1,R2,dx=2.2,0.9,7.0
     def gear(xc,r,n,ang):
         me=bpy.data.meshes.new("g"); bm_=bmesh.new(); pts=[]
         for i in range(n*2):
-            a=ang+math.pi*i/n; rr=r+0.14 if i%2==0 else r-0.04; pts.append((xc+rr*math.cos(a),cz+rr*math.sin(a)))
-        f=[bm_.verts.new((p[0],-0.08,p[1])) for p in pts]; b=[bm_.verts.new((p[0],0.08,p[1])) for p in pts]
+            a=ang+math.pi*i/n; rr=r+0.14 if i%2==0 else r-0.04; pts.append((BX+xc+rr*math.cos(a),cz+rr*math.sin(a)))
+        f=[bm_.verts.new((p[0],BY-0.08,p[1])) for p in pts]; b=[bm_.verts.new((p[0],BY+0.08,p[1])) for p in pts]
         bm_.faces.new(f); bm_.faces.new(b[::-1])
         for i in range(len(pts)): bm_.faces.new((f[i],f[(i+1)%len(pts)],b[(i+1)%len(pts)],b[i]))
         bmesh.ops.recalc_face_normals(bm_,faces=bm_.faces); bm_.to_mesh(me); o=bpy.data.objects.new("g",me); bpy.context.collection.objects.link(o); o.data.materials.append(brushed("gear",(0.6,0.6,0.62),0.2,'Y'))
-        cyl((xc,0,cz),r*0.45,0.3,blk,rot=(math.radians(90),0,0))
+        cyl((BX+xc,BY,cz),r*0.45,0.3,blk,rot=(math.radians(90),0,0))
     gear(0,R1,40,SHIFT*0.3); gear(dx,R2,16,SHIFT*0.7)
-    # chain: upper and lower straight runs + arcs, links as small rounded plates
     pth=[]
     for i in range(41): a=math.pi/2+math.pi*i/40; pth.append((R1*math.cos(a),cz+R1*math.sin(a)))
     for i in range(41): a=-math.pi/2+math.pi*i/40; pth.append((dx+R2*math.cos(a),cz+R2*math.sin(a)))
-    pth.append(pth[0]); P=[Vector((p[0],0,p[1])) for p in pth]
+    pth.append(pth[0]); P=[Vector((BX+p[0],BY,p[1])) for p in pth]
     Ls=[0.0]
     for a,b in zip(P,P[1:]): Ls.append(Ls[-1]+(b-a).length)
-    k=0; s=(SHIFT*0.3)%0.32
-    while s<Ls[-1]-0.01:
-        p=along(P,s/Ls[-1]); q=along(P,min(1,(s+0.3)/Ls[-1])); d=q-p; a=math.atan2(d.z,d.x)
-        for y in (-0.12,0.12): obox("bl",(((p+q)/2).x,y,((p+q)/2).z),(0.34,0.04,0.16),chm,0.03,rot=(0,-a,0))
-        cyl((p.x,0,p.z),0.07,0.3,blk,rot=(math.radians(90),0,0),seg=12); s+=0.32
-    tubePoly([(0,0.35,cz),(dx,0.35,cz)],0.18,fr); tubePoly([(0,0.35,cz),(3.0,0.35,cz+5.5)],0.2,fr)
-    tubePoly([(0,-0.3,cz),(-0.6,-0.3,cz-1.8),(-1.6,-0.3,cz-3.2)],0.13,blk)
-    tubePoly([(dx*0.55,0.35,cz),(dx*0.5+0.8,1.2,0.05)],0.09,blk)     # kickstand to the table
-    tubePoly([(0,-0.5,cz),(-0.2,-0.6,cz-0.1)],0.05,blk); obox("pedal",(-1.6,-0.9,cz-3.2),(1.2,0.8,0.15),blk,0.05)
-    cam(lerp((3.4,-17.5,cz+2.0),(3.4,-15.5,cz+1.6),U),(3.3,0,cz),lens=26,fstop=4.0)
+    s_=(SHIFT*0.3)%0.32
+    while s_<Ls[-1]-0.01:
+        p=along(P,s_/Ls[-1]); q=along(P,min(1,(s_+0.3)/Ls[-1])); d=q-p; a=math.atan2(d.z,d.x)
+        for y in (-0.12,0.12): obox("bl",(((p+q)/2).x,BY+y,((p+q)/2).z),(0.34,0.04,0.16),chm,0.03,rot=(0,-a,0))
+        cyl((p.x,BY,p.z),0.07,0.3,blk,rot=(math.radians(90),0,0),seg=12); s_+=0.32
+    tubePoly([(BX,BY+0.35,cz),(BX+dx,BY+0.35,cz)],0.18,fr); tubePoly([(BX,BY+0.35,cz),(BX+3.0,BY+0.35,cz+5.5)],0.2,fr)
+    tubePoly([(BX,BY-0.3,cz),(BX-0.6,BY-0.3,cz-1.8),(BX-1.6,BY-0.3,cz-3.2)],0.13,blk)
+    tubePoly([(BX+dx*0.55,BY+0.35,cz),(BX+dx*0.5+0.8,BY+1.2,Z0+0.05)],0.09,blk)
+    obox("pedal",(BX-1.6,BY-0.9,cz-3.2),(1.2,0.8,0.15),blk,0.05)
+    cam(lerp((BX+3.4,BY-17.5,cz+2.0),(BX+3.4,BY-15.5,cz+1.6),U),(BX+3.3,BY,cz),lens=26,fstop=3.5)
 elif SC==6:  # pull out: the whole chain loop, from the low end, both sprockets
     HL.update({'chain'}); build(cut=True)
     cam(lerp((-19,-15,5.0),(-21,-17,5.5),U),(1,-2.6,6.5),lens=34,fstop=4.5,e=0.8)
-elif SC==7:  # crane up to the motor: motor centred and highlighted
+elif SC==7:  # the motor at the top, beyond the steps, whole and centred
     HL.update({'motor'}); build(cut=True)
-    mx=XU-3.2; mz=ZT-0.6; cam(lerp((mx-1.5,-7.5,mz-0.6),(mx-1.2,-6.6,mz+0.4),U),(mx,-1.0,mz),lens=36,fstop=4.0)
-elif SC==8:  # sprocket teeth grab the chain links
-    HL.update({'chain'}); build(cut=True)
-    cam(lerp((XU-1.2,-7.0,ZT+0.2),(XU-0.9,-6.2,ZT+0.1),U),(XU,-2.6,ZT),lens=32,fstop=4.0)
-elif SC==9:  # calm wide while the follow card shows (subject in the upper half)
+    mx=XU+3.6; mz=ZT-0.9; cam(lerp((mx-2.0,-8.2,mz-0.4),(mx-1.6,-7.0,mz+0.5),U),(mx-0.6,-0.2,mz),lens=34,fstop=4.5)
+elif SC==8:  # motor turns the toothed wheel by a short chain; the toothed wheel pulls the step chain
+    HL.update({'chain','motor'}); build(cut=True)
+    cam(lerp((XU+0.6,-9.0,ZT+0.6),(XU+0.8,-8.0,ZT+0.4),U),(XU+1.6,-0.5,ZT-0.3),lens=34,fstop=5.0)
+elif SC==9:  # calm view from the bottom while the follow card shows (new low angle)
     build(cut=True)
-    cam(lerp((-12,-24,6),(-9,-25,6),U),(1,0,9.0),lens=30,fstop=4.0,e=0.6)
+    cam(lerp((XN0-9,-9,Z0+2.2),(XN0-8,-8,Z0+2.0),U),(2,0,9.0),lens=28,fstop=4.0,e=0.6)
 elif SC==10: # push in to one step at the bottom bend: a flat step becoming a stair
     hx=XA-1.0; build(cut=True,hero_x=hx)
     cam(lerp((hx-2.5,-9.0,zpath(hx)+2.5),(hx-1.6,-6.8,zpath(hx)+1.6),U),(hx+0.8,-1.0,zpath(hx)+0.2),lens=34,fstop=5.0)
 elif SC==11: # under the step: four wheels on two rails (orange = front wheels, blue = trailing wheels)
     HL.update({'rails','wheels'}); xm=(XA+XB)/2; build(cut=True,hero_x=xm)
     o=(xm-2.3+0.8*U,-5.6,zpath(xm)-1.9+0.4*U); cam(o,(xm+0.4,-2.4,zpath(xm)-0.6),lens=30,fstop=5.0)
-elif SC==12: # side, camera rides with one step: the rails spread, the neighbour drops
-    HL.update({'rails','wheels'}); xm=(XA+XB)/2-1+1.5*U; build(cut=True,hero_x=xm)
-    cam((xm+0.4,-9.5,zpath(xm)-0.2),(xm+0.4,-2.6,zpath(xm)-0.4),lens=34,fstop=8.0)
-elif SC==13: # top end: rails come together, steps go flat
-    HL.update({'rails','wheels'}); build(cut=True,hero_x=XB+1.5)
-    cam(lerp((XU-6,-11,ZT+1.6),(XU-5,-10,ZT+1.2),U),(XU-3.2,-2.6,ZT+0.8),lens=30,fstop=7.0)
-elif SC==14: # under the floor: steps travel back down upside down
-    HL.update({'chain'}); build(cut=True)
-    cam(lerp((XU-5.5,-6.5,ZT-2.2),(XU-6.5,-6.0,ZT-2.0),U),(XU-3.0,-0.5,ZT-0.8),lens=28,fstop=6.0)
-elif SC==15: # the part with the teeth, close and centred, highlighted
+elif SC==12: # side, tight on the bottom bend: the two rails run together on the flat and spread apart up the slope
+    HL.update({'rails','wheels'}); xm=XA+0.5+1.0*U; build(cut=True,hero_x=xm)
+    for o in list(bpy.data.objects):   # the floor in front of the pit is cut away too, to see the rails below floor level
+        n=o.name.split('.')[0]
+        if n in ('lowfloor','lowedge','band'):
+            bb=[o.matrix_world@Vector(v) for v in o.bound_box]
+            if n=='lowedge' or (max(v.y for v in bb)<-3.0 and max(v.x for v in bb)<XA+7): bpy.data.objects.remove(o,do_unlink=True)
+    cam((xm+0.2,-7.0,zpath(xm)+0.3),(xm+0.2,-2.6,zpath(xm)-0.7),lens=46,fstop=6.0)
+elif SC==13: # top bend: the rails come back together and the steps go flat
+    HL.update({'rails','wheels'}); x0=XB+0.5; build(cut=True,hero_x=x0)
+    cam(lerp((x0-0.6,-7.6,zpath(x0)+0.3),(x0-0.2,-7.0,zpath(x0)+0.2),U),(x0,-2.6,zpath(x0)-0.7),lens=44,fstop=5.0)
+elif SC==14: # from below: past the top wheel the steps hang upside down and travel back down (one in gold)
+    build(cut=True,hero_x=XU-2.5,inv=True)
+    l=light('AREA',(XU-3,-5,ZT-4),300,(1.0,0.93,0.84),size=4); aim(l,(XU-2,0,ZT-1))
+    cam(lerp((XU-4.8,-6.8,ZT-2.8),(XU-4.4,-6.2,ZT-2.6),U),(XU-2.0,-0.5,ZT-1.0),lens=30,fstop=5.0)
+elif SC==15: # the part with the teeth (orange glow), close: its teeth sit in the grooves of the step
     HL.update({'comb'}); build()
-    cam(lerp((XC1+2.4,-2.2,ZZ+1.9),(XC1+1.9,-1.8,ZZ+1.5),U),(XC1-0.1,0,ZZ+0.05),lens=40,fstop=3.5)
-elif SC==16: # teeth in the grooves, a shoe toe stops at the teeth
+    cam(lerp((XC1-2.2,-2.1,ZZ+1.5),(XC1-1.8,-1.8,ZZ+1.2),U),(XC1-0.35,0,ZZ+0.02),lens=46,fstop=3.2)
+elif SC==16: # a shoe toe rides up to the teeth and is lifted off, not pulled in
     HL.update({'comb'}); build()
     exec(open(os.path.join(HERE,'shoe.py')).read())
-    sh=make_shoe(1.45); sh.location=(XC1-1.6+0.3*U,0.4,ZZ+0.02)
-    cam(lerp((XC1+1.6,-2.4,ZZ+1.4),(XC1+1.3,-2.0,ZZ+1.1),U),(XC1-0.2,0.3,ZZ+0.15),lens=38,fstop=3.4)
-elif SC==17: # same motor drives the handrail
+    sh=make_shoe(1.45); sh.location=(XC1-1.9+0.3*U,0.2,ZZ+0.02)
+    cam(lerp((XC1-0.3,-2.9,ZZ+0.9),(XC1-0.2,-2.5,ZZ+0.7),U),(XC1-0.5,0.4,ZZ+0.2),lens=40,fstop=3.4)
+elif SC==17: # same motor, second chain: the handrail wheel turns with it
     HL.update({'motor','hand'}); build(cut=True,keep_hand=True)
-    cam(lerp((XU-7.0,-11.0,ZT+0.8),(XU-8.5,-13.0,ZT+1.8),U),(XU-3.5,-2.4,ZT+1.2),lens=30,fstop=4.5)
-elif SC==18: # ending: dive under the top floor after an upside-down step, back toward shot 1's framing
-    build(cut=True)
-    cam(lerp((XU-2.2,-10.5,ZZ+0.2),(XU-1.6,-9.5,ZZ-0.6),U),(XU-0.6,-1.5,ZT+0.2),lens=30,fstop=5.0)
+    cam(lerp((XU+1.6,-12.5,ZT+0.4),(XU+1.4,-11.5,ZT+0.6),U),(XU+1.2,-2.0,ZT+0.4),lens=32,fstop=5.0)
+elif SC==18: # ending: pull out along the slope: steps up on top, the same steps upside down underneath
+    build(cut=True,hero_x=XB-3,inv=True)
+    xm=XB-3; cam(lerp((xm-1.5,-8.0,zpath(xm)-1.0),(xm-3.5,-12.0,zpath(xm)-0.4),U),(xm,-2.0,zpath(xm)-1.6),lens=32,fstop=5.0)
 for _o in bpy.data.objects:
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False; _o.visible_transmission=False
 if os.environ.get("DBGCAM"):
