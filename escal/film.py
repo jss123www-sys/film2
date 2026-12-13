@@ -4,7 +4,7 @@ import os, runpy
 HERE=os.path.dirname(os.path.abspath(__file__))
 RFPS=15
 SHOTS=[("hook",4.97,1),("lift",1.44,2),("chain",5.34,3),("motor",4.90,4),("follow",2.74,5),("flat",4.54,6),
-       ("wheels",3.89,7),("side",5.41,8),("ends",7.13,9),("comb",6.85,10),("rail",4.18,11),("pier",4.47,12),("back",3.84,13)]
+       ("wheels",3.89,7),("side",5.41,8),("ends",7.13,9),("comb",6.85,10),("rail",4.18,11),("pier",4.09,12),("back",3.90,13)]
 NFR=[int(round(d*RFPS)) for _,d,_ in SHOTS]; START=[sum(NFR[:i]) for i in range(len(SHOTS))]; TOTAL=sum(NFR)
 def shot_of(F):
     i=max(i for i in range(len(SHOTS)) if START[i]<=F); return i,SHOTS[i],(F-START[i])/max(1,NFR[i]-1)

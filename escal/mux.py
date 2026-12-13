@@ -4,7 +4,7 @@ import os, glob, json, subprocess, math, sys
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import film
 FPS=30; W,H=1080,1920; YEL=(255,217,61)
-DUR=float(os.environ.get("DUR","59.7")); PLAT=os.environ.get("PLAT","tt")
+DUR=float(os.environ.get("DUR","59.4")); PLAT=os.environ.get("PLAT","tt")
 fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')}
 NOUT=min(int(DUR*FPS),2*film.TOTAL)
 words=json.load(open('words.json'))
