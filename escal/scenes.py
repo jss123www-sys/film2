@@ -120,5 +120,7 @@ for _o in bpy.data.objects:
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; cam(v[0:3],v[3:6],lens=v[6] if len(v)>6 else 24)
 S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.05; S.cycles.adaptive_min_samples=8
+if OUT.lower().endswith((".jpg",".jpeg")):
+    S.render.image_settings.file_format="JPEG"; S.render.image_settings.quality=95; S.render.filepath=OUT
 if os.environ.get("NORENDER"): print("BUILD OK")
 else: bpy.ops.render.render(write_still=True)
