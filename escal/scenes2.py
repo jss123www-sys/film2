@@ -184,10 +184,10 @@ def cam(c,t,lens=30,fstop=6.0,e=1.0):
 lights_base()
 if SC==1:    # hook: riding up to the top: handrails on both sides, the steps ahead go flat and slide under the glowing teeth plate
     HL.update({'comb'}); xs_=XB-1.5; build(hero_x=XC1-1.6)
-    cam(lerp((xs_-0.6,0.0,zpath(xs_-0.6)+3.6),(xs_,0.0,zpath(xs_)+3.4),U),(XC1+0.6,0,ZZ+0.4),lens=26,fstop=5.0)
+    cam(lerp((xs_-3.2,0.0,zpath(xs_-3.2)+3.8),(xs_+0.4,0.0,zpath(xs_+0.4)+3.3),U),(XC1+0.6,0,ZZ+0.4),lens=26,fstop=5.0)    # we ride up: a real move toward the top
 elif SC==2:  # reverse angle from the landing: the treads slide under the teeth
     HL.update({'comb'}); build()
-    cam(lerp((XC1+3.0,1.4,ZZ+1.9),(XC1+2.5,1.1,ZZ+1.5),U),(XC1-0.3,0,ZZ+0.0),lens=40,fstop=3.2)
+    cam(lerp((XC1+4.2,1.8,ZZ+2.6),(XC1+2.2,1.0,ZZ+1.3),U),(XC1-0.3,0,ZZ+0.0),lens=40,fstop=3.2)
 elif SC==3:  # wide 3/4: the near side panels lift off
     build(cut=True,lift=0.45+0.4*U)
     cam(lerp((-21,-25,11),(-19,-23,10.5),U),(2,-1,8.0),lens=28,fstop=4.0,e=0.6)

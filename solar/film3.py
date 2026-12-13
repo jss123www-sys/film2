@@ -2,7 +2,7 @@
 import os, runpy
 HERE=os.path.dirname(os.path.abspath(__file__))
 RFPS=15; SP=1.085
-RAW=[("hook",0,7.1,1,0,1),("apart",7.1,10.0,2,0,1),("pipes",10.0,17.4,3,0,1),("how",17.4,21.1,6,0,0.45),
+RAW=[("hook",0,3.1,1,0,1),("hook2",3.1,7.1,13,0,1),("apart",7.1,10.0,2,0,1),("pipes",10.0,17.4,3,0,1),("how",17.4,21.1,6,0,0.45),
      ("rise",21.1,25.1,4,0,1),("above",25.1,28.2,5,0,0.4),("follow",28.2,31.2,5,0.4,1),("cold",31.2,35.4,6,0.45,1),
      ("allday",35.4,41.1,7,0,1),("cloud",41.1,46.9,10,0,1),("law",46.9,55.8,11,0,1),("city",55.8,64.64,12,0,1)]      # (name, start s, end s in the raw narration, scene, u0, u1)
 SHOTS=[(n,(b-a)/SP,s) for n,a,b,s,_,_ in RAW]; UR=[(u0,u1) for *_,u0,u1 in RAW]

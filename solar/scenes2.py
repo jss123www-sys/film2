@@ -91,7 +91,7 @@ def cam(c,t,lens=34,fstop=4.0): camera(Vector(c),Vector(t),lens=lens,fstop=fstop
 if SC==1:            # hook: the black plates on the roof, the whole tank above them
     scene_base(); heater(cut=False,level=0.7)
     c=pw(0,PL*0.5,0.5)
-    cam(lerp((c.x-5.0,c.y-18.5,c.z+3.8),(c.x-4.0,c.y-16.0,c.z+3.4),U),(c.x,c.y,c.z+2.6),lens=34,fstop=4.0)
+    cam(lerp((c.x-7.0,c.y-22.0,c.z+5.0),(c.x-3.5,c.y-14.5,c.z+3.0),U),(c.x,c.y,c.z+2.6),lens=34,fstop=4.0)    # a real push in on the plates
 elif SC==2:          # "let's take them apart": the black covers come off the plates; the tank stays closed for now
     scene_base(); heater(cover=False,open_top=0.0,level=0.7,cut=False)
     cam(lerp((-11,-20,13.5),(-9.5,-18,12.5),U),(0,1.0,6.5),lens=33,fstop=4.5)
@@ -183,6 +183,10 @@ elif SC==11:         # since the 1980s the law asks for one on almost every new 
 elif SC==12:         # 85% of homes: high over the city, heaters everywhere
     roof(); building_body(); city(n=80,seed=9); ground(); roof_props(); sun_light(2.4,-30,50); heater(cut=False,level=0.7)
     cam(lerp((-20,-60,48),(-16,-64,56),U),(0,20,0),lens=30,fstop=8.0)
+elif SC==13:         # hook, second angle: the camera arcs round the side of the heater, plates big in front, tank above
+    scene_base(); heater(cut=False,level=0.7); sun_disc((-26,34,34))
+    c=pw(0,PL*0.5,0.5); a=math.radians(55-50*sm(U)); r=13.0
+    cam((c.x+r*math.sin(a),c.y-r*math.cos(a),c.z+2.2+0.8*sm(U)),(c.x,c.y+0.5,c.z+2.0),lens=30,fstop=4.5)
 else: raise SystemExit("unknown SCN")
 bpy.context.scene.camera.data.clip_end=2500   # the far ground and the sky dome were cut off by the default 100 m clip (black wedge in 11)
 for _o in bpy.data.objects:   # no white light-disc reflections on the collector glass, no lamp seen by the camera
