@@ -6,6 +6,25 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 src=open(os.path.join(HERE,'scenes.py')).read()
 head,tail=src.split("# ---------------- scenes ----------------")
 exec(head)
+
+# ---- the spark rod must read as a porcelain insulator with a metal electrode, not a candle:
+# glossy white porcelain, three ridges, a steel mounting nut on the hob top, and a thicker bright steel electrode bent to the burner
+cer.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(0.62,0.61,0.58,1)
+cer.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.12
+try: cer.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value=1.0
+except Exception: pass
+steelE=mat("steelE",(0.85,0.85,0.88),0.18,metal=1.0)
+_burner0=burner
+def burner(key,lit=0.0,spk=False,cut=False,seed=1):
+    r=_burner0(key,lit,spk,cut,seed)
+    x,y,rb=BUR[key]; e,a=electrode_pos(key)
+    if not cut:
+        for zz in (HZ+0.35,HZ+0.65,HZ+0.95):
+            bpy.ops.mesh.primitive_torus_add(location=(e.x,e.y,zz),major_radius=0.2,minor_radius=0.028,major_segments=32,minor_segments=10); put(bpy.context.object,cer)
+    cyl((e.x,e.y,HZ+0.36-0.18),0.3,0.12,steelE,seg=6)                     # hex nut that holds it on the hob top
+    tip=Vector((x+math.cos(a)*(rb+0.12),y+math.sin(a)*(rb+0.12),HZ+1.0))
+    tubePoly([Vector((e.x,e.y,HZ+1.02)),Vector((e.x,e.y,HZ+1.18)),tip.lerp(Vector((e.x,e.y,HZ+1.18)),0.45)],0.07,steelE)
+    return r
 post=tail.split('if os.environ.get("NORENDER"):')[1]
 SC=int(os.environ.get("SCN","1")); U=sm(T)
 def cone_sharp(base,dirv,r,L,m,seg=16):

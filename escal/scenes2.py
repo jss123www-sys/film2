@@ -294,7 +294,7 @@ elif SC==18: # ending: your shoes on a step, and right under them the same kind 
     for yy in (-0.45,0.45): sh=make_shoe(1.3); sh.location=(up.location.x-0.15,yy,top+0.01); sh.rotation_euler=(0,0,0)
     l=light('AREA',(h.x-1,-6,h.z-2.5),300,(1.0,0.93,0.84),size=5); aim(l,tuple(h))
     zc=(h.z+top)/2+0.3
-    cam(lerp((h.x-0.4,-8.0,zc+0.3),(h.x-0.9,-9.0,zc+0.5),U),(h.x,-1.0,zc),lens=48,fstop=6.0)
+    cam(lerp((h.x-0.4,-8.0,zc+0.3),(h.x-0.9,-9.0,zc+0.5),U),(h.x,-1.0,zc),lens=62,fstop=7.0)
 for _o in bpy.data.objects:
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False; _o.visible_transmission=False
 if os.environ.get("DBGCAM"):

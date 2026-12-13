@@ -129,6 +129,7 @@ for n in range(NOUT):
         d=ImageDraw.Draw(im)
         for gi,g in enumerate(G):
             t0=words[g[0]][1]; t1=words[G[gi+1][0]][1] if gi+1<len(G) else words[g[-1]][2]+0.4
+            if t0<1.9: continue                                      # the hook line is already the big title on top
             if F0-0.05<=t0<F1: continue                          # the follow line lives on its card only
             if not (t0<=tv<t1): continue
             ws=[words[j][0].rstrip(".,:?") if words[j][0][-1] in ".,:" else words[j][0] for j in g]
