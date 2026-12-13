@@ -31,11 +31,11 @@ jobs:
           python3 -c "from PIL import features; print('raqm', features.check('raqm'))"
           mkdir w && mv fr w/fr && cp times.txt w/ && cd w && cp ../repo/solar/mux3.py mux.py && cp ../repo/solar/film3.py film.py && cp ../repo/solar/words_v3.json words.json && cp ../repo/solar/voice_v3.mp3 voice.mp3
           mkdir ../out && cp times.txt ../out/
-          for P in tt ig; do DUR=${{ inputs.dur }} PLAT=$P python3 mux.py | tee -a ../out/log.txt && cp final.mp4 ../out/solar_$P.mp4; done
+          DUR=${{ inputs.dur }} python3 mux.py | tee -a ../out/log.txt && cp final.mp4 ../out/solar.mp4      # one file for every platform (the follow card has no arrow)
           cd ../out
-          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration -of compact solar_tt.mp4 >> log.txt
-          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 solar_tt.mp4)
-          for t in $(python3 -c "d=$D; print(' '.join(f'{x:.2f}' for x in [0.3,1.2,2.5,3.8,5.0,6.2,7.0,8.0,9.0,9.8,12,14,16,18,20,22,25,28,30,32,35,37,40,43,46,49,52,54.5] if x<d-0.05))"); do ffmpeg -v error -y -ss $t -i solar_tt.mp4 -frames:v 1 -q:v 3 s$t.jpg; done
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration -of compact solar.mp4 >> log.txt
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 solar.mp4)
+          for t in $(python3 -c "d=$D; print(' '.join(f'{x:.2f}' for x in [0.3,1.2,2.5,3.8,5.0,6.2,7.0,8.0,9.0,9.8,12,14,16,18,20,22,25,28,30,32,35,37,40,43,46,49,52,54.5] if x<d-0.05))"); do ffmpeg -v error -y -ss $t -i solar.mp4 -frames:v 1 -q:v 3 s$t.jpg; done
           ffmpeg -v error -y -pattern_type glob -i 's*.jpg' -vf "scale=270:-1,tile=8x3" -frames:v 1 sheet.jpg || true
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b ${{ inputs.branch }} && git add . && git commit -qm s

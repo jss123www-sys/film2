@@ -99,3 +99,6 @@
 
 ## 13.12.2026 – scene build time
 - Profile before blaming the renderer: the solar city spent 87 s of a 115 s frame BUILDING the scene (1000+ bpy.ops primitives at ~60 ms each, slower as the scene grows). common/fastprims.py builds the same meshes with bmesh: 174 s -> 10 s per frame, identical image. Every scenes2.py now execs it right after the shared head.
+
+## 13.12.2026 – one final file
+- Since the follow card has no arrow, the TikTok and Instagram/YouTube renders are identical (video md5 equal). Compose makes ONE final file for every platform; never deliver two versions.
