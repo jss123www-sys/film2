@@ -256,4 +256,6 @@ def decor():
     # pendant globes hanging from the roof
     RZ=Z0+RISE+9.0
     for xx,yy in ((-20,-8),(-6,-12),(6,-12),(18,-8)):
-        tubePoly([(xx,yy,RZ-0.3),(xx,yy,RZ-4.0)],0.03,dark); sph((xx,yy,RZ-4.4),(0.6,0.6,0.6),emit("glob",(1,0.9,0.75),5),20)
+        tubePoly([(xx,yy,RZ-0.3),(xx,yy,RZ-4.0)],0.03,dark)
+        rev_shell("shade",[(0.12,0.0),(0.45,-0.25),(0.85,-0.75),(0.95,-0.95)],(xx,yy,RZ-4.0),0,6.2832,cmat("shadeM",(0.08,0.08,0.085),0.35,metal=0.6),0.04,32) if False else lathe("shade",[(0.12,0.0),(0.45,-0.25),(0.85,-0.75),(0.95,-0.95),(0.9,-0.95),(0.4,-0.3),(0.1,-0.05)],cmat("shadeM",(0.08,0.08,0.085),0.35,metal=0.6),(xx,yy,RZ-4.0),seg=32)
+        sph((xx,yy,RZ-4.75),(0.26,0.26,0.2),emit("bulb",(1,0.88,0.7),1.8),16)
