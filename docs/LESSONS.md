@@ -96,3 +96,6 @@
 - While the narrator talks, something on screen always moves (camera move, glow pulse, light sweep, flow arrows). No frozen frame anywhere, including holds and the follow card.
 - The hook line shows once: as the big title on top, never also as the bottom caption at the same moment.
 - Props must read as what they are at a glance: a spark electrode is glossy porcelain with ridges, a steel nut and a bright steel tip bent to the burner; a plain white cylinder with a thin wire reads as a candle.
+
+## 13.12.2026 – scene build time
+- Profile before blaming the renderer: the solar city spent 87 s of a 115 s frame BUILDING the scene (1000+ bpy.ops primitives at ~60 ms each, slower as the scene grows). common/fastprims.py builds the same meshes with bmesh: 174 s -> 10 s per frame, identical image. Every scenes2.py now execs it right after the shared head.
