@@ -101,7 +101,7 @@ def floors():
         for k in range(int((xb_-xa_)/0.8)): obox("lgroove",(xa_+0.4+k*0.8,0,zz+0.085),(0.05,SW,0.01),dark,0.0)
     for xc,zz,sgn in ((XC0,Z0,1),(XC1,Z0+RISE,-1)):
         obox("comb",(xc,0,zz+0.06),(0.5,SW+0.2,0.12),yel,0.02)
-        for k in range(-21,22,2): obox("tooth",(xc+sgn*0.42,k*0.11,zz+0.02),(0.45,0.05,0.06),yel,0.0)
+        for k in range(-49,49): obox("tooth",(xc+sgn*0.38,k*0.05+0.025,zz+0.02),(0.36,0.024,0.05),yel,0.0)
 # ---------- truss, skirt, cladding ----------
 def truss(tag_png=None):
     X=xs(XN0-0.4,XN1+0.4,0.15)
@@ -208,6 +208,7 @@ def mall(yw=13.0):
         for x0 in (-27.0,-18.0,-9.0,0.0,9.0,18.0):
             shop(x0,zb,yw,k,cols[k%6],rr); k+=1
     obox("backwall",(0,yw+4.2,13),(58,0.4,26),wallM,0.0)
+    for sx in (-29.2,29.2): obox("sidewall",(sx,-3,13),(0.4,40,26),wallM,0.0)
     # upper walkway in front of the upper shops, glass balustrade on its edge
     obox("walk",(0,yw-2.2,Z0+RISE-0.3),(58,4.4,0.6),floorM,0.05)
     obox("walkedge",(0,yw-4.42,Z0+RISE-0.45),(58,0.1,0.9),slabM,0.02)
@@ -308,11 +309,11 @@ def step_mesh():
     """one escalator step, origin on its front axle; tread top at z=HC, tread runs from x=0 to x=PST (up the slope)"""
     me=bpy.data.meshes.new("stepMesh"); bm_=bmesh.new(); P=PST
     _add_box(bm_,(P/2,0,HC-0.09),(P-0.04,SW,0.18),0)                         # tread plate
-    for c in range(-22,23,2): _add_box(bm_,(P/2,c*0.11,HC+0.01),(P-0.08,0.05,0.03),1)   # cleats
+    for c in range(-49,50): _add_box(bm_,(P/2,c*0.05,HC+0.012),(P-0.08,0.022,0.03),1)   # fine cleats
     _add_box(bm_,(0.07,0,HC+0.012),(0.1,SW,0.03),2)                             # yellow front line
     for sy in (-1,1): _add_box(bm_,(P/2,sy*(SW/2-0.05),HC+0.013),(P-0.06,0.07,0.03),2)
     _add_box(bm_,(0.02,0,HC-RISE_STEP/2-0.09),(0.05,SW,RISE_STEP),3)             # riser hanging under the front edge
-    for c in range(-22,23,2): _add_box(bm_,(-0.01,c*0.11,HC-RISE_STEP/2-0.09),(0.02,0.05,RISE_STEP-0.05),1)
+    for c in range(-49,50): _add_box(bm_,(-0.01,c*0.05,HC-RISE_STEP/2-0.09),(0.02,0.022,RISE_STEP-0.05),1)
     for sy in (-1,1):                                                             # side frames down to the wheels
         _add_box(bm_,(P*0.45,sy*(SW/2-0.12),HC*0.45),(P*0.9,0.06,HC*0.9),3)
         _add_cyl_y(bm_,(0,sy*(SW/2+0.18),0),0.2,0.16,4)                          # chain wheels on the front axle
