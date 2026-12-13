@@ -6,6 +6,7 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 src=open(os.path.join(HERE,'scenes.py')).read()
 head,tail=src.split("# ---------------- scenes ----------------")
 exec(head)
+exec(open(os.path.join(HERE,'..','common','fastprims.py')).read())   # fast bmesh primitives (build time)
 
 # ---- the spark rod must read as a porcelain insulator with a metal electrode, not a candle:
 # glossy white porcelain, three ridges, a steel mounting nut on the hob top, and a thicker bright steel electrode bent to the burner

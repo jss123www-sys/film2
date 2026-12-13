@@ -7,6 +7,7 @@ src=open(os.path.join(HERE,'scenes.py')).read()
 head,tail=src.split("# ================= scenes =================")
 _before=None
 exec(head)
+exec(open(os.path.join(HERE,'..','common','fastprims.py')).read())   # fast bmesh primitives (build time)
 post=tail.split('if os.environ.get("NORENDER"):')[1]
 U=sm(T)
 def lerp(a,b,u): return tuple(a[i]+(b[i]-a[i])*u for i in range(len(a)))

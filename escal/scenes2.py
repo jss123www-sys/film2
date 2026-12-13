@@ -4,6 +4,7 @@
 import os, math
 HERE=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(HERE,'..','solar','scenes.py')).read().split("# ---------------- the roof ----------------")[0])
+exec(open(os.path.join(HERE,'..','common','fastprims.py')).read())   # fast bmesh primitives (build time)
 exec(open(os.path.join(HERE,'model.py')).read())
 # calmer values: the light cladding and beige tiles blew out to white under the key lights
 clad=enamel('clad',(0.38,0.39,0.4),0.08); floorM=tile_mat('mallfloor',(0.5,0.46,0.4)); wallM=enamel('plaster',(0.45,0.44,0.42),0.08)
