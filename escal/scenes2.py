@@ -7,7 +7,7 @@ exec(open(os.path.join(HERE,'..','solar','scenes.py')).read().split("# ---------
 exec(open(os.path.join(HERE,'model.py')).read())
 # calmer values: the light cladding and beige tiles blew out to white under the key lights
 clad=enamel('clad',(0.38,0.39,0.4),0.08); floorM=tile_mat('mallfloor',(0.5,0.46,0.4)); wallM=enamel('plaster',(0.45,0.44,0.42),0.08)
-S.view_settings.exposure=-0.3
+S.view_settings.exposure=0.05
 SC=int(os.environ.get("SCN","1")); T=float(os.environ.get("TS","0.5")); FR=int(os.environ.get("FR","0"))
 V=0.9; SHIFT=FR/15.0*V
 U=sm(T)
@@ -79,18 +79,55 @@ def dim_yellow():
     for m in bpy.data.materials:
         if m.name.split('.')[0]=='yel':
             b=m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value=(0.32,0.27,0.12,1); b.inputs["Coat Weight"].default_value=0.0
+def gearwheel(xc,y,zc,R,teeth,ang,m,w=0.14,hub=None):
+    """a real-looking sprocket: rounded teeth (tip, flanks, root), a raised hub and lightening holes"""
+    me=bpy.data.meshes.new("gw"); bm_=bmesh.new(); pts=[]
+    for i in range(teeth):
+        a0=ang+2*math.pi*i/teeth; st=2*math.pi/teeth
+        for f,r in ((0.0,R-0.06),(0.18,R-0.05),(0.3,R+0.07),(0.4,R+0.13),(0.6,R+0.13),(0.7,R+0.07),(0.82,R-0.05)):
+            pts.append((xc+r*math.cos(a0+f*st),zc+r*math.sin(a0+f*st)))
+    f_=[bm_.verts.new((p[0],y-w/2,p[1])) for p in pts]; b_=[bm_.verts.new((p[0],y+w/2,p[1])) for p in pts]
+    bm_.faces.new(f_); bm_.faces.new(b_[::-1])
+    for i in range(len(pts)): bm_.faces.new((f_[i],f_[(i+1)%len(pts)],b_[(i+1)%len(pts)],b_[i]))
+    bmesh.ops.recalc_face_normals(bm_,faces=bm_.faces); bm_.to_mesh(me); bm_.free()
+    o=bpy.data.objects.new("gw",me); bpy.context.collection.objects.link(o); o.data.materials.append(m)
+    bv=o.modifiers.new("b","BEVEL"); bv.width=0.015; bv.segments=2
+    cyl((xc,y,zc),R*0.32,w+0.12,hub or axleM,rot=(math.radians(90),0,0),seg=32)
+    for k in range(6):
+        a=ang+k*math.pi/3; cyl((xc+R*0.62*math.cos(a),y,zc+R*0.62*math.sin(a)),R*0.15,w+0.02,dark,rot=(math.radians(90),0,0),seg=20)
+def sprocket(xc,zc,ang,m=None,teeth=16):
+    m=m or brushed("sprM",(0.46,0.47,0.5),0.25,'Y')
+    for sy in (-1,1): gearwheel(xc,sy*(SW/2+0.18),zc,RS,teeth,ang,m)
+    cyl((xc,0,zc),0.12,SW+0.8,axleM,rot=(math.radians(90),0,0))
 def drive_unit(ang):
-    mx=XU+3.6; mz=ZT-0.9; mtr=MOTOR_M if 'MOTOR_M' in globals() else brushed("motorM",(0.2,0.24,0.22),0.35,'Y')
-    cyl((mx,-0.6,mz),0.75,2.4,mtr,rot=(math.radians(90),0,0))
-    for i in range(12): cyl((mx,-0.6-1.1+i*0.2,mz),0.82,0.05,dark,rot=(math.radians(90),0,0))
-    obox("tbox",(mx,-0.6,mz+0.95),(0.7,0.8,0.5),mtr,0.06)
-    for sy in (-1.5,0.3): obox("foot",(mx,sy,mz-0.8),(1.3,0.35,0.3),dark,0.04)
-    obox("bed",(mx,-0.6,mz-1.0),(1.8,3.2,0.2),dark,0.04)
-    obox("gearbox",(mx,1.2,mz),(1.7,1.3,1.7),GB_M if 'GB_M' in globals() else mat("gbM",(0.18,0.2,0.22),0.4,metal=0.5),0.1)
-    cyl((mx,2.0,mz),0.45,0.25,axleM,rot=(math.radians(90),0,ang))
-    dm=DRV_M if 'DRV_M' in globals() else dark
-    tubePoly([(mx,2.0,mz+0.45),(XU,2.0,ZT+0.55),(XU-0.55,2.0,ZT),(XU,2.0,ZT-0.55),(mx,2.0,mz-0.45),(mx+0.45,2.0,mz),(mx,2.0,mz+0.45)],0.07,dm)
-    cyl((XU,2.0,ZT),0.6,0.22,axleM,rot=(math.radians(90),0,ang))
+    """electric motor (finned housing, fan cover, terminal box, feet) -> coupling -> gearbox -> small sprocket -> drive chain -> big wheel on the main shaft"""
+    mx=XU+3.6; mz=ZT-0.9; mtr=MOTOR_M if 'MOTOR_M' in globals() else brushed("motorM",(0.2,0.3,0.26),0.35,'Y')
+    cyl((mx,-1.0,mz),0.72,2.2,mtr,rot=(math.radians(90),0,0),seg=40)                        # housing
+    for i in range(16): obox("fin",(mx,-1.0,mz),(1.62,2.1,0.06),mtr,0.0,rot=(i*math.pi/16,0,0)) if False else None
+    for i in range(16):                                                                         # cooling fins all round the housing
+        a=i*2*math.pi/16; obox("fin",(mx+0.78*math.cos(a),-1.0,mz+0.78*math.sin(a)),(0.18,2.0,0.05),mtr,0.0,rot=(0,-a,0))
+    cyl((mx,-2.25,mz),0.8,0.35,dark,rot=(math.radians(90),0,0),seg=40)                          # fan cover with slots
+    for k in range(8): obox("slot",(mx,-2.44,mz-0.5+k*0.14),(1.1,0.02,0.05),axleM,0.0)
+    obox("tbox",(mx,-1.0,mz+0.98),(0.7,0.9,0.42),mtr,0.06); cyl((mx+0.36,-1.0,mz+0.98),0.08,0.3,dark,rot=(0,math.radians(90),0),seg=12)
+    for sy in (-1.9,-0.1): obox("foot",(mx,sy,mz-0.78),(1.5,0.35,0.28),dark,0.04)
+    obox("bed",(mx,-0.2,mz-1.0),(1.9,4.4,0.2),dark,0.04)
+    cyl((mx,0.25,mz),0.3,0.5,axleM,rot=(math.radians(90),0,0),seg=24)                          # shaft coupling
+    gb=GB_M if 'GB_M' in globals() else mat("gbM",(0.18,0.2,0.22),0.4,metal=0.5)
+    obox("gearbox",(mx,1.2,mz),(1.6,1.3,1.6),gb,0.14); obox("gbcap",(mx,1.2,mz+0.88),(1.2,1.0,0.16),gb,0.05)
+    for dx in (-0.6,0.6):
+        for dz in (-0.6,0.6): cyl((mx+dx,1.86,mz+dz),0.06,0.06,axleM,rot=(math.radians(90),0,0),seg=10)   # bolts
+    dm=DRV_M if 'DRV_M' in globals() else brushed("chainM",(0.35,0.35,0.37),0.3,'X')
+    gearwheel(mx,2.05,mz,0.45,10,ang*2.2,brushed("sprS",(0.46,0.47,0.5),0.25,'Y'),0.12)          # small sprocket on the gearbox
+    gearwheel(XU,2.05,ZT,0.62,14,ang,brushed("sprB",(0.46,0.47,0.5),0.25,'Y'),0.12)               # big wheel on the main shaft
+    # the drive chain as real links round both wheels
+    P=[Vector(p) for p in [(mx,2.05,mz+0.5),(XU,2.05,ZT+0.67),(XU-0.67,2.05,ZT),(XU,2.05,ZT-0.67),(mx,2.05,mz-0.5),(mx+0.5,2.05,mz),(mx,2.05,mz+0.5)]]
+    P=catmull([tuple(p) for p in P],8)
+    Ls=[0.0]
+    for q0,q1 in zip(P,P[1:]): Ls.append(Ls[-1]+(q1-q0).length)
+    s_=(ang*0.6)%0.16
+    while s_<Ls[-1]-0.01:
+        p0=along(P,s_/Ls[-1]); p1=along(P,min(1,(s_+0.14)/Ls[-1])); d=p1-p0; a=math.atan2(d.z,d.x)
+        obox("dl",tuple((p0+p1)/2),(0.16,0.16,0.09),dm,0.02,rot=(0,-a,0)); s_+=0.16
 def lights_base():
     k=light('AREA',(-30,-34,34),750,(1.0,0.88,0.72),size=16); aim(k,(0,0,8)); k['keepgloss']=1
     f=light('AREA',(30,-20,18),500,(0.7,0.8,1.0),size=14); aim(f,(0,0,8))
@@ -102,7 +139,7 @@ def key_on(c,t,e=1.0,side=(-0.35,0.0,0.55)):
     r=light('AREA',tuple(t+Vector((2.5,4.0,2.5))),e*40,(0.75,0.85,1.0),size=4); aim(r,tuple(t))
 def inner_lights():
     for xi in (XA-2,(XA+XB)/2-4,(XA+XB)/2+4,XU-1):
-        l=light('AREA',(xi,-9,zpath(xi)-0.6),140,(1.0,0.93,0.84),size=6); aim(l,(xi,0,zpath(xi)-1.3)); l['keepgloss']=1
+        l=light('AREA',(xi,-9,zpath(xi)-0.6),260,(1.0,0.93,0.84),size=6); aim(l,(xi,0,zpath(xi)-1.3)); l['keepgloss']=1
 def build(cut=False,lift=1.0,hero_x=None,keep_hand=False,inv=False):
     floors(); balustrade(); mall()
     for _l in bpy.data.objects:
@@ -114,6 +151,8 @@ def build(cut=False,lift=1.0,hero_x=None,keep_hand=False,inv=False):
         for o in list(bpy.data.objects):
             if o.name.split('.')[0]=='upblock': bpy.data.objects.remove(o,do_unlink=True)
         tracks2(); handrail_drive(); inner_lights()
+        for xi in xs(XL+1,XU+3,4.0):     # warm work lights inside the truss: you can see what happens in there
+            l=light('AREA',(xi,0,zpath(min(xi,XU))-0.2),70,(1.0,0.9,0.75),size=2.0); aim(l,(xi,0,zpath(min(xi,XU))-2.5))
         if lift<1.0:   # the whole near side (cladding, glass, handrail) lifts up and away (shot 3)
             for o in bpy.data.objects:
                 if o.type not in ('MESH','CURVE'): continue
@@ -135,7 +174,7 @@ def build(cut=False,lift=1.0,hero_x=None,keep_hand=False,inv=False):
         for o in bpy.data.objects:
             if o.name.split('.')[0] in ('comb','tooth') and o.location.x>0: o.data.materials[0]=cm
     if 'hand' in HL:
-        hm=hl((1.0,0.2,0.15),0.9,0.3,0.2)
+        hm=hl((0.95,0.12,0.05),0.5,0.3,0.2)
         for o in bpy.data.objects:
             if o.type=='CURVE' and o.data.materials and o.data.materials[0].name.split('.')[0]=='rail': o.data.materials[0]=hm
             if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0]=='wheelM' and o.location.x>XU-3: o.data.materials[0]=hm
@@ -188,7 +227,7 @@ elif SC==5:  # match cut: a bicycle chain on its two gears, close, on a real bik
     tubePoly([(BX,BY+0.35,cz),(BX+dx,BY+0.35,cz)],0.18,fr); tubePoly([(BX,BY+0.35,cz),(BX+3.0,BY+0.35,cz+5.5)],0.2,fr); tubePoly([(BX,BY+0.35,cz),(BX-3.5,BY+0.35,cz+5.0)],0.2,fr)
     tubePoly([(BX,BY-0.3,cz),(BX-0.6,BY-0.3,cz-1.8),(BX-1.6,BY-0.3,cz-3.2)],0.13,blk)
     obox("pedal",(BX-1.6,BY-0.9,cz-3.2),(1.2,0.8,0.15),blk,0.05)
-    cam(lerp((BX+3.4,BY-12.5,cz+1.4),(BX+3.4,BY-11.0,cz+1.1),U),(BX+3.3,BY,cz),lens=32,fstop=3.5)
+    cam(lerp((BX+3.0,BY-10.5,cz+1.2),(BX+2.9,BY-9.6,cz+1.0),U),(BX+2.8,BY,cz),lens=36,fstop=2.0)
 elif SC==6:  # pull out: the whole chain loop, from the low end, both sprockets
     HL.update({'chain'}); build(cut=True)
     cam(lerp((-19,-15,5.0),(-21,-17,5.5),U),(1,-2.6,6.5),lens=34,fstop=4.5,e=0.8)
@@ -214,6 +253,10 @@ elif SC==12: # straight side view of the bottom bend: rails together on the flat
         if n in ('lowfloor','lowedge','band'):
             bb=[o.matrix_world@Vector(v) for v in o.bound_box]
             if n=='lowedge' or (max(v.y for v in bb)<-3.0 and max(v.x for v in bb)<XA+7): bpy.data.objects.remove(o,do_unlink=True)
+    wm=mat("gapA",(1,1,1),0.3,emit=(1,1,1),es=3)        # a white double arrow shows the gap between the two rails growing up the slope
+    for xa_ in (XA+2.6,):
+        z1=zpath(xa_)-HC-0.22; z2=zpath(xa_-PST*0.85)-HC-0.2; zc=(z1+z2)/2
+        arrow((xa_,-3.2,zc),(0,0,1),abs(z1-z2)/2+0.12,wm,0.04); arrow((xa_,-3.2,zc),(0,0,-1),abs(z1-z2)/2+0.12,wm,0.04)
     cam((XA+1.0,-15.0,zpath(XA+1.0)-0.2),(XA+1.0,-2.6,zpath(XA+1.0)-0.5),lens=60,fstop=8.0)
 elif SC==13: # top bend: the rails come back together and the steps go flat
     HL.update({'rails','wheels'}); x0=XB+0.5; build(cut=True,hero_x=x0)
@@ -230,9 +273,9 @@ elif SC==16: # a shoe toe rides up to the teeth and is lifted off, not pulled in
     exec(open(os.path.join(HERE,'shoe.py')).read())
     sh=make_shoe(1.45); sh.location=(XC1-1.9+0.3*U,0.2,ZZ+0.02)
     cam(lerp((XC1-0.3,-2.9,ZZ+0.9),(XC1-0.2,-2.5,ZZ+0.7),U),(XC1-0.5,0.4,ZZ+0.2),lens=40,fstop=3.4)
-elif SC==17: # same motor, second chain: the handrail wheel turns with it
+elif SC==17: # same motor turns the handrail too: handrail (red) on top, its drive wheel below, the motor beside
     HL.update({'motor','hand'}); build(cut=True,keep_hand=True)
-    cam(lerp((XU+1.6,-12.5,ZT+0.4),(XU+1.4,-11.5,ZT+0.6),U),(XU+1.2,-2.0,ZT+0.4),lens=32,fstop=5.0)
+    cam(lerp((XU-3.5,-13.5,ZT+3.8),(XU-4.5,-14.5,ZT+4.4),U),(XU+0.6,-2.6,ZT+0.9),lens=30,fstop=5.0)
 elif SC==18: # ending: pull out along the slope: steps up on top, the same steps upside down underneath (one in gold)
     hero=build(cut=True,hero_x=XB-3,inv=True); h=hero.location
     l=light('AREA',(h.x-1,-6,h.z-2.5),300,(1.0,0.93,0.84),size=5); aim(l,tuple(h))
