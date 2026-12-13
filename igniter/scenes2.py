@@ -77,8 +77,8 @@ if SC in (1,12):   # hook / ending: a big spark jumps from the white stick to th
     tg=tipF.lerp(Vector((eF.x,eF.y,HZ+0.9)),0.6)
     cam(lerp(o,o2,U) if SC==1 else lerp(o2,o,U),tuple(tg),lens=40,fstop=3.5,e=0.6)
 elif SC==2:        # "let's lift the hob": the top rises and tilts back, the inside shows
-    key_light(); kitchen(); hob(lift=0.35+0.4*U)
-    cam(lerp((-12,-36,22),(-10,-33,21),U),(0,0,9.0),lens=32,fstop=5.0,e=0.5)
+    key_light(); kitchen(); hob(lift=0.45+0.35*U)
+    cam(lerp((-15,-38,11),(-13,-35,11),U),(0,0,9.5),lens=28,fstop=5.0,e=0.5)
 elif SC==3:        # the white stick beside the burner, cut open: a metal wire runs through it
     key_light(0.8); kitchen(); hob(lift=1.0,cutE="FL")
     e,a=electrode_pos("FL")
@@ -88,7 +88,11 @@ elif SC==4:        # all the wires come from one small box, powered from the soc
     cam(lerp((-1,-6,16),(-0.5,-4,14.5),U),(0.5,5.5,1.0),lens=30,fstop=5.0,e=0.5)
 elif SC==5:        # the knob turns (the cause)
     key_light(0.9); kitchen(); hob(turn={"FR":-math.radians(70)*U})
-    kx=KX["FR"]; cam(lerp((kx-3.5,KY-5.5,HZ+4.0),(kx-2.8,KY-4.6,HZ+3.4),U),(kx,KY,HZ+1.2),lens=45,fstop=3.5,e=0.6)
+    kx=KX["FR"]
+    am=mat("arrowM",(1.0,0.75,0.15),0.3,emit=(1.0,0.7,0.1),es=3)       # a curved arrow round the knob: it turns
+    tubePoly([Vector((kx+1.55*math.cos(a),KY+1.55*math.sin(a),HZ+1.6)) for a in [math.radians(110-9*i) for i in range(16)]],0.07,am)
+    a=math.radians(110-9*15); tip=Vector((kx+1.55*math.cos(a),KY+1.55*math.sin(a),HZ+1.6)); cone_at(tip,Vector((math.sin(a),-math.cos(a),0)),0.2,0.45,am)
+    cam(lerp((kx-4.5,KY-8.5,HZ+8.5),(kx-3.8,KY-7.4,HZ+7.4),U),(kx-0.5,KY+1.5,HZ+1.0),lens=36,fstop=4.0,e=0.6)
 elif SC==6:        # inside the box: it turns the power into very strong electricity, pulses run out on the wires
     M=Vector((0.0,8.2,1.0)); key_light(0.8); kitchen(); hob(lift=1.0,lid=1.0,pulses=T*2.0,turn={"FR":-math.radians(70)}); glow_leads()
     for o in list(bpy.data.objects):
@@ -105,11 +109,11 @@ elif SC==8:        # macro: the strong electricity jumps through the air from th
     side=Vector((math.cos(aF+math.pi/2),math.sin(aF+math.pi/2),0))
     c=tipF-side*3.2+Vector((0,0,0.6)); cam(lerp(tuple(c-side*0.5),tuple(c),U),tuple(tipF+Vector((0,0,-0.1))),lens=55,fstop=3.0,e=0.5)
 elif SC==9:        # one knob, every burner ticks at once
-    key_light(0.7); kitchen(); BIGSPARK=True; SPK_W=4.0; hob(spk=tuple(BUR),lit={"FR":0.8},turn={"FR":-math.radians(70)},grates=False)
-    cam(lerp((0,-17,24),(0,-15.5,22),U),(0,0.5,3.0),lens=30,fstop=5.0,e=0.5)
+    key_light(0.7); kitchen(); BIGSPARK=True; SPK_W=7.0; hob(spk=tuple(BUR),lit={"FR":0.8},turn={"FR":-math.radians(70)},grates=False)
+    cam(lerp((0,-21,27),(0,-19.5,25.5),U),(0,0.5,3.0),lens=28,fstop=5.0,e=0.4)
 elif SC==10:       # the long lighter in the kitchen drawer
     key_light(); kitchen(counter=False); drawer((0,0,0)); obox("ctrB",(0,16,3.0),(96,17,6.0),mat("stone2",(0.42,0.4,0.37),0.3,coat=0.4,noise=0.25,nscale=18),0.15); lighter((-1.5,-0.5,0.4+2.5*sm(0.6+0.4*U)),0.18)
-    cam(lerp((-1,-12,17),(-1,-10,15.5),U),(-1.5,-0.5,3.0),lens=36,fstop=4.5,e=0.5)
+    cam(lerp((-1.5,-19,23),(-1.5,-17,21),U),(-2.0,-0.5,2.5),lens=32,fstop=4.5,e=0.5)
 elif SC==11:       # inside the lighter: a small hammer hits a small special stone, and the hit makes electricity
     key_light(0.6); kitchen(counter=False)
     lighter((-1,0,0.0),0.0,cut=True,press=1.0,hit=1.0,spk=1.0)
@@ -118,6 +122,7 @@ elif SC==11:       # inside the lighter: a small hammer hits a small special sto
     for o in bpy.data.objects:   # the stone is the one thing in gold, it is what the narrator names
         if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0]=='pzs':
             o.data.materials[0]=mat("stoneH",(1.0,0.7,0.2),0.3,coat=0.6,emit=(1.0,0.6,0.15),es=1.4)
-    cam(lerp((1.6,-6.2,3.9),(1.5,-5.6,3.6),U),(1.6,0.1,1.7),lens=45,fstop=4.0,e=0.5)
+    sph((0.95,-0.2,1.55),(0.12,0.3,0.3),emit("hitF",(0.8,0.9,1.0),12),16); light('POINT',(0.95,-0.8,1.55),8,(0.7,0.85,1.0),size=0.2)   # the hit: a bright flash where hammer meets stone
+    cam(lerp((0.5,-10.5,5.0),(0.4,-9.5,4.6),U),(0.6,0.1,1.6),lens=34,fstop=4.5,e=0.5)
 else: raise SystemExit("unknown SCN")
 exec('if os.environ.get("NORENDER"):'+post)
