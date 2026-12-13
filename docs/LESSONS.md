@@ -75,3 +75,11 @@
 - Never change a word of approved narration without asking him first. A mispronounced word is fixed by spelling it differently for the voice only (niqqud, a vowel letter, a hyphen); the on-screen caption keeps the original word.
 - If no spelling works, ask him: keep the word as is, or a replacement word (give the options). Until he answers, keep both narration versions ready (audio + words.json); a narration swap needs only a new compose, no 3D re-render.
 - Escalator, line 12: "מתקן שעשועים" was replaced with "אטרקציה" without asking. That broke this rule. A version with the original word is kept for him to choose.
+
+## Escalator feedback (Levi, 13.12.2026) - applies to every video, both lines
+- Hebrew must be correct everyday Hebrew: "מתקפלות" not "נקפלות". Check every hook/script word before voicing.
+- Misconception hook #6 read as flat. Bring several hooks with a real curiosity gap; he picks.
+- Whatever the narrator names is seen clearly at that moment: close, good angle, centred, obvious what we look at.
+- Camera motion was poor (drifting lerps, subject sliding off-centre, braces in front). One eased move per shot, target locked on the named part, subject centred like Zack D. Films, 2-4 s shots, scale bridges by push-in.
+- Zero effort for the viewer: clean/dark/blurred background, nothing to hunt for.
+- No channel-name tag at the start of any video.
