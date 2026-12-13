@@ -6,7 +6,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import film
 FPS=30; W,H=1080,1920; YEL=(255,217,61)
 DUR=float(os.environ.get("DUR","59.4")); PLAT=os.environ.get("PLAT","tt")
 fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*') if f.lower().endswith(('.jpg','.png','.jpeg'))}
-NOUT=min(int(DUR*FPS),2*film.TOTAL)
+NOUT=min(int(DUR*FPS),2*film.TOTAL+12)
 words=json.load(open('words.json'))
 KEY={"נקפלות","הדפנות","לשרשרת","אופניים","מנוע","שיניים","הטריק","גלגלים","מסילות","מתרחקות","מתקרבות","הפוכות","לבטיחות","המסרק","המעקה","מזח","נוסעות"}
 def font(sz):
