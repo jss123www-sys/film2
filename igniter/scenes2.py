@@ -125,4 +125,7 @@ elif SC==11:       # inside the lighter: a small hammer hits a small special sto
     sph((0.95,-0.2,1.55),(0.12,0.3,0.3),emit("hitF",(0.8,0.9,1.0),12),16); light('POINT',(0.95,-0.8,1.55),8,(0.7,0.85,1.0),size=0.2)   # the hit: a bright flash where hammer meets stone
     cam(lerp((0.5,-10.5,5.0),(0.4,-9.5,4.6),U),(0.6,0.1,1.6),lens=34,fstop=4.5,e=0.5)
 else: raise SystemExit("unknown SCN")
+for _o in bpy.data.objects:
+    if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False if (_o.data.type=='AREA' and not _o.get('keepgloss')) else _o.visible_glossy
+    if _o.type=='LIGHT' and _o.data.type in ('POINT','SPOT'): _o.visible_glossy=False; _o.visible_transmission=False
 exec('if os.environ.get("NORENDER"):'+post)

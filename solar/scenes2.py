@@ -65,7 +65,7 @@ def city(n=26, seed=4, keep_out=24.0):
             for j in range(1 if w<13 else 2): mini_heater(x-2.8+j*5.6 if w>=13 else x,y,top+1.0,0.36)
         if rr.random()<0.4: cyl((x+w*0.3,y+d*0.3,top+2.0),1.2,3.0,whiteP,seg=16)       # a water tank
 def ground():
-    obox("ground",(0,40,-40),(600,600,1),concrete("asph",(0.25,0.25,0.26)),0.0)
+    obox("ground",(0,40,-40),(600,600,1),concrete("asph",(0.45,0.44,0.42)),0.0)
 def scene_base(sun=True,props=True):
     roof(); building_body(); city(); ground(); ground()
     if props: roof_props()
@@ -76,13 +76,13 @@ if SC==1:            # hook: the black plates on the roof, close and centred; th
     c=pw(0,PL*0.5,0.5)
     cam(lerp((c.x-4.5,c.y-15.5,c.z+3.5),(c.x-3.5,c.y-13.0,c.z+3.0),U),(c.x,c.y,c.z+1.6),lens=34,fstop=4.0)
 elif SC==2:          # "let's take the heater apart": glass lifts off, the tank shell opens
-    scene_base(); heater(glass_off=sm(0.3+0.5*U),open_top=sm(0.2+0.5*U),level=0.75,cut=False)
+    scene_base(); heater(glass_off=1.0,open_top=1.0,level=0.75,cut=False)
     cam(lerp((-15,-27,17),(-13,-24,15.5),U),(0,1.5,6.5),lens=33,fstop=4.5)
 elif SC==3:          # inside the black plates: thin pipes full of water, the sun heats them from the bottom row up
     roof(); building_body(); city(); ground(); sun_light(2.8,-30,58)
     front=0.3+0.5*U
-    collector(-PXC,lambda s: 1.0 if s<front-0.05 else (0.0 if s>front+0.05 else 0.5),0,False); collector(PXC,lambda s: 1.0 if s<front-0.12 else (0.0 if s>front else 0.5),0,False)
-    stand(); tank(0.0); sun_disc((-18,30,40))
+    collector(-PXC,lambda s: 1.0 if s>1-front+0.05 else (0.0 if s<1-front-0.05 else 0.5),0,False); collector(PXC,lambda s: 1.0 if s>1-front+0.12 else (0.0 if s<1-front else 0.5),0,False)
+    stand(); tank(0.0); sun_disc((-6,26,34),2.6)
     p=pw(0,PL*0.45,0); cam(p+ND*14.0+Vector((-2.0+1.5*U,-1.0,1.0)),p+Vector((0.0,0,0)),lens=32,fstop=4.5)
 elif SC==4:          # one pipe, giant: hot water (orange) spreads out and rises, cold water (blue) packs together and sinks
     roof(); building_body(); city(); ground(); sun_light(1.8,-30,50)
@@ -113,7 +113,7 @@ elif SC==7:          # all day by itself: the sun crosses, the tank fills with h
     sun_light(2.6,az,el); sun_disc((-34+68*T, 44, 30+12*math.sin(math.pi*T)),1.8)
     heater(heat=lambda s: 0.6+0.4*T,cover=True,cut=True,open_top=1.0,level=0.85-0.6*T)
     droplets(HOT,T*2.0,6,dropH,0.21)
-    cam(lerp((-22,-22,15),(-20,-20,14),U),(0,2.0,7.5),lens=32,fstop=5.0)
+    cam(lerp((24,-18,15),(22,-16,14),U),(0,2.0,7.5),lens=32,fstop=5.0)
 elif SC in (8,9):    # night: the plates cool, water wants to run backwards (8); the light hot water stays up in the high tank (9)
     roof(); building_body(); city(); ground(); roof_props(); night()
     l=light('AREA',(-14,-22,22),900,(0.55,0.65,1.0),size=16); aim(l,(0,1,7))      # moonlight key: night, but every part readable
@@ -121,6 +121,7 @@ elif SC in (8,9):    # night: the plates cool, water wants to run backwards (8);
     S.view_settings.exposure=-0.6
     if SC==8:
         droplets(HOT,1-T*0.7,6,dropC,0.21)
+        bk=emit('back',(0.3,0.6,1.0),6); p0=along(HOT,0.75); p1=along(HOT,0.55); arrow(tuple(p0),tuple(p1-p0),(p1-p0).length+0.6,bk,0.16)
         sph((-24,40,32),(1.6,)*3,emit("moonD",(0.7,0.8,1.0),6),32)
         a=math.radians(25+8*U); cam((22*math.sin(a),-22*math.cos(a),11),(0.5,1.0,7.2),lens=33,fstop=5.0)
     else:
@@ -129,24 +130,28 @@ elif SC in (8,9):    # night: the plates cool, water wants to run backwards (8);
         yel=emit("yel",(1.0,0.78,0.12),8)
         ztop=pw(0,PL,0.46).z; ybt=pw(0,PL,0.46).y; zb=TB-TD; xa=3.4; g=sm(0.4+0.5*U)
         mid=Vector((xa,2.2,(ztop+zb)/2)); hl=(zb-ztop)/2
-        arrow(tuple(mid),(0,0,1),hl*g+0.05,yel,0.1); arrow(tuple(mid),(0,0,-1),hl*g+0.05,yel,0.1)
-        tubePoly([Vector((PXC+PW/2,ybt,ztop)),Vector((xa+0.5,2.2,ztop))],0.045,yel); tubePoly([Vector((0.3,TY-0.2,zb)),Vector((xa+0.5,2.2,zb))],0.045,yel)
-        cam(lerp((18,-9,10.5),(16,-8,10.0),U),(1.6,2.0,8.6),lens=34,fstop=4.5)
+        arrow(tuple(mid),(0,0,1),hl*g+0.05,yel,0.22); arrow(tuple(mid),(0,0,-1),hl*g+0.05,yel,0.22)
+        tubePoly([Vector((PXC+PW/2,ybt,ztop)),Vector((xa+0.5,2.2,ztop))],0.09,yel); tubePoly([Vector((0.3,TY-0.2,zb)),Vector((xa+0.5,2.2,zb))],0.09,yel)
+        cam(lerp((13,-5,10.0),(12,-4.5,9.6),U),(2.2,2.0,8.8),lens=40,fstop=4.5)
 elif SC==10:         # cloudy day: the switch turns on the heating rod inside the tank, it glows and heats the water
-    roof(); building_body(); city(); ground(); roof_props(); sun_light(1.2,-30,50,(0.75,0.8,0.9))
+    roof(); building_body(); city(); ground(); roof_props(); sun_light(1.0,-30,50,(0.75,0.8,0.9))
+    for m in bpy.data.materials:
+        if m.name.split('.')[0]=='dome':
+            cr=[n for n in m.node_tree.nodes if n.type=='VALTORGB'][0]; cr.color_ramp.elements[0].color=(0.55,0.57,0.6,1); cr.color_ramp.elements[1].color=(0.38,0.4,0.44,1)
+    for k in range(7): sph((-30+k*10,60+k%2*8,40+k%3*4),(9,5,3.5),mat('cloud',(0.75,0.76,0.78),0.9),24)
     on=sm(0.6+0.4*U); glow=sm(0.5+0.4*U)
     heater(heat=lambda s: 0.15,cover=True,cut=True,open_top=1.0,level=0.85-0.45*glow,hot_h=0.2,cold_h=0.0)
     elm=emit("elem",(1.0,0.1+0.12*glow,0.02),0.4+6*glow)
     tubePoly(catmull([(-TR,TY-0.5,TB+0.6),(0.5,TY-0.5,TB+0.6),(0.8,TY-0.2,TB+0.62),(0.5,TY+0.1,TB+0.6),(-TR,TY+0.1,TB+0.6)],10),0.09,elm)
     light('POINT',(0,TY-0.6,TB+0.8),180*glow,(1.0,0.4,0.1),size=0.4)
-    cam(lerp((-6.5,-11.5,13.0),(-5.5,-10.0,12.4),U),(0,TY,TB+1.6),lens=32,fstop=4.0)
+    cam(lerp((-4.2,-7.5,TB+2.4),(-3.6,-6.6,TB+2.0),U),(0,TY,TB+0.9),lens=34,fstop=4.0)
 elif SC==11:         # since the 1980s the law asks for one on almost every new home: the camera rises, heaters on roof after roof
     scene_base(); heater(cut=False,level=0.7)
-    cam(lerp((-8,-30,14),(-6,-34,26),U),(4,25,4),lens=30,fstop=6.0)
+    cam(lerp((16,0,16),(18,-4,26),U),(40,40,-2),lens=30,fstop=6.0)
 elif SC==12:         # 85% of homes: high over the city, heaters everywhere
     roof(); building_body(); city(n=40,seed=9); ground(); roof_props(); sun_light(2.4,-30,50); heater(cut=False,level=0.7)
     cam(lerp((-20,-60,48),(-16,-64,56),U),(0,20,0),lens=30,fstop=8.0)
 else: raise SystemExit("unknown SCN")
-for _o in bpy.data.objects:   # no white light-disc reflections on the collector glass
-    if _o.type=='LIGHT' and _o.get('keepgloss'): del _o['keepgloss']
+for _o in bpy.data.objects:   # no white light-disc reflections on the collector glass, no lamp seen by the camera
+    if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False; _o.visible_transmission=False
 exec('if os.environ.get("NORENDER"):'+post)
