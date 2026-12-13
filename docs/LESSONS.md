@@ -7,7 +7,7 @@
 - Micro world: capsule rods with ~110 pili, staph clusters of 4-8, strep chains, pixel-floor glow fading with distance.
 - Jeans side view: belt radius outside the hip; fold displacement ~0.55 so seams stay on the surface.
 - Narration: one ElevenLabs take; the generation result already has word times; EDL and captions from those times.
-- Follow card: darken + typewriter card + curved arrow to the real follow button; captions hidden meanwhile. One export only (ig arrow).
+- Follow card: (OLD, replaced 12.12.2026 — no arrow now) see the follow-card rule below.
 - Render: measure heavy frames before full renders; render only the frames used; never cancel runs with jobs in progress (work lost); max-parallel 17 to keep compose free.
 - Two accounts: film2 (friend) by default; Levi's bunker3d only when he says. bunker3d batches go to branches bfr-<start>, which bread-compose collects.
 - Compose: retry apt-get; page artifact downloads; run input = space-separated run ids.
@@ -63,3 +63,10 @@
 - While a full render runs, prepare only the NEXT single video: script, stills, 10-second sample. Its full render starts only when the line is free.
 - Never work on several future videos at once (no script for video 5 while video 1 renders) unless Levi says so.
 - Script principle (build and how-it-works): don't name the end result in the first line; open with a mystery or a relatable situation, give a reason for every step, reveal at the end.
+
+## Research decisions (Levi, 13.12.2026)
+1. Stills and 10-second samples render at 16 samples (+ adaptive 0.05, min 8). Final video stays at 32 samples until Levi says otherwise.
+2. The 25%-resolution full-motion check only where it saves time overall (complex videos with many moving scenes). Never a mandatory extra step.
+3. Opening with a common misconception, then breaking it: try on some videos, not all, and tell Levi which ones used it.
+4. Highlight on screen exactly the part the narrator names (glow/outline at that moment): try on some videos, not all, and tell Levi which ones used it.
+5. Keep one rule per topic: no "next video" teaser, follow card = button only (no arrow), pine-green table set, channel name the.dan.studio, voice EILAI - FRIENDLY on eleven_v4.
