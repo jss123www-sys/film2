@@ -3,6 +3,20 @@
 # yellow demarcation, comb plates, glass balustrade with a continuous black handrail looping round the newels,
 # brushed-steel side cladding carrying the black spray tag). Exec'd after the solar header (materials + helpers).
 import math, os
+# fast boxes: bmesh instead of bpy.ops (ops get slower with every object in the scene)
+_MC={}
+def cmat(name,col,*a,**k):
+    key=(name.rstrip("0123456789"),tuple(round(c,2) for c in col),a,tuple(sorted(k.items())))
+    if key not in _MC: _MC[key]=mat(name,col,*a,**k)
+    return _MC[key]
+def obox(name,loc,size,m,bw=0.04,rot=(0,0,0),parent=None):
+    me=bpy.data.meshes.new(name); bm_=bmesh.new(); bmesh.ops.create_cube(bm_,size=1.0)
+    for v in bm_.verts: v.co.x*=size[0]; v.co.y*=size[1]; v.co.z*=size[2]
+    bm_.to_mesh(me); bm_.free(); o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o)
+    o.location=loc; o.rotation_euler=rot; o.data.materials.append(m)
+    if bw: bv=o.modifiers.new("b","BEVEL"); bv.width=min(bw,min(size)*0.45); bv.segments=3; bv.limit_method='ANGLE'
+    if parent: o.parent=parent
+    return o
 EA=math.radians(30); TA=math.tan(EA)
 RISE=9.0; Z0=0.9; XA=-8.0; XB=XA+RISE/TA          # lower / upper transition centres
 WTR=3.2                                            # length of each transition curve
@@ -16,7 +30,7 @@ def zpath(x):
     a=XA-WTR/2; b=XB-WTR/2
     return Z0+TA*(WTR*ramp((x-a)/WTR)+max(0.0,x-a-WTR)) - TA*(WTR*ramp((x-b)/WTR)+max(0.0,x-b-WTR))
 def floor_top(x):
-    return Z0 if x<=XC0 else (Z0+RISE if x>=XC1 else 0.0)
+    return Z0 if x<XC1 else Z0+RISE
 # ---------- materials ----------
 clad=enamel("clad",(0.7,0.7,0.69),0.06)
 dark=mat("dk",(0.025,0.025,0.03),0.5,metal=0.3)
@@ -28,16 +42,16 @@ glassB=glass("bal",(0.86,0.93,0.92),0.015)
 alu=brushed("alu",(0.72,0.72,0.74),0.2,'Y')
 def tile_mat(name,col):
     m,nt,b=nodes_mat(name); tc=nt.nodes.new("ShaderNodeTexCoord")
-    bk=nt.nodes.new("ShaderNodeTexBrick"); bk.inputs["Scale"].default_value=0.32; bk.inputs["Mortar Size"].default_value=0.012
+    bk=nt.nodes.new("ShaderNodeTexBrick"); bk.inputs["Scale"].default_value=0.26; bk.inputs["Mortar Size"].default_value=0.01
     bk.inputs["Color1"].default_value=(*col,1); bk.inputs["Color2"].default_value=(col[0]*0.93,col[1]*0.92,col[2]*0.9,1); bk.inputs["Mortar"].default_value=(col[0]*0.55,col[1]*0.55,col[2]*0.55,1)
     bk.offset=0.0; nt.links.new(tc.outputs["Object"],bk.inputs["Vector"])
     vn=nt.nodes.new("ShaderNodeTexNoise"); vn.inputs["Scale"].default_value=0.9; vn.inputs["Detail"].default_value=9; vn.inputs["Distortion"].default_value=2.5; nt.links.new(tc.outputs["Object"],vn.inputs["Vector"])
     mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=0.25
     nt.links.new(bk.outputs["Color"],mx.inputs[6]); nt.links.new(vn.outputs["Color"],mx.inputs[7]); nt.links.new(mx.outputs[2],b.inputs["Base Color"])
-    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.25; nt.links.new(bk.outputs["Fac"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
-    b.inputs["Roughness"].default_value=0.22; b.inputs["Coat Weight"].default_value=0.5; b.inputs["Coat Roughness"].default_value=0.08
+    bm_=nt.nodes.new("ShaderNodeBump"); bm_.inputs["Strength"].default_value=0.5; nt.links.new(bk.outputs["Fac"],bm_.inputs["Height"]); nt.links.new(bm_.outputs["Normal"],b.inputs["Normal"])
+    b.inputs["Roughness"].default_value=0.28; b.inputs["Coat Weight"].default_value=0.55; b.inputs["Coat Roughness"].default_value=0.06
     return m
-floorM=tile_mat("mallfloor",(0.74,0.69,0.6))
+floorM=tile_mat("mallfloor",(0.82,0.74,0.6))
 wallM=enamel("plaster",(0.8,0.78,0.74),0.08)
 slabM=mat("slabedge",(0.2,0.2,0.22),0.4,metal=0.6)
 def prism(name,pts,y0,y1,m,bw=0.05):
@@ -67,8 +81,8 @@ def xs(a,b,st=0.2):
     n=max(2,int((b-a)/st)); return [a+(b-a)*i/n for i in range(n+1)]
 # ---------- the two mall floors ----------
 def floors():
-    obox("lowfloor",((XC0-26)/2,0,Z0/2),(XC0+26,26,Z0),floorM,0.06)
-    obox("lowedge",((XC0-26)/2,0,Z0-0.04),(XC0+26+0.06,26.06,0.1),slabM,0.02)
+    obox("lowfloor",(0,-3.5,Z0/2),(56,33,Z0),floorM,0.06)
+    obox("lowedge",(0,-3.5,Z0-0.12),(56.06,33.06,0.16),slabM,0.02)
     obox("upblock",((XC1+26)/2,0,(Z0+RISE)/2-0.3),(26-XC1,26,Z0+RISE-0.6),wallM,0.08)
     obox("upfloor",((XC1+26)/2,0,Z0+RISE-0.3),(26-XC1+0.3,26.3,0.6),floorM,0.06)
     obox("upband",(XC1-0.02,0,Z0+RISE-0.75),(0.12,26.3,0.5),slabM,0.02)
@@ -87,7 +101,7 @@ def floors():
 # ---------- truss, skirt, cladding ----------
 def truss(tag_png=None):
     X=xs(XN0-0.4,XN1+0.4,0.15)
-    zb=lambda x: max(zpath(x)-2.9,floor_top(x) if (x<XC0 or x>XC1) else 0.0)
+    zb=lambda x: max(zpath(x)-2.9,floor_top(x))
     for y0,y1 in ((-HY-0.45,-HY-0.05),(HY+0.05,HY+0.45)): strip("clad",X,lambda x:zpath(x)+0.75,zb,y0,y1,clad,0.05)
     # inner skirt panels (the steel walls right beside the steps)
     for y0,y1 in ((-HY-0.05,-HY),(HY,HY+0.05)): strip("skirt",X,lambda x:zpath(x)+0.75,lambda x:zpath(x)-0.6,y0,y1,alu)
@@ -95,7 +109,7 @@ def truss(tag_png=None):
     for y in (-HY-0.25,HY+0.25):
         tubePoly([(x,y,zpath(x)+0.8) for x in X],0.24,dark,res=4)
     # dark underside between the claddings
-    strip("belly",X,lambda x:zpath(x)-0.7,lambda x:max(zpath(x)-2.8,0.02),-HY,HY,dark)
+    strip("belly",X,lambda x:zpath(x)-0.7,lambda x:max(zpath(x)-2.8,Z0+0.02),-HY,HY,dark)
     if tag_png:
         # the tag sprayed along the slope on the near cladding, sitting between the deck and the bottom edge
         xm=(XA+XB)/2+0.6; zm=zpath(xm)-0.95
@@ -147,22 +161,99 @@ def steps(shift=0.0, dvis=None):
     return out
 def escalator(tag_png=None):
     floors(); truss(tag_png); balustrade(); return steps()
-# ---------- a mall back wall with shopfronts on both levels (no brand names, colour sign bands only) ----------
-def mall_wall(yw=12.5):
-    obox("mallwall",(0,yw+0.6,12),(56,1.2,24),wallM,0.05)
-    obox("upperslab",(0,yw-1.6,Z0+RISE-0.3),(56,4.4,0.6),floorM,0.05)
-    obox("slabband",(0,yw-3.82,Z0+RISE-0.5),(56,0.12,0.8),slabM,0.02)
-    obox("upglass",(0,yw-3.7,Z0+RISE+1.6),(56,0.1,2.6),glassB,0.0)
-    tubePoly([(-28,yw-3.7,Z0+RISE+3.0),(28,yw-3.7,Z0+RISE+3.0)],0.15,alu)
-    cols=[(0.85,0.25,0.1),(0.1,0.35,0.75),(0.12,0.55,0.3),(0.75,0.55,0.08),(0.6,0.15,0.45),(0.1,0.5,0.6)]
-    rr=random.Random(5); k=0
+# ---------- the mall around the escalator: shops with real depth on both levels, a roof with skylights, decor ----------
+def product_shelves(x0,x1,yb,zb,col,rr):
+    for lev in range(3):
+        zz=zb+0.9+lev*1.35
+        obox("shelfb",((x0+x1)/2,yb-0.35,zz),(x1-x0,0.7,0.08),cmat("shw",(0.85,0.82,0.76),0.4),0.01)
+        x=x0+0.25
+        while x<x1-0.3:
+            w=rr.uniform(0.22,0.45); h=rr.uniform(0.35,0.9); c=[col,(0.9,0.88,0.82),(0.2,0.22,0.25)][rr.randrange(3)]
+            if rr.random()<0.4: cylb=lathe("bot",[(0,0),(w*0.45,0),(w*0.45,h*0.7),(w*0.18,h*0.85),(w*0.18,h),(0,h)],cmat("prb",c,0.3,coat=0.5),(x+w/2,yb-0.35,zz+0.04),seg=16)
+            else: obox("pr",(x+w/2,yb-0.35,zz+0.04+h/2),(w*0.9,0.45,h),cmat("prx",c,0.45,coat=0.3),0.02)
+            x+=w+rr.uniform(0.04,0.12)
+LAMP=None
+def shop(x0,zb,yw,k,col,rr,W=8.6,D=3.6,H=6.0):
+    global LAMP
+    if LAMP is None: LAMP=emit("lp",(1,0.9,0.75),6)
+    xc=x0+W/2
+    obox("shopfloor",(xc,yw+D/2,zb+0.03),(W,D,0.06),tile_mat("sf%d"%k,(0.62,0.58,0.52)),0.0)
+    obox("shopceil",(xc,yw+D/2,zb+H),(W,D,0.12),cmat("sc",(0.9,0.89,0.86),0.6),0.0)
+    obox("shopback",(xc,yw+D+0.05,zb+H/2),(W,0.1,H),mat("bw%d"%k,(col[0]*0.4+0.5,col[1]*0.4+0.5,col[2]*0.4+0.5),0.6),0.0)
+    for sx in (x0,x0+W): obox("party",(sx,yw+D/2,zb+H/2),(0.3,D,H),wallM,0.0)
+    product_shelves(x0+0.6,x0+W-0.6,yw+D,zb,col,rr)
+    obox("counter",(xc+rr.uniform(-1.5,1.5),yw+1.4,zb+0.55),(2.2,0.9,1.1),cmat("cnt",(0.25,0.18,0.12),0.4,coat=0.5),0.06)
+    for j in range(2): obox("lamp",(x0+W*(0.3+0.4*j),yw+D/2,zb+H-0.1),(1.6,0.4,0.06),LAMP,0.01)
+    l=light('AREA',(xc,yw+D/2,zb+H-0.3),55,(1,0.86,0.68),size=4,rot=(0,0,0)); l['shop']=1
+    # storefront: aluminium frame, glass, mullions, sign band with a simple shape (no words, no logos)
+    for (cx,cz,sx,sz) in ((xc,zb+H-0.15,W,0.3),(xc,zb+0.12,W,0.24),(x0+0.12,zb+H/2,0.24,H),(x0+W-0.12,zb+H/2,0.24,H),(xc+1.4,zb+H/2,0.12,H)):
+        obox("sfr",(cx,yw-0.05,cz),(sx,0.25,sz),slabM,0.02)
+    obox("sglass",(xc-0.5,yw-0.05,zb+H/2),(W-3.2,0.05,H-0.5),glassB,0.0)
+    obox("signbg",(xc,yw-0.25,zb+H+0.55),(W*0.8,0.18,0.9),mat("sb%d"%k,(0.06,0.06,0.07),0.4,coat=0.4),0.05)
+    shapes=["circle","bar","tri"]
+    sh=shapes[k%3]
+    if sh=="circle": cyl((xc,yw-0.36,zb+H+0.55),0.32,0.06,emit("sgc%d"%k,col,4.0),rot=(math.radians(90),0,0))
+    elif sh=="bar":
+        for j in range(3): obox("sgb",(xc-0.9+j*0.9,yw-0.36,zb+H+0.55),(0.6,0.06,0.5),emit("sgc%d"%k,col,4.0),0.04)
+    else: obox("sgt",(xc,yw-0.36,zb+H+0.55),(2.6,0.06,0.18),emit("sgc%d"%k,col,4.0),0.04)
+def mall(yw=13.0):
+    rr=random.Random(5)
+    cols=[(0.9,0.3,0.12),(0.15,0.45,0.95),(0.15,0.7,0.35),(0.95,0.7,0.1),(0.8,0.2,0.6),(0.1,0.65,0.75)]
+    k=0
     for zb in (Z0,Z0+RISE):
-        for x0 in range(-27,27,9):
-            c=cols[k%len(cols)]; k+=1
-            for (cx,cz,sx,sz) in ((x0+4.5,zb+6.2,8.2,0.3),(x0+4.5,zb+0.15,8.2,0.3),(x0+0.55,zb+3.2,0.3,6.2),(x0+8.45,zb+3.2,0.3,6.2)):
-                obox("shopframe",(cx,yw-1.0,cz),(sx,0.3,sz),slabM,0.03)
-            obox("shopback",(x0+4.5,yw-0.08,zb+3.2),(8.0,0.1,6.0),emit("in%d"%k,(1.0,0.84,0.62),1.6),0.0)
-            obox("mullion",(x0+4.5,yw-1.0,zb+2.9),(0.12,0.12,5.2),slabM,0.0)
-            pass
-            for j in range(3): obox("shelf",(x0+2.2+j*2.3,yw-0.45,zb+1.2+rr.random()*2.5),(1.6,0.5,0.9),mat("gd%d"%k,c,0.5,coat=0.3),0.05)
-            obox("signband",(x0+4.5,yw-1.2,zb+6.75),(6.0,0.25,0.9),emit("sg%d"%k,c,2.2),0.06)
+        for x0 in (-27.0,-18.0,-9.0,0.0,9.0,18.0):
+            shop(x0,zb,yw,k,cols[k%6],rr); k+=1
+    obox("backwall",(0,yw+4.2,13),(58,0.4,26),wallM,0.0)
+    # upper walkway in front of the upper shops, glass balustrade on its edge
+    obox("walk",(0,yw-2.2,Z0+RISE-0.3),(58,4.4,0.6),floorM,0.05)
+    obox("walkedge",(0,yw-4.42,Z0+RISE-0.45),(58,0.1,0.9),slabM,0.02)
+    obox("walkglass",(0,yw-4.3,Z0+RISE+1.6),(58,0.08,2.6),glassB,0.0)
+    tubePoly([(-29,yw-4.3,Z0+RISE+3.0),(29,yw-4.3,Z0+RISE+3.0)],0.15,alu)
+    for xx in (-24,-12,0,12,24): obox("col",(xx,yw-4.0,(Z0+RISE)/2),(0.9,0.9,Z0+RISE),wallM,0.08)
+    # roof: slab with long skylights (sky glow) and recessed downlights
+    RZ=Z0+RISE+9.0; SKY=emit('skyE',(0.75,0.88,1.0),1.6); DLE=emit('dlE',(1,0.93,0.82),8)
+    for xa_,xb_ in ((-29,-20),(-15,-6),(-1,8),(13,22),(27,29)): obox("roof",((xa_+xb_)/2,-3,RZ),(xb_-xa_,40,0.6),cmat("roofM",(0.86,0.85,0.82),0.7),0.0)
+    for xa_,xb_ in ((-20,-15),(-6,-1),(8,13),(22,27)):
+        obox("sky",((xa_+xb_)/2,-3,RZ+0.4),(xb_-xa_,40,0.1),SKY,0.0)
+        for yy in range(-22,17,3): obox("mull",((xa_+xb_)/2,yy,RZ),(xb_-xa_,0.15,0.4),slabM,0.0)
+    for xx in range(-26,28,6):
+        for yy in (-12,-4):
+            obox("dl",(xx,yy,RZ-0.32),(0.7,0.7,0.04),DLE,0.0)
+    l=light('AREA',(0,-4,RZ-1),3200,(0.9,0.95,1.0),size=40); l['shop']=1
+    l=light('AREA',(-14,-14,RZ-1.5),2600,(1.0,0.82,0.6),size=14); aim(l,(0,0,4)); l['shop']=1
+# ---------- decor on the lower floor ----------
+def planter(x,y,z,big=False):
+    lathe("pot",[(0,0),(1.1,0),(1.3,1.8),(1.4,1.9),(0,1.85)],mat("potw",(0.18,0.18,0.19),0.35,coat=0.5),(x,y,z),seg=40)
+    rr=random.Random(int(x*7+y*3)); n=90 if big else 55; hh=5.5 if big else 3.6
+    tubePoly([(x,y,z+1.8),(x+0.1,y,z+hh*0.7)],0.12,mat("trunk",(0.18,0.11,0.06),0.7))
+    # leaves: thin pointed blades fanned out from the stem, each tilted down at its tip
+    me=bpy.data.meshes.new("leaves"); bm_=bmesh.new(); mats=[]
+    for k in range(n*2):
+        a=rr.uniform(0,6.28); h=rr.uniform(1.9,hh); L=rr.uniform(0.9,1.6)*(1.2 if big else 1.0); w=L*0.22
+        d=Vector((math.cos(a),math.sin(a),rr.uniform(0.1,0.6))).normalized(); side=Vector((-math.sin(a),math.cos(a),0))
+        b0=Vector((x,y,z+h)); tip=b0+d*L+Vector((0,0,-0.35*L))
+        mid=b0+d*L*0.5+Vector((0,0,0.05))
+        vs=[bm_.verts.new(b0),bm_.verts.new(mid+side*w),bm_.verts.new(tip),bm_.verts.new(mid-side*w)]
+        f=bm_.faces.new(vs); f.material_index=k%3
+    bm_.to_mesh(me); o=bpy.data.objects.new("plant",me); bpy.context.collection.objects.link(o)
+    for j in range(3): o.data.materials.append(cmat("leafm%d"%j,(0.03+0.015*j,0.2+0.06*j,0.05),0.45,coat=0.4))
+    o.modifiers.new("s","SOLIDIFY").thickness=0.02
+def bench(x,y,z,rot=0):
+    for j in range(4): obox("slat",(x,y-0.6+j*0.4,z+1.2),(4.0,0.3,0.12),mat("benchW",(0.42,0.24,0.12),0.45,coat=0.4),0.03)
+    for sx in (-1.6,1.6): obox("bleg",(x+sx,y,z+0.6),(0.15,1.5,1.2),alu,0.03)
+def bin_(x,y,z):
+    cyl((x,y,z+0.9),0.55,1.8,brushed("binM",(0.55,0.55,0.57),0.25,'Z')); cyl((x,y,z+1.82),0.58,0.08,dark)
+def bag(x,y,z,col=(0.95,0.93,0.88)):
+    obox("bagB",(x,y,z+0.7),(1.0,0.5,1.4),mat("bagP",col,0.75),0.03)
+    obox("bagT",(x,y,z+1.42),(1.0,0.5,0.06),mat("bagT",(0.85,0.15,0.2),0.6),0.0)
+    for dy in (-0.12,0.12): tubePoly(catmull([(x-0.25,y+dy,z+1.4),(x,y+dy,z+1.85),(x+0.25,y+dy,z+1.4)],6),0.035,mat("rope",(0.1,0.1,0.1),0.6))
+def decor():
+    planter(-12.5,-8.0,Z0,True); planter(-24,8.5,Z0); planter(XN1+2.5,-6.0,Z0+RISE); planter(7.5,-8.5,Z0)
+    bench(1.5,-10.5,Z0); bench(-21,-7.5,Z0)
+    bin_(-5.0,-11.0,Z0); bin_(XN1+1.0,-9.0,Z0+RISE)
+    # info column (screen shows only colour blocks)
+    obox("infoc",(-16,-12.5,Z0+2.6),(1.4,0.9,5.2),wallM,0.08); obox("infos",(-16,-12.98,Z0+3.4),(1.1,0.05,2.0),emit("infoE",(0.3,0.6,0.95),2.5),0.02)
+    # pendant globes hanging from the roof
+    RZ=Z0+RISE+9.0
+    for xx,yy in ((-20,-8),(-6,-12),(6,-12),(18,-8)):
+        tubePoly([(xx,yy,RZ-0.3),(xx,yy,RZ-4.0)],0.03,dark); sph((xx,yy,RZ-4.4),(0.6,0.6,0.6),emit("glob",(1,0.9,0.75),5),20)
