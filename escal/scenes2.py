@@ -191,9 +191,9 @@ elif SC==2:  # reverse angle from the landing: the treads slide under the teeth
 elif SC==3:  # wide 3/4: the near side panels lift off
     build(cut=True,lift=0.45+0.4*U)
     cam(lerp((-21,-25,11),(-19,-23,10.5),U),(2,-1,8.0),lens=28,fstop=4.0,e=0.6)
-elif SC==4:  # side cutaway, the chain highlighted, close enough to see its links
+elif SC==4:  # side cutaway, pulled back: one long chain (orange) running under many steps, so you see it ties them all together
     HL.update({'chain'}); build(cut=True)
-    x=XA+3+3*U; cam((x-0.6,-6.0,zpath(x)+0.0),(x,-2.6,zpath(x)-0.6),lens=42,fstop=4.5)
+    xm=(XA+XB)/2+1.0*U; cam((xm+0.6,-11.5,zpath(xm)+0.4),(xm+1.6,-2.6,zpath(xm+1.6)-0.9),lens=34,fstop=6.0)
 elif SC==5:  # match cut: a bicycle chain on its two gears, close, on a real bike in the mall
     floors(); mall()
     for _l in bpy.data.objects:
@@ -227,16 +227,16 @@ elif SC==5:  # match cut: a bicycle chain on its two gears, close, on a real bik
     tubePoly([(BX,BY+0.35,cz),(BX+dx,BY+0.35,cz)],0.18,fr); tubePoly([(BX,BY+0.35,cz),(BX+3.0,BY+0.35,cz+5.5)],0.2,fr); tubePoly([(BX,BY+0.35,cz),(BX-3.5,BY+0.35,cz+5.0)],0.2,fr)
     tubePoly([(BX,BY-0.3,cz),(BX-0.6,BY-0.3,cz-1.8),(BX-1.6,BY-0.3,cz-3.2)],0.13,blk)
     obox("pedal",(BX-1.6,BY-0.9,cz-3.2),(1.2,0.8,0.15),blk,0.05)
-    cam(lerp((BX+3.0,BY-10.5,cz+1.2),(BX+2.9,BY-9.6,cz+1.0),U),(BX+2.8,BY,cz),lens=36,fstop=2.0)
+    cam(lerp((BX+3.6,BY-12.5,cz+1.0),(BX+3.5,BY-11.6,cz+0.9),U),(BX+3.5,BY,cz),lens=34,fstop=2.8)
 elif SC==6:  # pull out: the whole chain loop, from the low end, both sprockets
     HL.update({'chain'}); build(cut=True)
     cam(lerp((-19,-15,5.0),(-21,-17,5.5),U),(1,-2.6,6.5),lens=34,fstop=4.5,e=0.8)
 elif SC==7:  # the motor at the top, beyond the steps, whole and centred
     HL.update({'motor'}); build(cut=True)
     mx=XU+3.6; mz=ZT-0.9; cam(lerp((mx-2.0,-8.2,mz-0.4),(mx-1.6,-7.0,mz+0.5),U),(mx-0.6,-0.2,mz),lens=34,fstop=4.5)
-elif SC==8:  # the toothed wheel pulls the step chain round
+elif SC==8:  # the toothed wheel pulls the step chain round (lower, so the landing slab doesn't cover it)
     HL.update({'chain'}); build(cut=True)
-    cam(lerp((XU-1.2,-7.0,ZT+0.2),(XU-0.9,-6.2,ZT+0.1),U),(XU,-2.6,ZT),lens=34,fstop=4.0)
+    cam(lerp((XU-1.0,-7.6,ZT-1.3),(XU-0.8,-6.8,ZT-1.2),U),(XU,-2.6,ZT-0.4),lens=32,fstop=4.0)
 elif SC==9:  # calm view from the bottom while the follow card shows (new low angle)
     build(cut=True)
     cam(lerp((XN0-9,-9,Z0+2.2),(XN0-8,-8,Z0+2.0),U),(2,0,9.0),lens=28,fstop=4.0,e=0.6)
@@ -260,11 +260,16 @@ elif SC==12: # straight side view of the bottom bend: rails together on the flat
     cam((XA+1.0,-15.0,zpath(XA+1.0)-0.2),(XA+1.0,-2.6,zpath(XA+1.0)-0.5),lens=60,fstop=8.0)
 elif SC==13: # top bend: the rails come back together and the steps go flat
     HL.update({'rails','wheels'}); x0=XB+0.5; build(cut=True,hero_x=x0)
-    cam(lerp((x0-0.6,-7.6,zpath(x0)+0.3),(x0-0.2,-7.0,zpath(x0)+0.2),U),(x0,-2.6,zpath(x0)-0.7),lens=44,fstop=5.0)
-elif SC==14: # past the top wheel the steps travel back down upside down: one of them in gold, centred
-    hero=build(cut=True,hero_x=XU-2.8,inv=True)
-    h=hero.location; l=light('AREA',(h.x-1,-5,h.z-2.5),260,(1.0,0.93,0.84),size=4); aim(l,tuple(h))
-    cam(lerp((h.x-1.4,-6.4,h.z-0.9),(h.x-1.1,-5.6,h.z-0.7),U),(h.x+0.3,-1.0,h.z-0.3),lens=38,fstop=4.5)
+    cam(lerp((x0-0.6,-9.0,zpath(x0)+1.4),(x0-0.2,-8.2,zpath(x0)+1.2),U),(x0,-2.6,zpath(x0)-0.4),lens=40,fstop=5.0)
+elif SC==14: # side view of the top end: steps on top go round the wheel and come back underneath upside down (gold one), a white arrow shows the turn
+    hero=build(cut=True,hero_x=XU-1.7,inv=True)
+    wm=mat("flipA",(1,1,1),0.3,emit=(1,1,1),es=3.5); R_=RS+HC+0.95; yA=-HY+0.35
+    A=[math.radians(105-210*i/30) for i in range(31)]
+    tubePoly([(XU+R_*math.cos(a),yA,ZT+R_*math.sin(a)) for a in A[:-3]],0.07,wm,res=10)
+    a=A[-4]; p=Vector((XU+R_*math.cos(a),yA,ZT+R_*math.sin(a))); arrow(tuple(p),(math.sin(a),0,-math.cos(a)),0.7,wm,0.07)
+    l=light('AREA',(XU-1.5,-6,ZT+0.5),320,(1.0,0.93,0.84),size=6); aim(l,(XU-1.5,0,ZT))
+    xc=XU-0.4; zc=(zpath(xc)+ZT-RS)/2
+    cam(lerp((xc-0.4,-12.5,zc+0.3),(xc-0.2,-11.3,zc+0.2),U),(xc,-2.6,zc),lens=34,fstop=7.0)
 elif SC==15: # the part with the teeth (orange glow), close: its teeth sit in the grooves of the step
     HL.update({'comb'}); build()
     cam(lerp((XC1-2.2,-2.1,ZZ+1.5),(XC1-1.8,-1.8,ZZ+1.2),U),(XC1-0.35,0,ZZ+0.02),lens=46,fstop=3.2)
