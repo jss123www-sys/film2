@@ -96,7 +96,7 @@ elif SC==2:        # "let's lift the hob": the top rises and tilts back, the ins
 elif SC==3:        # the white stick beside the burner, cut open: a metal wire runs through it
     key_light(0.8); kitchen(); hob(lift=1.0,cutE="FL")
     e,a=electrode_pos("FL")
-    cam(lerp((e.x+2.6,e.y-2.9,HZ+2.0),(e.x+2.1,e.y-2.4,HZ+1.7),U),(e.x,e.y,HZ+0.35),lens=50,fstop=3.0,e=0.6)
+    cam(lerp((e.x+2.6,e.y-2.9,HZ+2.0),(e.x+2.1,e.y-2.4,HZ+1.7),U),(e.x,e.y,HZ-0.45),lens=32,fstop=3.0,e=0.6)
 elif SC==4:        # all the wires come from one small box, powered from the socket or a battery
     key_light(0.9); kitchen(); hob(lift=1.0); glow_leads()
     cam(lerp((-1,-6,16),(-0.5,-4,14.5),U),(0.5,5.5,1.0),lens=30,fstop=5.0,e=0.5)
