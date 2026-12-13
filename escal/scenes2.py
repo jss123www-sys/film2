@@ -182,9 +182,9 @@ def build(cut=False,lift=1.0,hero_x=None,keep_hand=False,inv=False):
 def cam(c,t,lens=30,fstop=6.0,e=1.0):
     camera(Vector(c),Vector(t),lens=lens,fstop=fstop); key_on(c,t,e)
 lights_base()
-if SC==1:    # hook: riding up, the steps ahead go flat and slide under the glowing teeth plate at the top
-    HL.update({'comb'}); xs_=XB+0.5; build(hero_x=XC1-1.6)
-    cam(lerp((xs_-0.6,0.4,zpath(xs_-0.6)+2.6),(xs_,0.4,zpath(xs_)+2.4),U),(XC1+0.2,0,ZZ),lens=36,fstop=4.0)
+if SC==1:    # hook: riding up to the top: handrails on both sides, the steps ahead go flat and slide under the glowing teeth plate
+    HL.update({'comb'}); xs_=XB-1.5; build(hero_x=XC1-1.6)
+    cam(lerp((xs_-0.6,0.0,zpath(xs_-0.6)+3.6),(xs_,0.0,zpath(xs_)+3.4),U),(XC1+0.6,0,ZZ+0.4),lens=26,fstop=5.0)
 elif SC==2:  # reverse angle from the landing: the treads slide under the teeth
     HL.update({'comb'}); build()
     cam(lerp((XC1+3.0,1.4,ZZ+1.9),(XC1+2.5,1.1,ZZ+1.5),U),(XC1-0.3,0,ZZ+0.0),lens=40,fstop=3.2)
@@ -261,18 +261,23 @@ elif SC==12: # straight side view of the bottom bend: rails together on the flat
 elif SC==13: # top bend: the rails come back together and the steps go flat
     HL.update({'rails','wheels'}); x0=XB+0.5; build(cut=True,hero_x=x0)
     cam(lerp((x0-0.6,-9.0,zpath(x0)+1.4),(x0-0.2,-8.2,zpath(x0)+1.2),U),(x0,-2.6,zpath(x0)-0.4),lens=40,fstop=5.0)
-elif SC==14: # side view of the top end: steps on top go round the wheel and come back underneath upside down (gold one), a white arrow shows the turn
-    hero=build(cut=True,hero_x=XU-1.7,inv=True)
-    wm=mat("flipA",(1,1,1),0.3,emit=(1,1,1),es=3.5); R_=RS+HC+0.95; yA=-HY+0.35
-    A=[math.radians(105-210*i/30) for i in range(31)]
-    tubePoly([(XU+R_*math.cos(a),yA,ZT+R_*math.sin(a)) for a in A[:-3]],0.07,wm,res=10)
-    a=A[-4]; p=Vector((XU+R_*math.cos(a),yA,ZT+R_*math.sin(a))); arrow(tuple(p),(math.sin(a),0,-math.cos(a)),0.7,wm,0.07)
-    l=light('AREA',(XU-1.5,-6,ZT+0.5),320,(1.0,0.93,0.84),size=6); aim(l,(XU-1.5,0,ZT))
-    xc=XU-0.4; zc=(zpath(xc)+ZT-RS)/2
-    cam(lerp((xc-0.4,-12.5,zc+0.3),(xc-0.2,-11.3,zc+0.2),U),(xc,-2.6,zc),lens=34,fstop=7.0)
+elif SC==14: # side cutaway of the top end, nothing in front: one gold step goes round the wheel and rides back upside down; the arrow follows its path
+    hero=build(cut=True,hero_x=XU-1.2,inv=True)
+    for o in list(bpy.data.objects):
+        n=o.name.split('.')[0]
+        if n in ('landing','upfloorC','upbandC','lgroove','comb','tooth','post','edgeglass','upblock','upfloor','upband'):
+            bb=[o.matrix_world@Vector(v) for v in o.bound_box]
+            if max(v.x for v in bb)>XC1-4: bpy.data.objects.remove(o,do_unlink=True)
+    wm=mat("flipA",(1,1,1),0.3,emit=(1,1,1),es=3.5); R_=RS+HC+0.7; yA=-HY+0.35
+    A=[math.radians(95-205*i/30) for i in range(31)]
+    tubePoly([(XU+R_*math.cos(a),yA,ZT+R_*math.sin(a)) for a in A[:-3]],0.08,wm,res=10)
+    a=A[-4]; p=Vector((XU+R_*math.cos(a),yA,ZT+R_*math.sin(a))); arrow(tuple(p),(math.sin(a),0,-math.cos(a)),0.8,wm,0.08)
+    l=light('AREA',(XU-1.0,-6,ZT+0.5),360,(1.0,0.93,0.84),size=6); aim(l,(XU-1.0,0,ZT))
+    xc=XU-0.2; zc=ZT-0.2
+    cam(lerp((xc-0.3,-10.8,zc+0.4),(xc-0.2,-10.0,zc+0.3),U),(xc,-2.6,zc),lens=36,fstop=7.0)
 elif SC==15: # the part with the teeth (orange glow), close: its teeth sit in the grooves of the step
     HL.update({'comb'}); build()
-    cam(lerp((XC1-2.2,-2.1,ZZ+1.5),(XC1-1.8,-1.8,ZZ+1.2),U),(XC1-0.35,0,ZZ+0.02),lens=46,fstop=3.2)
+    cam(lerp((XC1-3.6,-3.4,ZZ+2.4),(XC1-3.0,-2.9,ZZ+2.0),U),(XC1-0.3,0,ZZ+0.0),lens=38,fstop=4.0)
 elif SC==16: # a shoe toe rides up to the teeth and is lifted off, not pulled in
     HL.update({'comb'}); build()
     exec(open(os.path.join(HERE,'shoe.py')).read())
@@ -281,10 +286,15 @@ elif SC==16: # a shoe toe rides up to the teeth and is lifted off, not pulled in
 elif SC==17: # same motor turns the handrail too: handrail (red) on top, its drive wheel below, the motor beside
     HL.update({'motor','hand'}); build(cut=True,keep_hand=True)
     cam(lerp((XU-3.5,-13.5,ZT+3.8),(XU-4.5,-14.5,ZT+4.4),U),(XU+0.6,-2.6,ZT+0.9),lens=30,fstop=5.0)
-elif SC==18: # ending: pull out along the slope: steps up on top, the same steps upside down underneath (one in gold)
+elif SC==18: # ending: your shoes on a step, and right under them the same kind of step riding back upside down (gold)
     hero=build(cut=True,hero_x=XB-3,inv=True); h=hero.location
+    up=min((o for o in bpy.data.objects if o.name.startswith('step') and abs(o.rotation_euler.y)<0.01), key=lambda o: abs(o.location.x-h.x))
+    top=max((up.matrix_world@Vector(v)).z for v in up.bound_box)
+    exec(open(os.path.join(HERE,'shoe.py')).read())
+    for yy in (-0.45,0.45): sh=make_shoe(1.3); sh.location=(up.location.x-0.15,yy,top+0.01); sh.rotation_euler=(0,0,0)
     l=light('AREA',(h.x-1,-6,h.z-2.5),300,(1.0,0.93,0.84),size=5); aim(l,tuple(h))
-    cam(lerp((h.x-1.0,-7.5,h.z+0.2),(h.x-2.5,-11.0,h.z+0.8),U),(h.x+0.3,-1.5,h.z+0.6),lens=32,fstop=5.0)
+    zc=(h.z+top)/2+0.3
+    cam(lerp((h.x-0.4,-8.0,zc+0.3),(h.x-0.9,-9.0,zc+0.5),U),(h.x,-1.0,zc),lens=48,fstop=6.0)
 for _o in bpy.data.objects:
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False; _o.visible_transmission=False
 if os.environ.get("DBGCAM"):

@@ -70,25 +70,36 @@ def city(n=70, seed=4, keep_out=24.0):
         if rr.random()<0.85:
             for j in range(1 if w<13 else 2): mini_heater(x-2.8+j*5.6 if w>=13 else x,y,top+1.0,0.36)
         if rr.random()<0.4: cyl((x+w*0.3,y+d*0.3,top+2.0),1.2,3.0,whiteP,seg=16)       # a water tank
+def trees(n=70,seed=3):
+    rr=random.Random(seed); lv=[mat('leaf%d'%i,c,0.8) for i,c in enumerate(((0.12,0.32,0.08),(0.18,0.38,0.1),(0.1,0.27,0.07)))]; bark=mat('bark',(0.22,0.14,0.08),0.8)
+    occ=[(o.location.x,o.location.y,max(o.dimensions.x,o.dimensions.y)/2+1.5) for o in bpy.data.objects if o.name.split('.')[0]=='bld']
+    k=0
+    while n>0 and k<6000:
+        k+=1; x=rr.uniform(-140,140); y=rr.uniform(-20,190)
+        if abs(x)<16 and y<20: continue
+        if any((x-a)**2+(y-b)**2<r*r for a,b,r in occ): continue
+        h=rr.uniform(2.5,4.5); cyl((x,y,-12+h/2),0.22,h,bark,seg=8)
+        for q in range(3): sph((x+rr.uniform(-0.8,0.8),y+rr.uniform(-0.8,0.8),-12+h+rr.uniform(0,1.4)),(rr.uniform(1.4,2.1),)*3,lv[(q+n)%3],12)
+        n-=1
 def ground():
-    obox("ground",(0,40,-12.5),(600,600,1),concrete("asph",(0.45,0.44,0.42)),0.0)
+    obox("ground",(0,40,-12.5),(600,600,1),concrete("asph",(0.5,0.47,0.42)),0.0); trees()
 def scene_base(sun=True,props=True):
     roof(); building_body(); city(); ground()
     if props: roof_props()
     if sun: sun_light(2.4,-30,50)
 def cam(c,t,lens=34,fstop=4.0): camera(Vector(c),Vector(t),lens=lens,fstop=fstop)
-if SC==1:            # hook: the black plates on the roof, close and centred; the tank above them
+if SC==1:            # hook: the black plates on the roof, the whole tank above them
     scene_base(); heater(cut=False,level=0.7)
     c=pw(0,PL*0.5,0.5)
-    cam(lerp((c.x-4.5,c.y-15.5,c.z+3.5),(c.x-3.5,c.y-13.0,c.z+3.0),U),(c.x,c.y,c.z+1.6),lens=34,fstop=4.0)
-elif SC==2:          # "let's take the heater apart": glass lifts off, the tank shell opens
-    scene_base(); heater(glass_off=0.0,open_top=1.0,level=0.75,cut=False)
-    cam(lerp((-15,-27,17),(-13,-24,15.5),U),(0,1.5,6.5),lens=33,fstop=4.5)
+    cam(lerp((c.x-5.0,c.y-18.5,c.z+3.8),(c.x-4.0,c.y-16.0,c.z+3.4),U),(c.x,c.y,c.z+2.6),lens=34,fstop=4.0)
+elif SC==2:          # "let's take them apart": the black covers come off the plates; the tank stays closed for now
+    scene_base(); heater(cover=False,open_top=0.0,level=0.7,cut=False)
+    cam(lerp((-11,-20,13.5),(-9.5,-18,12.5),U),(0,1.0,6.5),lens=33,fstop=4.5)
 elif SC==3:          # inside the black plates: thin pipes full of water, the sun heats them from the bottom row up
     roof(); building_body(); city(); ground(); sun_light(2.8,-30,58)
     front=0.3+0.5*U
     collector(-PXC,lambda s: 1.0 if s>1-front+0.05 else (0.0 if s<1-front-0.05 else 0.5),0,False); collector(PXC,lambda s: 1.0 if s>1-front+0.12 else (0.0 if s<1-front else 0.5),0,False)
-    stand(); tank(0.0); sun_disc((-6,26,34),2.6)
+    sun_disc((-6,26,34),2.6)
     p=pw(0,PL*0.45,0); cam(p+ND*14.0+Vector((-2.0+1.5*U,-1.0,1.0)),p+Vector((0.0,0,0)),lens=32,fstop=4.5)
 elif SC==4:          # one pipe, giant: hot water (orange) spreads out and rises, cold water (blue) packs together and sinks
     roof(); building_body(); city(); ground(); sun_light(1.8,-30,50)
@@ -103,15 +114,28 @@ elif SC==4:          # one pipe, giant: hot water (orange) spreads out and rises
         a=R2.uniform(0,6.28); d=R2.uniform(0,3.4); z=0.9+((R2.uniform(0,5.2)-T*1.4)%5.2)
         molecule((d*math.cos(a),-3+d*math.sin(a),Z+z),(0.05,0.3,1.0),0.95,R2.uniform(0,6.28))
     light('AREA',(-10,-17,Z+18),1300,(1,0.85,0.65),size=8,rot=(math.radians(55),0,math.radians(-35)))
-    cam(lerp((4.0,-22,Z+9.5),(2.5,-20.5,Z+10.0),U),(0,-3,Z+7.4),lens=30,fstop=4.0)
-elif SC==5:          # follow card: calm wide of the roof in its city
-    scene_base(); heater(cut=False,level=0.7); sun_disc((-26,34,34))
-    a=math.radians(-35+8*U); r=36; cam((r*math.sin(a),-r*math.cos(a),17),(0,1,6.0),lens=32,fstop=5.0)
+    yel=emit("upA",(1.0,0.75,0.1),6)
+    for k,(ax,ay) in enumerate(((-2.2,-6.6),(0.4,-7.2),(2.4,-6.6))):
+        zz=Z+6.0+((T*3.0+k*0.33)%1.0)*4.5; arrow((ax,ay,zz),(0,0,1),1.6,yel,0.1)
+    bx,bz=7.0,Z+9.0+3.5*U                       # a small hot-air balloon rises beside the pipe: the same idea
+    bal=mat('balloon',(0.95,0.3,0.08),0.4); sph((bx,-3,bz),(1.9,1.9,2.2),bal,32)
+    obox('basket',(bx,-3,bz-3.3),(0.9,0.9,0.7),mat('wick',(0.45,0.3,0.15),0.8),0.08)
+    for dx,dy in ((-0.4,-0.4),(0.4,-0.4),(-0.4,0.4),(0.4,0.4)): tubePoly([(bx+dx,-3+dy,bz-2.95),(bx+dx*2.2,-3+dy*2.2,bz-1.3)],0.03,mat('rope',(0.3,0.25,0.2),0.8))
+    sph((bx,-3,bz-2.6),(0.35,0.35,0.5),emit('flame',(1.0,0.55,0.1),8),16)
+    cam(lerp((5.5,-25,Z+9.5),(2.5,-20.5,Z+10.0),U),(3.0,-3,Z+8.0),lens=30,fstop=4.0)
+elif SC==5:          # the tank always sits above the plates: a yellow arrow shows the height; calm while the follow card shows
+    scene_base(); heater(cut=True,open_top=1.0,level=0.7); sun_disc((-26,34,34))
+    yel=emit("upA",(1.0,0.75,0.1),6); ztop=pw(0,PL,0.46).z; zb=TB-TD; xa=PXC+PW/2+0.8
+    arrow((xa,TY-1.2,ztop),(0,0,1),zb-ztop+0.4,yel,0.24)
+    a=math.radians(-30+6*U); r=25; cam((r*math.sin(a),-r*math.cos(a),12),(0,1.5,7.0),lens=32,fstop=5.0)
 elif SC==6:          # the whole loop, cut open: hot water rises into the top of the tank, cold water sinks back to the plates
     scene_base(); heater(heat=lambda s: 0.35+0.65*s,cover=False,cut=True,open_top=1.0,level=0.45,hot_h=1.0,cold_h=0.0)
     droplets(HOT,T*1.2,7,dropH,0.22); droplets(COLD,-T*1.2,6,dropC,0.21)
     for k in range(6):
         u=(T*0.8+k/6)%1.0; x=-4.5+k*1.8; a=pw(x,0.8+u*(PL-2.5),0.6); arrow(tuple(a),tuple(UD),1.4,dropH,0.09)
+    blu=emit('downA',(0.1,0.45,1.0),6)
+    for k in range(3):
+        u=0.15+0.25*k+0.1*U; p0=along(COLD,u); p1=along(COLD,u+0.06); arrow(tuple(p0),tuple(p1-p0),1.3,blu,0.1)
     a=math.radians(50-10*U); r=24; cam((r*math.sin(a),-r*math.cos(a)+2,13),(0,2.0,7.6),lens=32,fstop=5.0)
 elif SC==7:          # all day by itself: the sun crosses, the tank fills with hot water from the top down
     roof(); building_body(); city(); ground(); roof_props()
@@ -119,7 +143,7 @@ elif SC==7:          # all day by itself: the sun crosses, the tank fills with h
     sun_light(2.6,az,el); sun_disc((-34+68*T, 44, 30+12*math.sin(math.pi*T)),1.8)
     heater(heat=lambda s: 0.6+0.4*T,cover=True,cut=True,open_top=1.0,level=0.85-0.6*T)
     droplets(HOT,T*2.0,6,dropH,0.21)
-    cam(lerp((24,-18,15),(22,-16,14),U),(0,2.0,7.5),lens=32,fstop=5.0)
+    cam(lerp((17,-13,12.5),(15.5,-12,12),U),(0,2.0,7.2),lens=32,fstop=5.0)
 elif SC in (8,9):    # night: the plates cool, water wants to run backwards (8); the light hot water stays up in the high tank (9)
     roof(); building_body(); city(); ground(); roof_props(); night()
     l=light('AREA',(-14,-22,22),900,(0.55,0.65,1.0),size=16); aim(l,(0,1,7))      # moonlight key: night, but every part readable
@@ -147,10 +171,12 @@ elif SC==10:         # cloudy day: the switch turns on the heating rod inside th
     for k in range(7): sph((-30+k*10,60+k%2*8,40+k%3*4),(9,5,3.5),mat('cloud',(0.75,0.76,0.78),0.9),24)
     on=sm(0.6+0.4*U); glow=sm(0.5+0.4*U)
     heater(heat=lambda s: 0.15,cover=True,cut=True,open_top=1.0,level=0.85-0.45*glow,hot_h=0.2,cold_h=0.0)
-    elm=emit("elem",(1.0,0.1+0.12*glow,0.02),0.4+6*glow)
+    elm=emit("elem",(1.0,0.12+0.15*glow,0.02),0.6+14*glow)
     tubePoly(catmull([(-TR,TY-0.5,TB+0.6),(0.5,TY-0.5,TB+0.6),(0.8,TY-0.2,TB+0.62),(0.5,TY+0.1,TB+0.6),(-TR,TY+0.1,TB+0.6)],10),0.09,elm)
     light('POINT',(0,TY-0.6,TB+0.8),180*glow,(1.0,0.4,0.1),size=0.4)
-    cam(lerp((-4.2,-7.5,TB+2.4),(-3.6,-6.6,TB+2.0),U),(0,TY,TB+0.9),lens=34,fstop=4.0)
+    obox('switch',(-TR-0.55,TY-0.9,TB+1.2),(0.55,0.2,0.8),mat('swb',(0.9,0.9,0.88),0.4),0.06)       # the tank's switch: its red light comes on
+    sph((-TR-0.55,TY-1.02,TB+1.35),(0.12,0.06,0.12),emit('swl',(1.0,0.08,0.03),0.3+10*on),16)
+    cam(lerp((-5.2,-9.5,TB+2.6),(-3.6,-6.6,TB+2.0),U),(-0.5,TY,TB+1.6),lens=34,fstop=4.0)
 elif SC==11:         # since the 1980s the law asks for one on almost every new home: the camera rises, heaters on roof after roof
     scene_base(); heater(cut=False,level=0.7)
     cam(lerp((16,0,16),(18,-4,26),U),(40,40,-2),lens=30,fstop=6.0)
