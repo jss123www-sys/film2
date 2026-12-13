@@ -70,3 +70,8 @@
 3. Opening with a common misconception, then breaking it: try on some videos, not all, and tell Levi which ones used it.
 4. Highlight on screen exactly the part the narrator names (glow/outline at that moment): try on some videos, not all, and tell Levi which ones used it.
 5. Keep one rule per topic: no "next video" teaser, follow card = button only (no arrow), pine-green table set, channel name the.dan.studio, voice EILAI - FRIENDLY on eleven_v4.
+
+## Narration words are Levi's (13.12.2026)
+- Never change a word of approved narration without asking him first. A mispronounced word is fixed by spelling it differently for the voice only (niqqud, a vowel letter, a hyphen); the on-screen caption keeps the original word.
+- If no spelling works, ask him: keep the word as is, or a replacement word (give the options). Until he answers, keep both narration versions ready (audio + words.json); a narration swap needs only a new compose, no 3D re-render.
+- Escalator, line 12: "מתקן שעשועים" was replaced with "אטרקציה" without asking. That broke this rule. A version with the original word is kept for him to choose.
