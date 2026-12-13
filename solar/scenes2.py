@@ -147,4 +147,6 @@ elif SC==12:         # 85% of homes: high over the city, heaters everywhere
     roof(); building_body(); city(n=40,seed=9); ground(); roof_props(); sun_light(2.4,-30,50); heater(cut=False,level=0.7)
     cam(lerp((-20,-60,48),(-16,-64,56),U),(0,20,0),lens=30,fstop=8.0)
 else: raise SystemExit("unknown SCN")
+for _o in bpy.data.objects:   # no white light-disc reflections on the collector glass
+    if _o.type=='LIGHT' and _o.get('keepgloss'): del _o['keepgloss']
 exec('if os.environ.get("NORENDER"):'+post)
