@@ -375,7 +375,7 @@ def sprocket(xc,zc,ang,m=None,teeth=16):
 def drive_unit(ang):
     """motor + gearbox at the top, driving the top sprocket shaft with a short chain"""
     zt=zpath(XU)-HC-RS; mx=XU-3.2; mz=zt-0.6
-    cyl((mx,-1.2,mz),0.65,2.2,mat("motorM",(0.08,0.22,0.45),0.35,coat=0.5),rot=(math.radians(90),0,0))
+    cyl((mx,-1.2,mz),0.65,2.2,brushed("motorM",(0.2,0.24,0.22),0.35,'Y'),rot=(math.radians(90),0,0))
     for i in range(10): cyl((mx,-1.2-1.0+i*0.22,mz),0.7,0.06,dark,rot=(math.radians(90),0,0))
     obox("gearbox",(mx,0.6,mz),(1.6,1.4,1.6),mat("gbM",(0.18,0.2,0.22),0.4,metal=0.5),0.1)
     cyl((mx,1.6,mz),0.45,0.2,axleM,rot=(math.radians(90),0,0))

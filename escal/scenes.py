@@ -58,8 +58,8 @@ elif SC==5:   # follow line: the whole machine running, wide
 elif SC==6:   # one step hangs in the air, camera circles it
     build_mall(); moving_steps(SHIFT)
     me=step_mesh(); o=bpy.data.objects.new("hero",me); bpy.context.collection.objects.link(o)
-    c=Vector((XA+2,-9.0,Z0+4.5)); o.location=c; o.rotation_euler=(0.1,0.15,0.4+U*0.7)
-    a=math.radians(-140+U*60); cam((c.x+5.2*math.cos(a),c.y+5.2*math.sin(a),c.z+1.6),(c.x+0.4,c.y,c.z+0.2),lens=32,fstop=4.0)
+    c=Vector((XA+1,-10.0,Z0+4.0)); o.location=c; o.rotation_euler=(-0.35,-0.55,math.radians(90)+(U-0.5)*0.5)
+    cam((c.x+0.2-1.5*(U-0.5),c.y-7.0,c.z+4.2),(c.x,c.y+0.3,c.z-0.2),lens=30,fstop=4.0)
 elif SC==7:   # wheels close up: front pair on the chain track, back pair on the trailing track
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
     x=(XA+XB)/2-1+U*1.5; cam((x-1.5,-6.2,zpath(x)-1.0),(x+0.6,-SW/2,zpath(x)-0.7),lens=30,fstop=3.5)
@@ -72,33 +72,61 @@ elif SC==9:   # top end: tracks meet, steps go flat, round the sprocket and back
 elif SC==10:  # comb macro with a small shoe sliding off over the teeth
     build_mall(); moving_steps(SHIFT)
     zz=Z0+RISE; sx=XC1-1.4+U*2.2
-    soleM=mat("soleM",(0.92,0.92,0.9),0.6); up=mat("shoeM",(0.75,0.12,0.12),0.45,coat=0.2)
-    obox("sole",(sx,0.6,zz+0.1),(1.45,0.55,0.14),soleM,0.06)
-    sph((sx+0.35,0.6,zz+0.26),(0.38,0.26,0.2),up,24); obox("heel",(sx-0.3,0.6,zz+0.4),(0.75,0.5,0.55),up,0.18)
-    obox("collar",(sx-0.45,0.6,zz+0.7),(0.45,0.46,0.08),soleM,0.03)
-    for j in range(4): obox("lace",(sx+0.05-j*0.14,0.6,zz+0.52-j*0.02),(0.04,0.36,0.03),soleM,0.0)
+    soleM=mat("soleM",(0.9,0.9,0.88),0.55); fab=nodes_mat("knit")
+    m_,nt_,b_=fab; b_.inputs["Base Color"].default_value=(0.42,0.05,0.06,1); b_.inputs["Roughness"].default_value=0.85
+    tc_=nt_.nodes.new("ShaderNodeTexCoord"); wv=nt_.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=60; wv.inputs["Distortion"].default_value=2
+    nt_.links.new(tc_.outputs["Object"],wv.inputs["Vector"]); bp=nt_.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35
+    nt_.links.new(wv.outputs["Fac"],bp.inputs["Height"]); nt_.links.new(bp.outputs["Normal"],b_.inputs["Normal"])
+    sole=obox("sole",(sx,0.6,zz+0.11),(1.5,0.56,0.16),soleM,0.07)
+    for j in range(9): obox("tread",(sx-0.62+j*0.155,0.6,zz+0.035),(0.08,0.5,0.03),dark,0.0)
+    up=obox("upper",(sx-0.05,0.6,zz+0.4),(1.35,0.5,0.55),m_,0.0)
+    for v in up.data.vertices:
+        if v.co.x>0 and v.co.z>0: v.co.z-=0.22; v.co.x-=0.12     # toe slopes down
+    sd=up.modifiers.new("s","SUBSURF"); sd.levels=3; sd.render_levels=3
+    for p in up.data.polygons: p.use_smooth=True
+    obox("collar",(sx-0.5,0.6,zz+0.66),(0.42,0.36,0.06),dark,0.03)
+    obox("toecap",(sx+0.55,0.6,zz+0.22),(0.38,0.55,0.12),soleM,0.05)
+    obox("tongue",(sx-0.05,0.6,zz+0.68),(0.35,0.3,0.1),m_,0.04,rot=(0,math.radians(-18),0))
+    for j in range(5): tubePoly([(sx+0.08-j*0.11,0.42,zz+0.6-j*0.025),(sx+0.08-j*0.11,0.78,zz+0.6-j*0.025)],0.018,soleM)
     cam(lerp((XC1-2.2,-2.0,zz+1.1),(XC1-1.8,-1.6,zz+0.9),U),(XC1+0.2,0.4,zz+0.05),lens=40,fstop=2.8)
 elif SC==11:  # handrail: same motor turns the handrail drive
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
     zt=zpath(XU)-HC-RS; cam(lerp((XU-6,-10,zt+3.5),(XU-5,-8.5,zt+3.0),U),(XU-1.2,-HY,zt+1.6),lens=28,fstop=5.0)
 elif SC==12:  # the first escalator: a ride on an old pier
-    water=mat("seaM",(0.03,0.18,0.25),0.08,coat=0.8); obox("sea",(0,-2,0.15),(50,30,0.3),water,0.02)
-    plank=mat("plankM",(0.42,0.27,0.15),0.65,noise=0.2,nscale=60)
-    for i in range(14): obox("deck",(-14+i*1.6,-2,4.2),(1.5,9,0.3),plank,0.04)
+    wm,wnt,wb=nodes_mat("seaM"); wb.inputs["Base Color"].default_value=(0.02,0.09,0.1,1); wb.inputs["Roughness"].default_value=0.05
+    wb.inputs["Transmission Weight"].default_value=0.6; wb.inputs["IOR"].default_value=1.33
+    wtc=wnt.nodes.new("ShaderNodeTexCoord"); wn=wnt.nodes.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value=1.6; wn.inputs["Detail"].default_value=8
+    wnt.links.new(wtc.outputs["Object"],wn.inputs["Vector"]); wbp=wnt.nodes.new("ShaderNodeBump"); wbp.inputs["Strength"].default_value=0.6
+    wnt.links.new(wn.outputs["Fac"],wbp.inputs["Height"]); wnt.links.new(wbp.outputs["Normal"],wb.inputs["Normal"])
+    obox("sea",(0,-2,0.15),(50,30,0.3),wm,0.02)
+    def wood(name,col):
+        m,nt,b=nodes_mat(name); tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(0.15,1.0,1.0)
+        nt.links.new(tc.outputs["Object"],mp.inputs["Vector"]); n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=14; n.inputs["Detail"].default_value=10; n.inputs["Distortion"].default_value=3
+        nt.links.new(mp.outputs["Vector"],n.inputs["Vector"]); cr=nt.nodes.new("ShaderNodeValToRGB")
+        cr.color_ramp.elements[0].color=(col[0]*0.3,col[1]*0.3,col[2]*0.32,1); cr.color_ramp.elements[0].position=0.3; cr.color_ramp.elements[1].position=0.7; cr.color_ramp.elements[1].color=(*col,1)
+        nt.links.new(n.outputs["Fac"],cr.inputs[0]); nt.links.new(cr.outputs["Color"],b.inputs["Base Color"])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.4; nt.links.new(n.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+        b.inputs["Roughness"].default_value=0.75; return m
+    rr=random.Random(4)
+    planks=[wood("plank%d"%i,(0.3+0.05*rr.random(),0.22+0.03*rr.random(),0.15)) for i in range(4)]
+    for i in range(14): obox("deck",(-14+i*1.6,-2,4.2+rr.uniform(-0.03,0.03)),(1.5,9,0.3),planks[i%4],0.04,rot=(0,0,rr.uniform(-0.01,0.01)))
+    pileM=wood("pile",(0.22,0.15,0.09))
     for i in range(7):
-        for sy in (-1,1): cyl((-13+i*3.6,-2+sy*4,2.0),0.35,4.2,mat("pile",(0.25,0.16,0.09),0.7))
+        for sy in (-1,1): cyl((-13+i*3.6,-2+sy*4,2.0),0.35,4.2,pileM)
+        tubePoly([(-13+i*3.6,-6.2,5.6),(-13+i*3.6+3.6,-6.2,5.6)],0.06,mat("rope",(0.55,0.45,0.3),0.9)) if i<6 else None
+        cyl((-13+i*3.6,-6.2,4.9),0.12,1.5,pileM)
     a=math.radians(25); L=12
     for j in range(16):
         t=(j/16+U*0.2)%1.0; x=-3+t*L*math.cos(a); z=4.4+t*L*math.sin(a)
-        obox("slat",(x,-2,z),(0.65,3.2,0.12),plank,0.02)
+        obox("slat",(x,-2,z),(0.65,3.2,0.12),planks[j%4],0.02)
     for sy in (-1,1):
-        tubePoly([(-3,-2+sy*1.8,4.9),(-3+L*math.cos(a),-2+sy*1.8,4.9+L*math.sin(a))],0.12,plank)
-        obox("side",(-3+L/2*math.cos(a),-2+sy*1.75,4.4+L/2*math.sin(a)-0.3),(L,0.12,1.0),plank,0.03,rot=(0,-a,0))
+        tubePoly([(-3,-2+sy*1.8,4.9),(-3+L*math.cos(a),-2+sy*1.8,4.9+L*math.sin(a))],0.12,planks[1])
+        obox("side",(-3+L/2*math.cos(a),-2+sy*1.75,4.4+L/2*math.sin(a)-0.3),(L,0.12,1.0),planks[2],0.03,rot=(0,-a,0))
     for x in (-12,6):
-        cyl((x,-6,6.4),0.1,4.4,dark); sph((x,-6,8.8),(0.35,0.35,0.35),emit("lampE",(1,0.85,0.6),3),16)
-    cam(lerp((-14,-20,10),(-12,-18,9),U),(1,-2,7),lens=26,fstop=8.0)
+        cyl((x,-6,6.4),0.1,4.4,dark); sph((x,-6,8.8),(0.3,0.3,0.3),emit("lampE",(1,0.82,0.55),2),16)
+    cam(lerp((-11,-15,8.5),(-9.5,-13.5,8.0),U),(1,-2,7),lens=26,fstop=6.0)
 for _o in bpy.data.objects:
-    if _o.type=='LIGHT' and not _o.get('shop'): _o.visible_camera=False
+    if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False; _o.visible_transmission=False
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; cam(v[0:3],v[3:6],lens=v[6] if len(v)>6 else 24)
 S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.05; S.cycles.adaptive_min_samples=8
