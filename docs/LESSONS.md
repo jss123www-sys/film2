@@ -85,3 +85,5 @@
 - No channel-name tag at the start of any video.
 - Hebrew language check on EVERY line before voicing (Levi 13.12.2026): gender agreement ("מדרגות נעות עובדות", feminine plural), verb forms, word choice, everyday usage. Part of the pre-delivery checklist; report it in the checklist line.
 - Endings (Levi 13.12.2026): the last line answers or calls back to the hook. Never end on an unrelated fact (solar ended on the 1980s law + 85%, igniter on Pierre Curie). Side facts go in the middle or out.
+- Structure (Levi 13.12.2026): hook -> action -> end on the payoff of the same action (igniter: open on the click, end on the click), so the viewer feels he understood something and got something. A related striking fact can end a video if it fits the topic (solar: law + 85% kept as the ending, his choice). Unrelated trivia (Curie) never ends a video.
+- Keep the narrator's address consistent: plural (בואו / תסתכלו / תשמעו) across the whole script.
