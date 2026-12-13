@@ -11,6 +11,7 @@ def shot_of(F):
 def ts_of(name,u):
     if name=="follow": return 0.45*u          # the loop keeps turning under the follow card, continues in "loop"
     if name=="loop": return 0.45+0.55*u
+    if name=="roofs": return 0.35+0.65*u      # houses already rising in the first frame (no empty table)
     if name=="back": return 0.0
     return u
 if __name__=="__main__":
