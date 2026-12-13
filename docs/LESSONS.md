@@ -83,3 +83,4 @@
 - Camera motion was poor (drifting lerps, subject sliding off-centre, braces in front). One eased move per shot, target locked on the named part, subject centred like Zack D. Films, 2-4 s shots, scale bridges by push-in.
 - Zero effort for the viewer: clean/dark/blurred background, nothing to hunt for.
 - No channel-name tag at the start of any video.
+- Hebrew language check on EVERY line before voicing (Levi 13.12.2026): gender agreement ("מדרגות נעות עובדות", feminine plural), verb forms, word choice, everyday usage. Part of the pre-delivery checklist; report it in the checklist line.
