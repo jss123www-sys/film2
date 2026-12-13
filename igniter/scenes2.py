@@ -8,6 +8,20 @@ head,tail=src.split("# ---------------- scenes ----------------")
 exec(head)
 post=tail.split('if os.environ.get("NORENDER"):')[1]
 SC=int(os.environ.get("SCN","1")); U=sm(T)
+def cone_sharp(base,dirv,r,L,m,seg=16):
+    d=Vector(dirv).normalized(); bpy.ops.mesh.primitive_cone_add(vertices=seg,radius1=r,radius2=0.0,depth=L,location=tuple(Vector(base)+d*L/2),rotation=d.to_track_quat('Z','Y').to_euler())
+    o=bpy.context.object
+    for p in o.data.polygons: p.use_smooth=True
+    return put(o,m)
+FLB=emit_fade("flameB2",(0.12,0.38,1.0),5,0.4); FLI=emit_fade("flameI2",(0.55,0.85,1.0),8,0.6)
+def flame(c,rb,h=1.0,n=56):
+    # gas flames as thin, pointed blue cones (the old rounded cones read as water drops)
+    rr=random.Random(5)
+    for k in range(n):
+        a=2*math.pi*k/n; out=Vector((math.cos(a),math.sin(a),0)); o=Vector((c[0],c[1],c[2]))+out*(rb+0.03)
+        dv=out*0.5+Vector((0,0,0.87)); L=(0.75+rr.uniform(-0.08,0.1))*h
+        cone_sharp(o,dv,0.05,L,FLB); cone_sharp(o+dv.normalized()*0.02,dv,0.025,L*0.45,FLI,10)
+    light('POINT',(c[0],c[1],c[2]+0.6),150*h,(0.3,0.5,1.0),size=1.0)
 SPK_CORE=emit("spkCore",(0.85,0.92,1.0),30); SPK_HALO=emit_fade("spkHalo",(0.35,0.55,1.0),5,0.35); SPK_W=1.0
 def spark(a,b,seed=1,r=0.035,n=9,amp=0.18,le=60):
     # a thin, sharp lightning line (the old thick tube read as a white cloud): bright core + faint blue halo
