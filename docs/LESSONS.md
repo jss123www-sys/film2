@@ -84,3 +84,4 @@
 - Zero effort for the viewer: clean/dark/blurred background, nothing to hunt for.
 - No channel-name tag at the start of any video.
 - Hebrew language check on EVERY line before voicing (Levi 13.12.2026): gender agreement ("מדרגות נעות עובדות", feminine plural), verb forms, word choice, everyday usage. Part of the pre-delivery checklist; report it in the checklist line.
+- Endings (Levi 13.12.2026): the last line answers or calls back to the hook. Never end on an unrelated fact (solar ended on the 1980s law + 85%, igniter on Pierre Curie). Side facts go in the middle or out.
