@@ -33,12 +33,18 @@ def building_body():
     for k in range(10):
         for j in range(1,6): obox("bw",(-RX+2+k*2.9,-RY-0.05,-j*3.2),(1.4,0.1,1.7),win,0.0)
 def win_mat(col,seed):
-    # facade with a grid of dark windows from one brick texture (one object per building, fast)
+    # facade with rows of real windows on every side: brick texture driven by (x+y, z), so it works on all four faces
     m,nt,b=nodes_mat("fac%d"%seed); tc=nt.nodes.new("ShaderNodeTexCoord")
-    bk=nt.nodes.new("ShaderNodeTexBrick"); bk.offset=0.0; bk.inputs["Scale"].default_value=0.28; bk.inputs["Mortar Size"].default_value=0.55; bk.inputs["Brick Width"].default_value=1.0; bk.inputs["Row Height"].default_value=1.0
-    bk.inputs["Color1"].default_value=(0.03,0.05,0.07,1); bk.inputs["Color2"].default_value=(0.05,0.07,0.09,1); bk.inputs["Mortar"].default_value=(*col,1)
-    nt.links.new(tc.outputs["Object"],bk.inputs["Vector"]); nt.links.new(bk.outputs["Color"],b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value=0.6; return m
+    sp=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sp.inputs[0])
+    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; nt.links.new(sp.outputs["X"],ad.inputs[0]); nt.links.new(sp.outputs["Y"],ad.inputs[1])
+    cb=nt.nodes.new("ShaderNodeCombineXYZ"); nt.links.new(ad.outputs[0],cb.inputs["X"]); nt.links.new(sp.outputs["Z"],cb.inputs["Y"])
+    bk=nt.nodes.new("ShaderNodeTexBrick"); bk.offset=0.0; bk.inputs["Scale"].default_value=1.0; bk.inputs["Mortar Size"].default_value=0.75
+    bk.inputs["Brick Width"].default_value=2.2; bk.inputs["Row Height"].default_value=2.6
+    bk.inputs["Color1"].default_value=(0.05,0.08,0.11,1); bk.inputs["Color2"].default_value=(0.09,0.12,0.15,1); bk.inputs["Mortar"].default_value=(*col,1)
+    nt.links.new(cb.outputs[0],bk.inputs["Vector"]); nt.links.new(bk.outputs["Color"],b.inputs["Base Color"])
+    rg=nt.nodes.new("ShaderNodeMapRange"); rg.inputs["To Min"].default_value=0.05; rg.inputs["To Max"].default_value=0.75; nt.links.new(bk.outputs["Fac"],rg.inputs["Value"]); nt.links.new(rg.outputs["Result"],b.inputs["Roughness"])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.3; nt.links.new(bk.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    return m
 def mini_heater(x,y,z,ts):
     E=bpy.data.objects.new("mini",None); bpy.context.collection.objects.link(E); E.location=(x,y,z); E.scale=(ts,ts,ts)
     for xc in (-2.4,2.4):
@@ -48,26 +54,26 @@ def mini_heater(x,y,z,ts):
     tp=sph((0,0,0),(1.9,1.9,0.6),tankM,16); tp.location=(0,3.0,12.0); tp.parent=E
     for sx in (-1,1):
         for dy in (-1.4,1.4): obox("ml",(sx*1.4,3.0+dy,2.4),(0.3,0.3,4.8),blackS,0.04,parent=E)
-def city(n=26, seed=4, keep_out=24.0):
+def city(n=70, seed=4, keep_out=24.0):
     rr=random.Random(seed); k=0; pts=[]
     cols=[(0.62,0.57,0.48),(0.7,0.66,0.58),(0.55,0.5,0.43),(0.66,0.6,0.5)]
     mats=[win_mat(c,i) for i,c in enumerate(cols)]; capm=capR
-    while len(pts)<n and k<4000:
-        k+=1; a=rr.uniform(0,2*math.pi); r=rr.uniform(keep_out,95)
+    while len(pts)<n and k<20000:
+        k+=1; a=rr.uniform(0,2*math.pi); r=rr.uniform(keep_out,190)
         x=r*math.cos(a); y=r*math.sin(a)+15
         if y<6: continue                                    # only behind and beside our roof, never between it and the camera
-        if all((x-px)**2+(y-py)**2>17**2 for px,py in pts): pts.append((x,y))
+        if all((x-px)**2+(y-py)**2>16**2 for px,py in pts): pts.append((x,y))
     for i,(x,y) in enumerate(pts):
-        w=rr.uniform(11,16); d=rr.uniform(10,14); top=R0+rr.uniform(-9,4)
+        w=rr.uniform(11,16); d=rr.uniform(10,14); top=R0+rr.uniform(-6,7)
         obox("bld",(x,y,top-40),(w,d,80),mats[i%4],0.0)
         obox("par",(x,y,top+0.5),(w+0.3,d+0.3,1.0),capm,0.05)
         if rr.random()<0.85:
             for j in range(1 if w<13 else 2): mini_heater(x-2.8+j*5.6 if w>=13 else x,y,top+1.0,0.36)
         if rr.random()<0.4: cyl((x+w*0.3,y+d*0.3,top+2.0),1.2,3.0,whiteP,seg=16)       # a water tank
 def ground():
-    obox("ground",(0,40,-40),(600,600,1),concrete("asph",(0.45,0.44,0.42)),0.0)
+    obox("ground",(0,40,-12.5),(600,600,1),concrete("asph",(0.45,0.44,0.42)),0.0)
 def scene_base(sun=True,props=True):
-    roof(); building_body(); city(); ground(); ground()
+    roof(); building_body(); city(); ground()
     if props: roof_props()
     if sun: sun_light(2.4,-30,50)
 def cam(c,t,lens=34,fstop=4.0): camera(Vector(c),Vector(t),lens=lens,fstop=fstop)
@@ -76,7 +82,7 @@ if SC==1:            # hook: the black plates on the roof, close and centred; th
     c=pw(0,PL*0.5,0.5)
     cam(lerp((c.x-4.5,c.y-15.5,c.z+3.5),(c.x-3.5,c.y-13.0,c.z+3.0),U),(c.x,c.y,c.z+1.6),lens=34,fstop=4.0)
 elif SC==2:          # "let's take the heater apart": glass lifts off, the tank shell opens
-    scene_base(); heater(glass_off=1.0,open_top=1.0,level=0.75,cut=False)
+    scene_base(); heater(glass_off=0.0,open_top=1.0,level=0.75,cut=False)
     cam(lerp((-15,-27,17),(-13,-24,15.5),U),(0,1.5,6.5),lens=33,fstop=4.5)
 elif SC==3:          # inside the black plates: thin pipes full of water, the sun heats them from the bottom row up
     roof(); building_body(); city(); ground(); sun_light(2.8,-30,58)
@@ -118,7 +124,7 @@ elif SC in (8,9):    # night: the plates cool, water wants to run backwards (8);
     roof(); building_body(); city(); ground(); roof_props(); night()
     l=light('AREA',(-14,-22,22),900,(0.55,0.65,1.0),size=16); aim(l,(0,1,7))      # moonlight key: night, but every part readable
     heater(heat=lambda s: 0.0,cover=True,cut=True,open_top=1.0,level=0.35,hot_h=0.55,cold_h=0.0)
-    S.view_settings.exposure=-0.6
+    S.view_settings.exposure=-0.6 if SC==8 else -0.15
     if SC==8:
         droplets(HOT,1-T*0.7,6,dropC,0.21)
         bk=emit('back',(0.3,0.6,1.0),6); p0=along(HOT,0.75); p1=along(HOT,0.55); arrow(tuple(p0),tuple(p1-p0),(p1-p0).length+0.6,bk,0.16)
@@ -132,7 +138,7 @@ elif SC in (8,9):    # night: the plates cool, water wants to run backwards (8);
         mid=Vector((xa,2.2,(ztop+zb)/2)); hl=(zb-ztop)/2
         arrow(tuple(mid),(0,0,1),hl*g+0.05,yel,0.22); arrow(tuple(mid),(0,0,-1),hl*g+0.05,yel,0.22)
         tubePoly([Vector((PXC+PW/2,ybt,ztop)),Vector((xa+0.5,2.2,ztop))],0.09,yel); tubePoly([Vector((0.3,TY-0.2,zb)),Vector((xa+0.5,2.2,zb))],0.09,yel)
-        cam(lerp((13,-5,10.0),(12,-4.5,9.6),U),(2.2,2.0,8.8),lens=40,fstop=4.5)
+        cam(lerp((11,-9,9.6),(10,-8,9.3),U),(1.6,1.5,8.6),lens=36,fstop=4.5)
 elif SC==10:         # cloudy day: the switch turns on the heating rod inside the tank, it glows and heats the water
     roof(); building_body(); city(); ground(); roof_props(); sun_light(1.0,-30,50,(0.75,0.8,0.9))
     for m in bpy.data.materials:
@@ -149,9 +155,10 @@ elif SC==11:         # since the 1980s the law asks for one on almost every new 
     scene_base(); heater(cut=False,level=0.7)
     cam(lerp((16,0,16),(18,-4,26),U),(40,40,-2),lens=30,fstop=6.0)
 elif SC==12:         # 85% of homes: high over the city, heaters everywhere
-    roof(); building_body(); city(n=40,seed=9); ground(); roof_props(); sun_light(2.4,-30,50); heater(cut=False,level=0.7)
+    roof(); building_body(); city(n=80,seed=9); ground(); roof_props(); sun_light(2.4,-30,50); heater(cut=False,level=0.7)
     cam(lerp((-20,-60,48),(-16,-64,56),U),(0,20,0),lens=30,fstop=8.0)
 else: raise SystemExit("unknown SCN")
+bpy.context.scene.camera.data.clip_end=2500   # the far ground and the sky dome were cut off by the default 100 m clip (black wedge in 11)
 for _o in bpy.data.objects:   # no white light-disc reflections on the collector glass, no lamp seen by the camera
     if _o.type=='LIGHT': _o.visible_camera=False; _o.visible_glossy=False; _o.visible_transmission=False
 exec('if os.environ.get("NORENDER"):'+post)
