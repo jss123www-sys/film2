@@ -33,16 +33,41 @@ def knit_mat(col,L=None):
         mask=mx_(heel,toe)
         mc=nt.nodes.new("ShaderNodeMix"); mc.data_type='RGBA'; mc.inputs[7].default_value=(0.85,0.84,0.8,1)
         nt.links.new(mask,mc.inputs[0]); nt.links.new(cr.outputs["Color"],mc.inputs[6]); nt.links.new(mc.outputs[2],b.inputs["Base Color"])
+        # stitching: dashed dark thread just inside the edge of each white panel
+        sub=nt.nodes.new("ShaderNodeMath"); sub.operation='SUBTRACT'; nt.links.new(mask,sub.inputs[0]); sub.inputs[1].default_value=0.8
+        ab=nt.nodes.new("ShaderNodeMath"); ab.operation='ABSOLUTE'; nt.links.new(sub.outputs[0],ab.inputs[0])
+        band=nt.nodes.new("ShaderNodeMath"); band.operation='LESS_THAN'; nt.links.new(ab.outputs[0],band.inputs[0]); band.inputs[1].default_value=0.05
+        dw=nt.nodes.new("ShaderNodeTexWave"); dw.inputs["Scale"].default_value=90; dw.bands_direction='X'; dw.wave_profile='SAW'
+        dw2=nt.nodes.new("ShaderNodeTexWave"); dw2.inputs["Scale"].default_value=90; dw2.bands_direction='Z'; dw2.wave_profile='SAW'
+        nt.links.new(tc.outputs["Object"],dw.inputs["Vector"]); nt.links.new(tc.outputs["Object"],dw2.inputs["Vector"])
+        dmax=nt.nodes.new("ShaderNodeMath"); dmax.operation='MAXIMUM'; nt.links.new(dw.outputs["Fac"],dmax.inputs[0]); nt.links.new(dw2.outputs["Fac"],dmax.inputs[1])
+        dash=nt.nodes.new("ShaderNodeMath"); dash.operation='GREATER_THAN'; nt.links.new(dmax.outputs[0],dash.inputs[0]); dash.inputs[1].default_value=0.55
+        st=mul(band.outputs[0],dash.outputs[0])
+        ms=nt.nodes.new("ShaderNodeMix"); ms.data_type='RGBA'; ms.inputs[7].default_value=(0.12,0.12,0.13,1)
+        nt.links.new(st,ms.inputs[0]); nt.links.new(mc.outputs[2],ms.inputs[6]); nt.links.new(ms.outputs[2],b.inputs["Base Color"])
+        _bump(nt,b,st,0.6)
         rg=nt.nodes.new("ShaderNodeMapRange"); rg.inputs["To Min"].default_value=0.9; rg.inputs["To Max"].default_value=0.4; nt.links.new(mask,rg.inputs["Value"]); nt.links.new(rg.outputs["Result"],b.inputs["Roughness"])
     return m
 def leather_mat(col):
     m,nt,b=_nm("leather"); tc=nt.nodes.new("ShaderNodeTexCoord"); v=nt.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value=260
     nt.links.new(tc.outputs["Object"],v.inputs["Vector"]); _bump(nt,b,v.outputs["Distance"],0.15)
     b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=0.42; b.inputs["Coat Weight"].default_value=0.25; return m
-def foam_mat():
+def foam_mat(L=1.45):
+    """white foam midsole; the bottom band is dark rubber with notched tread showing on the side, and a groove line"""
     m,nt,b=_nm("foam"); tc=nt.nodes.new("ShaderNodeTexCoord"); n=nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value=900
-    nt.links.new(tc.outputs["Object"],n.inputs["Vector"]); _bump(nt,b,n.outputs["Fac"],0.12)
-    b.inputs["Base Color"].default_value=(0.86,0.85,0.82,1); b.inputs["Roughness"].default_value=0.7; return m
+    nt.links.new(tc.outputs["Object"],n.inputs["Vector"])
+    sep=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sep.inputs[0])
+    wv=nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=60; wv.bands_direction='X'; wv.wave_profile='SAW'; nt.links.new(tc.outputs["Object"],wv.inputs["Vector"])
+    notch=nt.nodes.new("ShaderNodeMath"); notch.operation='MULTIPLY_ADD'; nt.links.new(wv.outputs["Fac"],notch.inputs[0]); notch.inputs[1].default_value=L*0.012; notch.inputs[2].default_value=L*0.022
+    rub=nt.nodes.new("ShaderNodeMath"); rub.operation='LESS_THAN'; nt.links.new(sep.outputs["Z"],rub.inputs[0]); nt.links.new(notch.outputs[0],rub.inputs[1])
+    gz=nt.nodes.new("ShaderNodeMath"); gz.operation='SUBTRACT'; nt.links.new(sep.outputs["Z"],gz.inputs[0]); gz.inputs[1].default_value=L*0.062
+    ga=nt.nodes.new("ShaderNodeMath"); ga.operation='ABSOLUTE'; nt.links.new(gz.outputs[0],ga.inputs[0])
+    gr=nt.nodes.new("ShaderNodeMath"); gr.operation='LESS_THAN'; nt.links.new(ga.outputs[0],gr.inputs[0]); gr.inputs[1].default_value=L*0.003
+    mc=nt.nodes.new("ShaderNodeMix"); mc.data_type='RGBA'; mc.inputs[6].default_value=(0.86,0.85,0.82,1); mc.inputs[7].default_value=(0.04,0.04,0.045,1)
+    mx=nt.nodes.new("ShaderNodeMath"); mx.operation='MAXIMUM'; nt.links.new(rub.outputs[0],mx.inputs[0]); nt.links.new(gr.outputs[0],mx.inputs[1])
+    nt.links.new(mx.outputs[0],mc.inputs[0]); nt.links.new(mc.outputs[2],b.inputs["Base Color"])
+    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; nt.links.new(n.outputs["Fac"],ad.inputs[0]); nt.links.new(mx.outputs[0],ad.inputs[1])
+    _bump(nt,b,ad.outputs[0],0.25); b.inputs["Roughness"].default_value=0.7; return m
 def rubber_mat():
     m,nt,b=_nm("rubber"); b.inputs["Base Color"].default_value=(0.05,0.05,0.055,1); b.inputs["Roughness"].default_value=0.75; return m
 def lace_mat():
@@ -85,8 +110,7 @@ def make_shoe(L=1.45, col=(0.42,0.035,0.04), parent=None):
     for i in range(NS):
         for j in range(NR): bm.faces.new((rings[i][j],rings[i][(j+1)%NR],rings[i+1][(j+1)%NR],rings[i+1][j]))
     bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
-    for f in bm.faces: f.material_index=1 if f.calc_center_median().z<HS*0.3 else 0
-    bm.to_mesh(me); bm.free(); sole=_link(me,"sole",[foam_mat(),rubber_mat()]); sole.parent=root
+    bm.to_mesh(me); bm.free(); sole=_link(me,"sole",[foam_mat(L),rubber_mat()]); sole.parent=root
     sd=sole.modifiers.new("s","SUBSURF"); sd.levels=2; sd.render_levels=2
     # tread lugs on the bottom
     rub=sole.data.materials[1]
@@ -94,7 +118,7 @@ def make_shoe(L=1.45, col=(0.42,0.035,0.04), parent=None):
         t=i/18; w=width(t)*0.85
         o=bpy.data.objects.new("lug",bpy.data.meshes.new("lug")); bpy.context.collection.objects.link(o)
         bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1.0)
-        for v in bm.verts: v.co=Vector((t*L+v.co.x*L*0.025,yoff(t)+v.co.y*2*w,-0.004+v.co.z*0.012))
+        for v in bm.verts: v.co=Vector((t*L+v.co.x*L*0.025,yoff(t)+v.co.y*2*w,0.006+v.co.z*0.008))
         bm.to_mesh(o.data); bm.free(); o.data.materials.append(rub); o.parent=root
     # ----- upper: lofted shell with the collar opening at the back top
     knit=knit_mat(col,L); lining=leather_mat((0.08,0.08,0.09))
@@ -137,19 +161,32 @@ def make_shoe(L=1.45, col=(0.42,0.035,0.04), parent=None):
     bm.to_mesh(me); bm.free(); tg=_link(me,"tongue",[knit_mat((0.12,0.12,0.13))]); tg.parent=root
     tg.modifiers.new("t","SOLIDIFY").thickness=L*0.02; s2=tg.modifiers.new("s","SUBSURF"); s2.levels=2
     # ----- toe cap and heel counter: leather overlays a hair outside the upper, with stitch dashes
-    # ----- eyelets and laces criss-crossing the gap
-    lm=lace_mat(); prev=None
-    for k in range(6):
-        t=0.43+0.04*k; x=t*L; w=width(t)*0.3; z=HS+htop(t)*0.99+L*0.01
+    # ----- eyelets on the upper surface and laces seated in them, criss-crossing over the tongue
+    def surf(t,a,off=0.0):
+        sa=math.sin(a); w=width(t)*0.98; h=htop(t)
+        p=Vector((t*L,yoff(t)+w*math.cos(a)*(1-0.45*sa**3),HS+h*sa**0.75))
+        n=Vector((0,math.cos(a),sa*1.3)).normalized(); return p+n*off,n
+    lm=lace_mat(); metal=leather_mat((0.55,0.55,0.58)); metal.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
+    EY=[0.44+0.042*k for k in range(6)]; AE=0.36
+    for t in EY:
         for side in (-1,1):
-            _tube([(x,yoff(t)+side*w,z),(x+0.001,yoff(t)+side*w,z+0.001)],L*0.012,leather_mat((0.6,0.6,0.62)),"eye").parent=root
-        _tube([(x,yoff(t)-w,z+L*0.008),(x+L*0.02,yoff(t),z+L*0.025),(x+L*0.04,yoff(t)+w,z+L*0.008)],L*0.008,lm,"lace").parent=root
-        _tube([(x,yoff(t)+w,z+L*0.008),(x+L*0.02,yoff(t),z+L*0.02),(x+L*0.04,yoff(t)-w,z+L*0.008)],L*0.008,lm,"lace").parent=root
-    # bow on the top eyelet
-    t=0.43; x=t*L; z=HS+htop(t)+L*0.04
+            p,n=surf(t,math.pi/2-side*AE,L*0.004)
+            bpy.ops.mesh.primitive_torus_add(location=p,major_radius=L*0.011,minor_radius=L*0.0035,major_segments=16,minor_segments=6)
+            e=bpy.context.object; e.rotation_euler=n.to_track_quat('Z','X').to_euler(); e.data.materials.append(metal); e.parent=root
+            for pp in e.data.polygons: pp.use_smooth=True
+    tg_top=lambda t: HS+htop(t)+L*0.032
+    for k in range(len(EY)-1):
+        t0,t1=EY[k],EY[k+1]
+        for side in (-1,1):
+            p0,_=surf(t0,math.pi/2-side*AE,L*0.006); p1,_=surf(t1,math.pi/2+side*AE,L*0.006)
+            mid=(p0+p1)/2; mid.z=tg_top((t0+t1)/2)
+            q0=p0.lerp(mid,0.5); q0.z=max(q0.z,(p0.z+mid.z)/2+L*0.004); q1=p1.lerp(mid,0.5); q1.z=max(q1.z,(p1.z+mid.z)/2+L*0.004)
+            pts=[tuple(p0),tuple(q0),tuple(mid),tuple(q1),tuple(p1)]
+            _tube(pts,L*0.0075,lm,"lace").parent=root
+    # bow sitting on the tongue at the top eyelet pair
+    t=EY[0]; c=Vector((t*L-L*0.01,yoff(t),tg_top(t)+L*0.005))
     for side in (-1,1):
-        loop=[(x-L*0.06*(1-math.cos(a))*0.5*2*0.5-L*0.03*math.sin(a)*0, yoff(t)+side*(L*0.035+L*0.035*math.sin(a)), z+L*0.025*math.sin(a)) for a in [k*math.pi/10 for k in range(11)]]
-        loop=[(x-L*0.055*math.sin(a/2)**2*2, yoff(t)+side*L*0.07*math.sin(a/2), z+L*0.02*math.sin(a)) for a in [k*2*math.pi/16 for k in range(17)]]
-        _tube(loop,L*0.008,lm,"bow").parent=root
-        _tube([(x,yoff(t),z),(x-L*0.01,yoff(t)+side*L*0.04,z-L*0.03),(x-L*0.015,yoff(t)+side*L*0.06,z-L*0.09)],L*0.008,lm,"end").parent=root
+        loop=[tuple(c+Vector((-L*0.05*math.sin(a/2)**2*2, side*L*0.065*math.sin(a/2), L*0.012*math.sin(a)))) for a in [k*2*math.pi/16 for k in range(17)]]
+        _tube(loop,L*0.0075,lm,"bow").parent=root
+        _tube([tuple(c),tuple(c+Vector((-L*0.02,side*L*0.03,-L*0.015))),tuple(c+Vector((-L*0.035,side*L*0.06,-L*0.06))),tuple(c+Vector((-L*0.04,side*L*0.075,-L*0.1)))],L*0.0075,lm,"end").parent=root
     return root

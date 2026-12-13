@@ -74,7 +74,7 @@ elif SC==10:  # comb macro with a small shoe sliding off over the teeth
     zz=Z0+RISE; sx=XC1-1.4+U*2.2
     exec(open(os.path.join(HERE,'shoe.py')).read())
     sh=make_shoe(1.45); sh.location=(sx-0.95,0.35,zz+0.02); sh.rotation_euler=(0,0,math.radians(12))
-    cam(lerp((XC1-2.6,-2.6,zz+1.4),(XC1-2.2,-2.2,zz+1.2),U),(XC1-0.1,0.5,zz+0.15),lens=35,fstop=3.2)
+    cam(lerp((XC1+2.0,-2.6,zz+1.5),(XC1+1.6,-2.2,zz+1.25),U),(XC1-0.6,0.4,zz+0.25),lens=35,fstop=3.2)
 elif SC==11:  # handrail: same motor turns the handrail drive
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
     zt=zpath(XU)-HC-RS; cam(lerp((XU-6,-10,zt+3.5),(XU-5,-8.5,zt+3.0),U),(XU-1.2,-HY,zt+1.6),lens=28,fstop=5.0)
