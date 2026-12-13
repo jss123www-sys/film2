@@ -86,6 +86,10 @@ def floors():
     for (x0,x1,y0,y1) in ((-28,PX0,-20,13),(PX1,28,-20,13),(PX0,PX1,-20,-PY),(PX0,PX1,PY,13)):
         obox("lowfloor",((x0+x1)/2,(y0+y1)/2,Z0/2),(x1-x0,y1-y0,Z0),floorM,0.0)
     obox("lowedge",(0,-3.5,Z0-0.25),(56.06,33.06,0.3),slabM,0.02)
+    inl=cmat("inlay",(0.35,0.3,0.26),0.25,coat=0.6)
+    for yy in (-12.5,7.5): obox("band",(0,yy,Z0+0.005),(56,0.5,0.01),inl,0.0)
+    obox("band",(-20,-2.5,Z0+0.005),(0.5,20,0.01),inl,0.0)
+    cyl((-6,-11,Z0+0.006),1.6,0.012,cmat("brass",(0.8,0.55,0.25),0.25,metal=1.0)); cyl((-6,-11,Z0+0.012),1.2,0.012,inl)
     obox("pitbottom",((PX0+PX1)/2,0,0.06),(PX1-PX0,2*PY,0.12),dark,0.0)
     obox("upblock",((XC1+26)/2,0,(Z0+RISE)/2-0.3),(26-XC1,26,Z0+RISE-0.6),wallM,0.08)
     obox("upfloor",((XC1+26)/2,0,Z0+RISE-0.3),(26-XC1+0.3,26.3,0.6),floorM,0.06)
@@ -216,15 +220,15 @@ def mall(yw=13.0):
     tubePoly([(-29,yw-4.3,Z0+RISE+3.0),(29,yw-4.3,Z0+RISE+3.0)],0.15,alu)
     for xx in (-24,-12,0,12,24): obox("col",(xx,yw-4.0,(Z0+RISE)/2),(0.9,0.9,Z0+RISE),wallM,0.08)
     # roof: slab with long skylights (sky glow) and recessed downlights
-    RZ=Z0+RISE+9.0; SKY=emit('skyE',(0.75,0.88,1.0),1.6); DLE=emit('dlE',(1,0.93,0.82),8)
-    for xa_,xb_ in ((-29,-20),(-15,-6),(-1,8),(13,22),(27,29)): obox("roof",((xa_+xb_)/2,-3,RZ),(xb_-xa_,40,0.6),cmat("roofM",(0.86,0.85,0.82),0.7),0.0)
+    RZ=Z0+RISE+9.0; SKY=emit('skyE',(0.72,0.84,0.95),0.9); DLE=emit('dlE',(1,0.93,0.82),8)
+    for xa_,xb_ in ((-29,-20),(-15,-6),(-1,8),(13,22),(27,29)): obox("roof",((xa_+xb_)/2,-3,RZ),(xb_-xa_,40,0.6),cmat("roofM",(0.6,0.59,0.56),0.7),0.0)
     for xa_,xb_ in ((-20,-15),(-6,-1),(8,13),(22,27)):
         obox("sky",((xa_+xb_)/2,-3,RZ+0.4),(xb_-xa_,40,0.1),SKY,0.0)
         for yy in range(-22,17,3): obox("mull",((xa_+xb_)/2,yy,RZ),(xb_-xa_,0.15,0.4),slabM,0.0)
     for xx in range(-26,28,6):
         for yy in (-12,-4):
             obox("dl",(xx,yy,RZ-0.32),(0.7,0.7,0.04),DLE,0.0)
-    l=light('AREA',(0,-4,RZ-1),3200,(0.9,0.95,1.0),size=40); l['shop']=1
+    l=light('AREA',(0,-4,RZ-1),2600,(0.95,0.95,1.0),size=40); l['shop']=1
     l=light('AREA',(-14,-14,RZ-1.5),2600,(1.0,0.82,0.6),size=14); aim(l,(0,0,4)); l['shop']=1
 # ---------- decor on the lower floor ----------
 def planter(x,y,z,big=False):

@@ -58,8 +58,8 @@ elif SC==5:   # follow line: the whole machine running, wide
 elif SC==6:   # one step hangs in the air, camera circles it
     build_mall(); moving_steps(SHIFT)
     me=step_mesh(); o=bpy.data.objects.new("hero",me); bpy.context.collection.objects.link(o)
-    c=Vector((XA+1,-10.0,Z0+4.0)); o.location=c; o.rotation_euler=(-0.35,-0.55,math.radians(90)+(U-0.5)*0.5)
-    cam((c.x+0.2-1.5*(U-0.5),c.y-7.0,c.z+4.2),(c.x,c.y+0.3,c.z-0.2),lens=30,fstop=4.0)
+    c=Vector((XA+1,-10.0,Z0+4.0)); c.z+=1.5; o.location=c; o.rotation_euler=(-0.45,-0.55,math.radians(90)+(U-0.5)*0.5)
+    cam((c.x+0.2-1.5*(U-0.5),c.y-7.5,c.z+1.6),(c.x,c.y+0.3,c.z-0.3),lens=30,fstop=4.0)
 elif SC==7:   # wheels close up: front pair on the chain track, back pair on the trailing track
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
     x=(XA+XB)/2-1+U*1.5; cam((x-1.5,-6.2,zpath(x)-1.0),(x+0.6,-SW/2,zpath(x)-0.7),lens=30,fstop=3.5)
@@ -72,29 +72,15 @@ elif SC==9:   # top end: tracks meet, steps go flat, round the sprocket and back
 elif SC==10:  # comb macro with a small shoe sliding off over the teeth
     build_mall(); moving_steps(SHIFT)
     zz=Z0+RISE; sx=XC1-1.4+U*2.2
-    soleM=mat("soleM",(0.9,0.9,0.88),0.55); fab=nodes_mat("knit")
-    m_,nt_,b_=fab; b_.inputs["Base Color"].default_value=(0.42,0.05,0.06,1); b_.inputs["Roughness"].default_value=0.85
-    tc_=nt_.nodes.new("ShaderNodeTexCoord"); wv=nt_.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=60; wv.inputs["Distortion"].default_value=2
-    nt_.links.new(tc_.outputs["Object"],wv.inputs["Vector"]); bp=nt_.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35
-    nt_.links.new(wv.outputs["Fac"],bp.inputs["Height"]); nt_.links.new(bp.outputs["Normal"],b_.inputs["Normal"])
-    sole=obox("sole",(sx,0.6,zz+0.11),(1.5,0.56,0.16),soleM,0.07)
-    for j in range(9): obox("tread",(sx-0.62+j*0.155,0.6,zz+0.035),(0.08,0.5,0.03),dark,0.0)
-    up=obox("upper",(sx-0.05,0.6,zz+0.4),(1.35,0.5,0.55),m_,0.0)
-    for v in up.data.vertices:
-        if v.co.x>0 and v.co.z>0: v.co.z-=0.22; v.co.x-=0.12     # toe slopes down
-    sd=up.modifiers.new("s","SUBSURF"); sd.levels=3; sd.render_levels=3
-    for p in up.data.polygons: p.use_smooth=True
-    obox("collar",(sx-0.5,0.6,zz+0.66),(0.42,0.36,0.06),dark,0.03)
-    obox("toecap",(sx+0.55,0.6,zz+0.22),(0.38,0.55,0.12),soleM,0.05)
-    obox("tongue",(sx-0.05,0.6,zz+0.68),(0.35,0.3,0.1),m_,0.04,rot=(0,math.radians(-18),0))
-    for j in range(5): tubePoly([(sx+0.08-j*0.11,0.42,zz+0.6-j*0.025),(sx+0.08-j*0.11,0.78,zz+0.6-j*0.025)],0.018,soleM)
-    cam(lerp((XC1-2.2,-2.0,zz+1.1),(XC1-1.8,-1.6,zz+0.9),U),(XC1+0.2,0.4,zz+0.05),lens=40,fstop=2.8)
+    exec(open(os.path.join(HERE,'shoe.py')).read())
+    sh=make_shoe(1.45); sh.location=(sx-0.95,0.35,zz+0.02); sh.rotation_euler=(0,0,math.radians(12))
+    cam(lerp((XC1-2.6,-2.6,zz+1.4),(XC1-2.2,-2.2,zz+1.2),U),(XC1-0.1,0.5,zz+0.15),lens=35,fstop=3.2)
 elif SC==11:  # handrail: same motor turns the handrail drive
     build_mall(cut=True,lift=1.0); moving_steps(SHIFT)
     zt=zpath(XU)-HC-RS; cam(lerp((XU-6,-10,zt+3.5),(XU-5,-8.5,zt+3.0),U),(XU-1.2,-HY,zt+1.6),lens=28,fstop=5.0)
 elif SC==12:  # the first escalator: a ride on an old pier
-    wm,wnt,wb=nodes_mat("seaM"); wb.inputs["Base Color"].default_value=(0.02,0.09,0.1,1); wb.inputs["Roughness"].default_value=0.05
-    wb.inputs["Transmission Weight"].default_value=0.6; wb.inputs["IOR"].default_value=1.33
+    wm,wnt,wb=nodes_mat("seaM"); wb.inputs["Base Color"].default_value=(0.012,0.035,0.045,1); wb.inputs["Roughness"].default_value=0.05
+    wb.inputs["Transmission Weight"].default_value=0.0; wb.inputs["IOR"].default_value=1.33
     wtc=wnt.nodes.new("ShaderNodeTexCoord"); wn=wnt.nodes.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value=1.6; wn.inputs["Detail"].default_value=8
     wnt.links.new(wtc.outputs["Object"],wn.inputs["Vector"]); wbp=wnt.nodes.new("ShaderNodeBump"); wbp.inputs["Strength"].default_value=0.6
     wnt.links.new(wn.outputs["Fac"],wbp.inputs["Height"]); wnt.links.new(wbp.outputs["Normal"],wb.inputs["Normal"])
@@ -122,6 +108,10 @@ elif SC==12:  # the first escalator: a ride on an old pier
     for sy in (-1,1):
         tubePoly([(-3,-2+sy*1.8,4.9),(-3+L*math.cos(a),-2+sy*1.8,4.9+L*math.sin(a))],0.12,planks[1])
         obox("side",(-3+L/2*math.cos(a),-2+sy*1.75,4.4+L/2*math.sin(a)-0.3),(L,0.12,1.0),planks[2],0.03,rot=(0,-a,0))
+    for k in range(5): obox("barrel",(-10+k*0.0,-4.5+k*0.0,4.9),(0,0,0),dark,0.0) if False else None
+    lathe("barrel",[(0,0),(0.55,0),(0.65,0.6),(0.55,1.2),(0,1.2)],wood("barrelW",(0.3,0.18,0.09)),(-10,-4.8,4.35),seg=24)
+    for k in range(3): ring((-10,-4.8,4.6+k*0.35),0.62,0.04,dark,'Z')
+    obox("bench",(5,-4.5,4.9),(3,0.8,0.12),planks[0],0.03)
     for x in (-12,6):
         cyl((x,-6,6.4),0.1,4.4,dark); sph((x,-6,8.8),(0.3,0.3,0.3),emit("lampE",(1,0.82,0.55),2),16)
     cam(lerp((-11,-15,8.5),(-9.5,-13.5,8.0),U),(1,-2,7),lens=26,fstop=6.0)
