@@ -30,7 +30,7 @@ def desk(*a,**k):
                 if n.type=='BUMP': n.inputs["Strength"].default_value*=0.4   # strong fine grain bump went black at grazing camera angles
                 if n.type=='TEX_WAVE': n.inputs["Scale"].default_value*=0.35   # wider grain that reads at table distance
                 if n.type=='VALTORGB':
-                    for e in n.color_ramp.elements: e.color=(e.color[0]*0.8,e.color[1]*0.74,e.color[2]*0.7,1)
+                    for e in n.color_ramp.elements: e.color=(e.color[0]*0.62,e.color[1]*0.5,e.color[2]*0.38,1)
 _lights0=lights
 def lights(k=1.0,cx=0,cy=0):
     _lights0(k,cx,cy)
@@ -66,7 +66,7 @@ def coffee_mat():
     return m
 CER=ceramic("cer"); COF=coffee_mat()
 STEEL=pm("steel",(0.82,0.83,0.85),0.18,bumps=(('noise',400,0.03,None),)); STEEL.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
-POWDER=pm("powder",(0.92,0.91,0.88),0.9,bumps=(('voro',260,0.4,None),('noise',900,0.2,None)))
+POWDER=pm("powder",(0.9,0.88,0.84),0.95,bumps=(('voro',420,0.9,None),('noise',1400,0.5,None),('noise',60,0.3,None)))
 # ---------------- mug template (collection instances) ----------------
 MCOL=bpy.data.collections.new("mugT"); bpy.context.scene.collection.children.link(MCOL)
 def _tolink(o):
@@ -110,10 +110,10 @@ def steam(c,h=1.6,r=0.32,phase=0.0,dens=1.0):
     m2=nt.nodes.new("ShaderNodeMath"); m2.operation='MULTIPLY'; nt.links.new(m1.outputs[0],m2.inputs[0]); nt.links.new(rf.outputs["Result"],m2.inputs[1])
     m3=nt.nodes.new("ShaderNodeMath"); m3.operation='MULTIPLY'; m3.inputs[1].default_value=9.0*dens; nt.links.new(m2.outputs[0],m3.inputs[0]); nt.links.new(m3.outputs[0],vol.inputs["Density"])
     nt.links.new(vol.outputs[0],out.inputs["Volume"]); me.materials.append(m); o.visible_shadow=False; return o
-def digits(txt,loc,size,col=(1.0,0.55,0.03),rot=(math.radians(80),0,0),es=0.0,name="num"):
+def digits(txt,loc,size,col=(1.0,0.38,0.0),rot=(math.radians(80),0,0),es=0.0,name="num"):
     cu=bpy.data.curves.new(name,'FONT'); cu.body=txt; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size; cu.extrude=size*0.12; cu.bevel_depth=size*0.025; cu.bevel_resolution=3
     o=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=rot
-    o.data.materials.append(mat(name+"m",col,0.25,coat=0.8,emit=col,es=es if es else 0.35)); return o
+    o.data.materials.append(mat(name+"m",col,0.25,coat=0.8,emit=col,es=es if es else 0.8)); return o
 def spoon(loc,rz=0.0,fill=1.0,tilt=0.0):
     root=bpy.data.objects.new("spoon",None); bpy.context.collection.objects.link(root)
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=24,radius=1.0)
@@ -135,10 +135,10 @@ def spoon(loc,rz=0.0,fill=1.0,tilt=0.0):
             else: v.co.z*=(0.9*fill+0.05)*(1+0.12*math.sin(v.co.x*9)*math.cos(v.co.y*7))
         me=bpy.data.meshes.new("pw"); bm.to_mesh(me); bm.free(); pw=bpy.data.objects.new("pw",me); bpy.context.collection.objects.link(pw)
         for p in me.polygons: p.use_smooth=True
-        pw.scale=(0.23*(0.7+0.3*fill),0.165*(0.7+0.3*fill),0.13); pw.location=(0,0,0.12); me.materials.append(POWDER); pw.parent=root
-        for k in range(int(40*fill)):
+        pw.scale=(0.215*(0.78+0.22*fill),0.155*(0.78+0.22*fill),0.03+0.1*fill); pw.location=(0,0,0.068)   # sits inside the bowl; me.materials.append(POWDER); pw.parent=root
+        for k in range(int(90*fill)):
             a=rr.uniform(0,2*math.pi); d=rr.uniform(0,0.22)
-            g=sph((d*math.cos(a)*1.1,d*math.sin(a)*0.8,0.12+0.1*fill*(1-d/0.25)),(0.012,0.012,0.012),POWDER,8); g.parent=root
+            g=sph((d*math.cos(a)*1.05,d*math.sin(a)*0.75,0.07+0.1*fill*(1-d/0.25)),(0.012,0.012,0.012),POWDER,8); g.parent=root
     root.location=loc; root.rotation_euler=(0,tilt,rz); return root
 def grains(c,n,spread,m,seed=1,zr=(0,0.3),size=0.012):
     rr=random.Random(seed)
@@ -183,16 +183,16 @@ def heart(loc,scale=1.0,beat=0.0):
     cor=[pm("cor1",(0.42,0.03,0.02),0.3,coat=0.7),pm("cor2",(0.16,0.06,0.26),0.3,coat=0.7)]
     for k,(x0,ci) in enumerate(((0.05,0),(-0.35,1),(0.42,0),(-0.65,1))):
         pts=[]
-        for i in range(22):
-            z=0.34-i*0.045; x=x0*(1-i/30)+0.06*math.sin(i*0.5+k)
+        for i in range(10):
+            z=0.3-i*0.09; x=x0*(1-i/16)+0.04*math.sin(i*0.35+k)
             ok,co,nr,_=h.closest_point_on_mesh(Vector((x,-1.0,z)))
             if ok: pts.append(tuple(co+nr*0.012))
         if len(pts)>3: tube("cor",pts,0.016,cor[ci],taper=[1.0-0.6*i/len(pts) for i in range(len(pts))],parent=h)
-    fatm=pm("fatm",(0.62,0.40,0.14),0.45,sss=0.35,coat=0.3,bumps=(('noise',40,0.3,None),))
-    for k in range(34):
+    fatm=pm("fatm",(0.70,0.46,0.12),0.45,sss=0.35,coat=0.3,bumps=(('noise',40,0.3,None),))
+    for k in range(20):
         a=k/34*math.pi*2+rr.uniform(-0.1,0.1); ok,co,nr,_=h.closest_point_on_mesh(Vector((1.0*math.cos(a),1.0*math.sin(a),0.32+rr.uniform(-0.05,0.05))))
         if ok:
-            o=sph(tuple(co),(rr.uniform(0.04,0.07),rr.uniform(0.04,0.07),0.03),fatm,12); o.rotation_euler=Vector((0,0,1)).rotation_difference(nr).to_euler(); o.parent=h
+            o=sph(tuple(co),(rr.uniform(0.03,0.05),rr.uniform(0.03,0.05),0.018),fatm,12); o.rotation_euler=Vector((0,0,1)).rotation_difference(nr).to_euler(); o.parent=h
     h.location=loc; h.scale=(scale,scale,scale); h.rotation_euler=(0.1,0.3,0.4); return h
 def tissue_bg(r=16):
     o=sph((0,0,0),(r,r,r),None,48) if False else None
@@ -209,7 +209,7 @@ def tissue_bg(r=16):
 def fixn(o):
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
 def shaker(loc,fill=0.6,cloud=0.0,lid=True):
-    pl=pm("shk",(0.55,0.78,0.98),0.1,trans=0.92,ior=1.45,coat=0.6)
+    pl=pm("shk",(0.18,0.45,0.85),0.15,trans=0.55,ior=1.45,coat=0.7)
     b=fixn(lathe_m("shkb",[(0,0.0),(0,0.36),(0.03,0.39),(1.6,0.42),(1.62,0.39),(0.06,0.355),(0.05,0.0)],pl,loc=loc))
     if lid: fixn(lathe_m("shkl",[(1.58,0.0),(1.58,0.44),(1.9,0.45),(1.95,0.4),(2.05,0.18),(2.25,0.15),(2.27,0.0)],pm("lid",(0.08,0.09,0.1),0.35,coat=0.4),loc=loc))
     liq=pm("shkliq",(0.82,0.70,0.52),0.2,coat=0.5)
@@ -300,16 +300,16 @@ elif SCN==3:          # the pyramid falls: mugs tumble through the air, some alr
 elif SCN in (4,14):   # a teaspoon of caffeine powder; it bursts into 28 mugs around it (14: half teaspoon)
     desk(); lights(); desk_props(skip=('mug','book'))
     if SCN==4:
-        sp_=spoon((0.0,0,0),rz=0.2,fill=1.0); sp_.scale=(1.6,1.6,1.6)
+        sp_=spoon((-0.3,0.3,0),rz=0.2,fill=1.0); sp_.scale=(2.6,2.6,2.6)
         a=eo((U-0.25)/0.35)
         for k in range(28):
             ang=k/28*2*math.pi+0.1; rad=1.0+1.9*a+(0.5 if k%2 else 0)*a
             if a>0.02: mug((rad*math.cos(ang),rad*math.sin(ang)+0.4,0),rz=ang+math.pi)
         if 0.1<a<0.9: grains((0,0,0.2),int(160*(1-a)),0.4+1.2*a,POWDER,seed=2,zr=(0,0.8),size=0.016)
-        cp=lerp((0,-2.2,2.4),(0,-4.6,6.6),eo(U)); camera(cp,(0,0.45,0.1),lens=30,fstop=8)
+        cp=lerp((0,-1.8,2.2),(0,-4.2,6.0),eo(U)); camera(cp,(0,0.45,0.1),lens=30,fstop=8)
     else:
-        spoon((0.0,0,0),rz=0.2,fill=0.45); grains((0.6,0.3,0.0),30,0.08,POWDER,seed=4,zr=(0,0.01))
-        cp=lerp((0.5,-1.6,0.9),(0.2,-1.2,0.7),eo(U)); camera(cp,(0.2,0,0.12),lens=48,fstop=3.0)
+        spoon((0.0,0,0),rz=0.2,fill=0.45)
+        cp=lerp((0.25,-1.7,0.95),(0.1,-1.35,0.75),eo(U)); camera(cp,(0.25,0,0.08),lens=44,fstop=3.5)
 elif SCN==5:          # inside the body: the heart beats faster and faster
     W.node_tree.nodes["Background"].inputs[1].default_value=0.0
     tissue_bg(); beat=abs(math.sin(U*math.pi*(3+10*U)))
@@ -323,7 +323,9 @@ elif SCN==6:          # kitchen: an oversized scoop of powder tips into an open 
     shaker((0,0.5,0),fill=0.55,lid=False)
     fixn(lathe_m("shkl2",[(0.0,0.0),(0.0,0.44),(0.32,0.45),(0.37,0.4),(0.47,0.18),(0.67,0.15),(0.69,0.0)],pm("lid",(0.08,0.09,0.1),0.35,coat=0.4),loc=(1.15,-0.1,0)))
     tilt=lerp((-0.1,),(-0.6,),eo((U-0.05)/0.45))[0]
-    sp_=spoon((0,0,0),fill=1.0); sp_.scale=(1.35,1.35,1.35); sp_.location=(-0.05,0.5,1.72); sp_.rotation_euler=(0,tilt,0.0)
+    sp_=spoon((0,0,0),fill=1.0); sp_.scale=(1.35,1.35,1.35)
+    for c_ in sp_.children:
+        if c_.type=='CURVE': c_.data.bevel_depth=0.045; sp_.location=(-0.05,0.5,1.72); sp_.rotation_euler=(0,tilt,0.0)
     pc=eo((U-0.25)/0.3)
     if pc>0: grains((0,0.5,1.25),int(220*pc),0.06,POWDER,seed=6,zr=(0.0,0.55),size=0.011)
     tub=pm("tub",(0.93,0.93,0.92),0.3,coat=0.5); lathe_m("tubb",[(0,0.0),(0,0.55),(1.15,0.55),(1.15,0.0)],tub,loc=(-1.5,1.4,0)); lathe_m("tubl",[(1.12,0.0),(1.12,0.58),(1.3,0.58),(1.3,0.0)],pm("tubl",(0.06,0.06,0.07),0.4),loc=(-1.5,1.4,0))
@@ -361,14 +363,13 @@ elif SCN==10:         # a big energy can next to two mugs; then three cans and a
         u2=(U-0.5)*2
         for i,x in enumerate((-1.6,-0.85,-0.1)):
             if u2>i*0.2: can((x,0,0),rz=i,col=((0.1,0.35,0.85),(0.85,0.2,0.1),(0.1,0.6,0.3))[i])
-        glass=pm("tube",(0.95,0.97,1.0),0.04,trans=0.95,coat=0.5)
-        box("plate",(1.3,0.32,1.35),(0.75,0.05,2.6),mat("plt",(0.92,0.92,0.9),0.5),0.03)
-        for k in range(11): box("tk%d"%k,(1.3+0.24,0.29,0.25+k*0.2),(0.16,0.01,0.02),mat("tkm",(0.15,0.15,0.17),0.5))
-        lathe_m("tube",[(0.0,0.0),(0.0,0.2),(2.4,0.2),(2.4,0.17),(0.04,0.17),(0.04,0.0)],glass,loc=(1.3,0,0.12))
-        box("tbase",(1.3,0,0.06),(0.7,0.7,0.12),mat("tb",(0.15,0.15,0.17),0.4,coat=0.4),0.04)
-        lvl=min(1.0,0.15+u2*1.0); hh=2.2*lvl
-        cyl((1.3,0,0.18+hh/2),0.16,hh,mat("lv",(1.0,0.75,0.1) if lvl<0.84 else (1.0,0.2,0.1),0.2,emit=(1.0,0.5,0.1),es=1.5))
-        box("redline",(1.3,0.1,0.18+2.2*0.84),(0.75,0.5,0.035),mat("rl",(1,0.1,0.08),0.3,emit=(1,0.1,0.08),es=4))
+        box("plate",(1.3,0.1,1.35),(0.8,0.12,2.7),mat("plt",(0.92,0.92,0.9),0.5,coat=0.3),0.04)
+        box("tbase",(1.3,0.1,0.06),(1.0,0.6,0.12),mat("tb",(0.15,0.15,0.17),0.4,coat=0.4),0.04)
+        box("slot",(1.3,0.035,1.35),(0.34,0.01,2.4),mat("slt",(0.12,0.12,0.13),0.4),0.0)
+        for k in range(11): box("tk%d"%k,(1.3+0.3,0.03,0.18+k*0.24),(0.1,0.01,0.02),mat("tkm",(0.15,0.15,0.17),0.5))
+        lvl=min(1.0,0.15+u2*1.0); hh=2.36*lvl
+        box("bar",(1.3,0.025,0.17+hh/2),(0.3,0.02,hh),mat("lv",(1.0,0.7,0.1) if lvl<0.84 else (1.0,0.15,0.08),0.3,emit=(1.0,0.6,0.1) if lvl<0.84 else (1.0,0.15,0.08),es=2.0),0.0)
+        box("redline",(1.3,0.0,0.17+2.36*0.84),(0.9,0.04,0.05),mat("rl",(1,0.1,0.08),0.3,emit=(1,0.1,0.08),es=4))
         cp=lerp((0.3,-7.2,1.9),(0.1,-6.4,1.7),eo(u2)); camera(cp,(-0.15,0,1.15),lens=30,fstop=8)
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
