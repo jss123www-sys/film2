@@ -133,8 +133,9 @@ def glass_of_water(loc,fill=0.8,slosh=0.0,name="gl"):
     if slosh:   # a separate rippled surface disc; the cylinder edge stays clean
         bm=bmesh.new(); bmesh.ops.create_circle(bm,cap_ends=True,segments=64,radius=0.367); me=bpy.data.meshes.new(name+"top"); bm.to_mesh(me); bm.free()
         o=bpy.data.objects.new(name+"top",me); bpy.context.collection.objects.link(o); me.materials.append(WATER); o.location=(x,y,z+0.03+hgt+0.004)
-        sb=o.modifiers.new("s","SUBSURF"); sb.levels=4; sb.render_levels=4; sb.subdivision_type='SIMPLE'
-        tx=bpy.data.textures.new(name+"s",'CLOUDS'); tx.noise_scale=0.25; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=slosh; d.texture_coords='GLOBAL'
+        sb=o.modifiers.new("s","SUBSURF"); sb.levels=5; sb.render_levels=5; sb.subdivision_type='SIMPLE'
+        tx=bpy.data.textures.new(name+"s",'CLOUDS'); tx.noise_scale=0.45; tx.noise_depth=0; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=slosh*0.5; d.texture_coords='GLOBAL'
+        sm=o.modifiers.new("sm","SMOOTH"); sm.iterations=6; sm.factor=0.8
         sd=o.modifiers.new("so","SOLIDIFY"); sd.thickness=0.01
     return w
 def stream(top,bot,r=0.07,wob=0.0):
