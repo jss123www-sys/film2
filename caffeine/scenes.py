@@ -157,64 +157,133 @@ def tube(name,pts,r,m,taper=None,parent=None,caps=True):
     o=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(o); o.data.materials.append(m)
     if parent: o.parent=parent
     return o
+def _groove_mask(nt,tc,A,B,w0,w1):
+    # 1 near the segment A-B (measured in the x-z plane of Object coords), 0 beyond w1
+    A=Vector(A); B=Vector(B); d=B-A
+    sub=nt.nodes.new("ShaderNodeVectorMath"); sub.operation='SUBTRACT'; sub.inputs[1].default_value=A; nt.links.new(tc.outputs["Object"],sub.inputs[0])
+    flat=nt.nodes.new("ShaderNodeVectorMath"); flat.operation='MULTIPLY'; flat.inputs[1].default_value=(1,0,1); nt.links.new(sub.outputs[0],flat.inputs[0])
+    dd=Vector((d.x,0,d.z)); dot=nt.nodes.new("ShaderNodeVectorMath"); dot.operation='DOT_PRODUCT'; dot.inputs[1].default_value=dd/dd.length_squared; nt.links.new(flat.outputs[0],dot.inputs[0])
+    cl=nt.nodes.new("ShaderNodeClamp"); nt.links.new(dot.outputs["Value"],cl.inputs[0])
+    sc=nt.nodes.new("ShaderNodeVectorMath"); sc.operation='SCALE'; sc.inputs[0].default_value=dd; nt.links.new(cl.outputs[0],sc.inputs["Scale"])
+    df=nt.nodes.new("ShaderNodeVectorMath"); df.operation='DISTANCE'; nt.links.new(flat.outputs[0],df.inputs[0]); nt.links.new(sc.outputs[0],df.inputs[1])
+    mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=w0; mr.inputs["From Max"].default_value=w1; mr.inputs["To Min"].default_value=1; mr.inputs["To Max"].default_value=0; nt.links.new(df.outputs["Value"],mr.inputs[0])
+    return mr.outputs[0]
+LAD=((0.02,-0.4,0.42),(0.36,-0.3,-0.55))
 def heart_mat():
-    # dark red-brown muscle, fine muscle-fibre relief, yellow fat in the upper grooves and in patches (Generated coords)
-    m=bpy.data.materials.new("heartm"); nt=m.node_tree if m.node_tree else None
-    m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
-    b.inputs["Roughness"].default_value=0.5; b.inputs["Subsurface Weight"].default_value=0.25; b.inputs["Subsurface Radius"].default_value=(1.0,0.2,0.1); b.inputs["Subsurface Scale"].default_value=0.05
-    tc=nt.nodes.new("ShaderNodeTexCoord"); sep=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"],sep.inputs[0])
-    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=5; nz.inputs["Detail"].default_value=10; nt.links.new(tc.outputs["Generated"],nz.inputs[0])
-    zr=nt.nodes.new("ShaderNodeMapRange"); zr.inputs["From Min"].default_value=0.74; zr.inputs["From Max"].default_value=0.9; nt.links.new(sep.outputs["Z"],zr.inputs[0])
-    nr=nt.nodes.new("ShaderNodeMapRange"); nr.inputs["From Min"].default_value=0.66; nr.inputs["From Max"].default_value=0.72; nt.links.new(nz.outputs["Fac"],nr.inputs[0])
-    mx=nt.nodes.new("ShaderNodeMath"); mx.operation='MAXIMUM'; nt.links.new(zr.outputs[0],mx.inputs[0]); nt.links.new(nr.outputs[0],mx.inputs[1])
-    n2=nt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value=12; nt.links.new(tc.outputs["Generated"],n2.inputs[0])
-    mus=nt.nodes.new("ShaderNodeValToRGB"); mus.color_ramp.elements[0].color=(0.16,0.018,0.016,1); mus.color_ramp.elements[1].color=(0.40,0.06,0.045,1); nt.links.new(n2.outputs["Fac"],mus.inputs[0])
-    fat=nt.nodes.new("ShaderNodeValToRGB"); fat.color_ramp.elements[0].color=(0.55,0.35,0.08,1); fat.color_ramp.elements[1].color=(0.85,0.62,0.22,1); nt.links.new(n2.outputs["Fac"],fat.inputs[0])
-    cm=nt.nodes.new("ShaderNodeMix"); cm.data_type='RGBA'; nt.links.new(mx.outputs[0],cm.inputs[0]); nt.links.new(mus.outputs[0],cm.inputs[6]); nt.links.new(fat.outputs[0],cm.inputs[7]); nt.links.new(cm.outputs[2],b.inputs["Base Color"])
-    wv=nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=28; wv.inputs["Distortion"].default_value=4; wv.inputs["Detail"].default_value=6; nt.links.new(tc.outputs["Generated"],wv.inputs[0])
-    n3=nt.nodes.new("ShaderNodeTexNoise"); n3.inputs["Scale"].default_value=40; n3.inputs["Detail"].default_value=12; nt.links.new(tc.outputs["Generated"],n3.inputs[0])
-    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; nt.links.new(wv.outputs["Fac"],ad.inputs[0]); nt.links.new(n3.outputs["Fac"],ad.inputs[1])
-    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35; bp.inputs["Distance"].default_value=0.01; nt.links.new(ad.outputs[0],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    # myocardium: dark red-brown, mottled, fine fibre relief, moist (roughness 0.45, no coat); yellow lobulated fat in the AV groove, the front groove and at the base
+    m=bpy.data.materials.new("heartm"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value=0.45; b.inputs["Specular IOR Level"].default_value=0.4
+    b.inputs["Subsurface Weight"].default_value=0.2; b.inputs["Subsurface Radius"].default_value=(1.0,0.2,0.1); b.inputs["Subsurface Scale"].default_value=0.04
+    tc=nt.nodes.new("ShaderNodeTexCoord"); sep=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sep.inputs[0])
+    lob=nt.nodes.new("ShaderNodeTexVoronoi"); lob.inputs["Scale"].default_value=14; nt.links.new(tc.outputs["Object"],lob.inputs[0])
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=4; nz.inputs["Detail"].default_value=10; nt.links.new(tc.outputs["Object"],nz.inputs[0])
+    up=nt.nodes.new("ShaderNodeMapRange"); up.inputs["From Min"].default_value=0.25; up.inputs["From Max"].default_value=0.37; zw=nt.nodes.new("ShaderNodeMath"); zw.operation='MULTIPLY_ADD'; zw.inputs[1].default_value=0.22; nt.links.new(nz.outputs["Fac"],zw.inputs[0]); nt.links.new(sep.outputs["Z"],zw.inputs[2])
+    nt.links.new(zw.outputs[0],up.inputs[0])
+    dn=nt.nodes.new("ShaderNodeMapRange"); dn.inputs["From Min"].default_value=0.47; dn.inputs["From Max"].default_value=0.6; dn.inputs["To Min"].default_value=1; dn.inputs["To Max"].default_value=0; nt.links.new(zw.outputs[0],dn.inputs[0])
+    av=nt.nodes.new("ShaderNodeMath"); av.operation='MULTIPLY'; nt.links.new(up.outputs[0],av.inputs[0]); nt.links.new(dn.outputs[0],av.inputs[1])   # fat band in the AV groove only
+    gr=_groove_mask(nt,tc,(LAD[0][0],0,LAD[0][2]),(LAD[1][0],0,LAD[1][2]+0.25),0.05,0.16)
+    mx=nt.nodes.new("ShaderNodeMath"); mx.operation='MAXIMUM'; nt.links.new(av.outputs[0],mx.inputs[0]); nt.links.new(gr,mx.inputs[1])
+    pt=nt.nodes.new("ShaderNodeMapRange"); pt.inputs["From Min"].default_value=0.64; pt.inputs["From Max"].default_value=0.7; nt.links.new(nz.outputs["Fac"],pt.inputs[0])   # odd patches
+    mx2=nt.nodes.new("ShaderNodeMath"); mx2.operation='MAXIMUM'; nt.links.new(mx.outputs[0],mx2.inputs[0]); nt.links.new(pt.outputs[0],mx2.inputs[1])
+    edge=nt.nodes.new("ShaderNodeMath"); edge.operation='MULTIPLY'; nt.links.new(mx2.outputs[0],edge.inputs[0]); nt.links.new(nz.outputs["Fac"],edge.inputs[1])
+    fm=nt.nodes.new("ShaderNodeMapRange"); fm.inputs["From Min"].default_value=0.22; fm.inputs["From Max"].default_value=0.34; nt.links.new(edge.outputs[0],fm.inputs[0])
+    mus=nt.nodes.new("ShaderNodeValToRGB"); mus.color_ramp.elements[0].color=(0.13,0.016,0.014,1); mus.color_ramp.elements[1].color=(0.34,0.05,0.04,1); nt.links.new(nz.outputs["Fac"],mus.inputs[0])
+    fat=nt.nodes.new("ShaderNodeValToRGB"); fat.color_ramp.elements[0].color=(0.55,0.32,0.07,1); fat.color_ramp.elements[1].color=(0.86,0.64,0.24,1); nt.links.new(lob.outputs["Distance"],fat.inputs[0])
+    cm=nt.nodes.new("ShaderNodeMix"); cm.data_type='RGBA'; nt.links.new(fm.outputs[0],cm.inputs[0]); nt.links.new(mus.outputs[0],cm.inputs[6]); nt.links.new(fat.outputs[0],cm.inputs[7]); nt.links.new(cm.outputs[2],b.inputs["Base Color"])
+    wv=nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=45; wv.inputs["Distortion"].default_value=9; wv.inputs["Detail"].default_value=6; wv.bands_direction='DIAGONAL'; nt.links.new(tc.outputs["Object"],wv.inputs[0])
+    n3=nt.nodes.new("ShaderNodeTexNoise"); n3.inputs["Scale"].default_value=60; n3.inputs["Detail"].default_value=12; nt.links.new(tc.outputs["Object"],n3.inputs[0])
+    lm=nt.nodes.new("ShaderNodeMath"); lm.operation='MULTIPLY'; lm.inputs[1].default_value=0.6; nt.links.new(lob.outputs["Distance"],lm.inputs[0])
+    hmix=nt.nodes.new("ShaderNodeMix"); hmix.data_type='FLOAT'; nt.links.new(fm.outputs[0],hmix.inputs[0]); nt.links.new(wv.outputs["Fac"],hmix.inputs[2]); nt.links.new(lm.outputs[0],hmix.inputs[3])
+    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=0.4; nt.links.new(n3.outputs["Fac"],ad.inputs[0]); nt.links.new(hmix.outputs[0],ad.inputs[2])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.25; bp.inputs["Distance"].default_value=0.01; nt.links.new(ad.outputs[0],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    fr=nt.nodes.new("ShaderNodeMapRange"); fr.inputs["To Min"].default_value=0.42; fr.inputs["To Max"].default_value=0.6; nt.links.new(fm.outputs[0],fr.inputs[0]); nt.links.new(fr.outputs[0],b.inputs["Roughness"])
     return m
+def tube(name,pts,r,m,taper=None,parent=None,caps=True):
+    cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts)-1)
+    for i,(bp_,q) in enumerate(zip(sp.bezier_points,pts)):
+        bp_.co=q; bp_.handle_left_type=bp_.handle_right_type='AUTO'
+        if taper: bp_.radius=taper[i]
+    cu.bevel_depth=r; cu.bevel_resolution=8; cu.resolution_u=16; cu.use_fill_caps=caps
+    o=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(o); o.data.materials.append(m)
+    if parent: o.parent=parent
+    return o
 def heart(loc,scale=1.0,beat=0.0):
-    mb=bpy.data.metaballs.new("hb"); mb.resolution=0.035; mb.render_resolution=0.025; mb.threshold=0.6
-    s=1+0.06*beat
-    def el(co,r,sz):
-        e=mb.elements.new(); e.type='ELLIPSOID'; e.co=co; e.radius=r; e.size_x,e.size_y,e.size_z=sz; return e
-    el((0.12,0.02,-0.05),1.0,(0.55*s,0.5*s,0.72*s))     # left ventricle
-    el((0.18,0.04,-0.45),1.0,(0.36*s,0.34*s,0.42*s))     # apex
-    el((-0.3,-0.18,0.0),1.0,(0.48*s,0.38*s,0.6*s))      # right ventricle
-    el((0.0,0.0,0.38),1.0,(0.62,0.5,0.32))              # base
-    el((-0.55,0.02,0.52),1.0,(0.34,0.32,0.3))           # right atrium
-    el((0.32,0.25,0.55),1.0,(0.3,0.28,0.24))            # left atrium
+    # anterior view, built from anatomy references (Gray's Anatomy fig. 490 layout): apex down-left (+x,-z,-y), right ventricle forms most of the front,
+    # right atrium + auricle on the viewer's left, aorta rising centrally and arching back to the left with 3 branches, pulmonary trunk in front of it.
+    mb=bpy.data.metaballs.new("hb"); mb.resolution=0.03; mb.render_resolution=0.022; mb.threshold=0.6
+    s=1+0.05*beat
+    def el(co,r,sz,rot=None):
+        e=mb.elements.new(); e.type='ELLIPSOID'; e.co=co; e.radius=r; e.size_x,e.size_y,e.size_z=sz
+        if rot is not None: e.rotation=rot
+        return e
+    from mathutils import Quaternion
+    base=Vector((-0.12,0.08,0.38)); apex=Vector((0.42,-0.18,-0.72)); ax=(apex-base); q=Vector((0,0,1)).rotation_difference(ax.normalized())
+    for i in range(7):
+        t=i/6; c=base+ax*t; r=0.64*(1-0.6*t**1.6)*s
+        el(tuple(c),1.0,(r,r*0.85,r*0.9),q)
+    el((-0.16,-0.3,0.02),1.0,(0.46*s,0.28*s,0.52*s),q)        # right ventricle bulge in front
+    el((0.34,0.06,-0.12),1.0,(0.42*s,0.4*s,0.5*s),q)          # left ventricle, left border
+    el((0.05,-0.32,0.48),1.0,(0.2,0.16,0.18))                 # RV outflow (conus) under the pulmonary trunk
+    el((-0.62,0.02,0.42),1.0,(0.34,0.36,0.4))                 # right atrium
+    el((-0.36,-0.3,0.6),1.0,(0.22,0.11,0.13),Quaternion((0,1,0),0.4))   # right auricle flap over the aortic root
+    el((0.46,-0.06,0.58),1.0,(0.17,0.1,0.11),Quaternion((0,1,0),-0.5))  # left auricle beside the pulmonary trunk
+    el((0.2,0.32,0.45),1.0,(0.4,0.3,0.28))                    # left atrium (back)
     o=bpy.data.objects.new("hbm",mb); bpy.context.collection.objects.link(o)
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o)
     h=bpy.data.objects.new("heart",me); bpy.context.collection.objects.link(h)
     for p in me.polygons: p.use_smooth=True
-    sm=h.modifiers.new("sm","SMOOTH"); sm.iterations=8; sm.factor=0.9
-    hm=heart_mat(); me.materials.append(hm)
-    red=pm("artm",(0.60,0.34,0.28),0.55,sss=0.3,sss_rad=(1.0,0.5,0.3),bumps=(('noise',25,0.12,None),))    # aorta: pale, as on a real heart
-    blu=pm("venm",(0.16,0.09,0.24),0.55,sss=0.25,bumps=(('noise',25,0.12,None),))
-    tube("ao",[(0.02,0.08,0.45),(0.06,0.1,0.95),(-0.12,0.18,1.28),(-0.42,0.24,1.3),(-0.56,0.3,1.0),(-0.6,0.32,0.4)],0.15,red,parent=h)
-    for i,(x,y) in enumerate(((-0.08,0.2),(-0.26,0.24),(-0.42,0.26))): tube("br%d"%i,[(x,y,1.3),(x-0.04+0.06*i,y,1.55),(x-0.08+0.1*i,y,1.85)],0.05,red,parent=h)
-    tube("pa",[(-0.22,-0.22,0.45),(-0.18,-0.2,0.85),(0.05,-0.12,1.08),(0.4,-0.02,1.12)],0.12,pm("pam",(0.52,0.28,0.27),0.55,sss=0.3,bumps=(("noise",25,0.12,None),)),parent=h)
-    tube("svc",[(-0.68,0.08,0.62),(-0.72,0.1,1.05),(-0.74,0.12,1.6)],0.11,blu,parent=h)
-    bpy.context.view_layer.update(); rr=random.Random(11)
-    cor=[pm("cor1",(0.42,0.03,0.02),0.3,coat=0.7),pm("cor2",(0.16,0.06,0.26),0.3,coat=0.7)]
-    for k,(x0,ci) in enumerate(((0.05,0),(-0.35,1),(0.42,0),(-0.65,1))):
+    sm=h.modifiers.new("sm","SMOOTH"); sm.iterations=10; sm.factor=0.9
+    me.materials.append(heart_mat())
+    art=pm("artm",(0.52,0.29,0.25),0.5,sss=0.3,sss_rad=(1.0,0.5,0.3),bumps=(('noise',30,0.1,None),))      # aorta / pulmonary wall: pale pink-cream
+    ven=pm("venm",(0.15,0.08,0.22),0.45,sss=0.25,bumps=(('noise',30,0.1,None),))
+    tube("ao",[(-0.05,0.05,0.45),(-0.02,0.06,0.95),(0.05,0.14,1.25),(0.28,0.3,1.34),(0.46,0.42,1.12),(0.5,0.48,0.6)],0.15,art,taper=[1,1,1,0.95,0.9,0.85],parent=h)
+    for i,(x,y) in enumerate(((0.02,0.14),(0.16,0.22),(0.3,0.3))):
+        tube("br%d"%i,[(x,y,1.28),(x-0.04,y,1.6),(x-0.08,y+0.02,1.95)],(0.07,0.05,0.055)[i],art,parent=h)
+    tube("pt",[(0.05,-0.32,0.55),(0.16,-0.3,0.85),(0.3,-0.2,1.05)],0.13,art,parent=h)
+    tube("lpa",[(0.3,-0.2,1.05),(0.5,-0.05,1.08),(0.7,0.1,1.02)],0.09,art,parent=h)
+    tube("rpa",[(0.3,-0.2,1.05),(0.15,0.05,1.08),(-0.25,0.2,1.05),(-0.55,0.25,1.0)],0.085,art,parent=h)
+    tube("svc",[(-0.62,0.12,0.7),(-0.6,0.14,1.1),(-0.58,0.16,1.7)],0.12,ven,parent=h)
+    bpy.context.view_layer.update()
+    car=pm("cora",(0.42,0.05,0.04),0.45,sss=0.2); cvn=pm("corv",(0.17,0.07,0.24),0.45,sss=0.2)
+    def on_surface(path,r,m,front=True,taper=True):
         pts=[]
-        for i in range(10):
-            z=0.3-i*0.09; x=x0*(1-i/16)+0.04*math.sin(i*0.35+k)
-            ok,co,nr,_=h.closest_point_on_mesh(Vector((x,-1.0,z)))
-            if ok: pts.append(tuple(co+nr*0.012))
-        if len(pts)>3: tube("cor",pts,0.016,cor[ci],taper=[1.0-0.6*i/len(pts) for i in range(len(pts))],parent=h)
-    fatm=pm("fatm",(0.70,0.46,0.12),0.45,sss=0.35,coat=0.3,bumps=(('noise',40,0.3,None),))
-    for k in range(6):
-        a=k/6*math.pi*2+rr.uniform(-0.1,0.1); ok,co,nr,_=h.closest_point_on_mesh(Vector((1.0*math.cos(a),1.0*math.sin(a),0.32+rr.uniform(-0.05,0.05))))
-        if ok:
-            o=sph(tuple(co),(rr.uniform(0.03,0.05),rr.uniform(0.03,0.05),0.018),fatm,12); o.rotation_euler=Vector((0,0,1)).rotation_difference(nr).to_euler(); o.parent=h
-    h.location=loc; h.scale=(scale,scale,scale); h.rotation_euler=(0.1,0.3,0.4); return h
+        for q_ in path:
+            ok,co,nr,_=h.closest_point_on_mesh(Vector(q_))
+            if ok: pts.append(tuple(co+nr*r*0.6))
+        if len(pts)>2: tube("cv",pts,r,m,taper=[1.0-0.55*i/len(pts) for i in range(len(pts))] if taper else None,parent=h)
+    A=Vector(LAD[0]); B=Vector(LAD[1]); N=16
+    lad=[tuple(A+(B-A)*(i/N)+Vector((0.02*math.sin(i*0.9),0,0))) for i in range(N+1)]
+    on_surface(lad,0.024,car)                                                      # left anterior descending artery
+    on_surface([tuple(Vector(p_)+Vector((0.06,0,0.01))) for p_ in lad[:13]],0.02,cvn)   # great cardiac vein beside it
+    for i0,ang in ((4,0.5),(8,0.6),(11,0.7)):                                       # diagonal branches to the left ventricle
+        P=Vector(lad[i0]); on_surface([tuple(P+Vector((0.07*k*math.cos(ang),0,-0.07*k*math.sin(ang)))) for k in range(7)],0.013,car)
+    for i0 in (5,10):                                                               # small branches over the right ventricle
+        P=Vector(lad[i0]); on_surface([tuple(P+Vector((-0.06*k,0,-0.03*k))) for k in range(6)],0.011,car)
+    rca=[(-0.32+0.0*k,-0.5,0.34-0.06*k) if k<3 else (-0.32-0.07*(k-2),-0.45,0.16-0.05*(k-2)) for k in range(10)]
+    on_surface(rca,0.022,car)                                                       # right coronary artery in the AV groove
+    on_surface([(-0.55+0.08*k,-0.6,0.05-0.11*k) for k in range(7)],0.016,cvn)      # anterior cardiac vein over the right ventricle
+    h.location=loc; h.scale=(scale,scale,scale); h.rotation_euler=(0.05,0.0,0.12); return h
+def chest():
+    # inside the chest: lungs at both sides, ribs and the diaphragm, all soft and out of focus behind the heart
+    lung=pm("lung",(0.42,0.17,0.17),0.65,sss=0.35,sss_rad=(1.0,0.4,0.3),bumps=(('voro',40,0.5,None),('noise',120,0.3,None)))
+    for sx in (-1,1):
+        mb=bpy.data.metaballs.new("lg"); mb.resolution=0.08
+        for (x,y,z,r) in ((1.45,0.7,0.6,0.9),(1.4,0.9,-0.3,0.85),(1.25,0.8,1.3,0.6)):
+            e=mb.elements.new(); e.co=(sx*x,y,z); e.radius=r
+        o=bpy.data.objects.new("lgm",mb); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
+        me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); L=bpy.data.objects.new("lung",me); bpy.context.collection.objects.link(L)
+        for p in me.polygons: p.use_smooth=True
+        me.materials.append(lung)
+    bone=pm("rib",(0.2,0.12,0.09),0.6,bumps=(('noise',50,0.2,None),))
+    for k in range(5):
+        z=1.9-k*0.62
+        tube("rib",[(-2.8,2.6,z+0.25),(-1.5,3.1,z),(0,3.3,z-0.1),(1.5,3.1,z),(2.8,2.6,z+0.25)],0.11,bone)
+    dia=pm("dia",(0.36,0.06,0.05),0.6,bumps=(('noise',8,0.3,None),('voro',30,0.1,None)))
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=24,radius=3.2); me=bpy.data.meshes.new("dia"); bm.to_mesh(me); bm.free()
+    d=bpy.data.objects.new("dia",me); bpy.context.collection.objects.link(d); d.location=(0,0.6,-4.15); d.scale=(1.2,0.9,1.0)
+    for p in me.polygons: p.use_smooth=True
+    me.materials.append(dia)
 def tissue_bg(r=16):
     o=sph((0,0,0),(r,r,r),None,48) if False else None
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=24,radius=r); me=bpy.data.meshes.new("tis"); bm.to_mesh(me); bm.free()
@@ -333,12 +402,12 @@ elif SCN in (4,14):   # a teaspoon of caffeine powder; it bursts into 28 mugs ar
         cp=lerp((0.25,-1.7,0.95),(0.1,-1.35,0.75),eo(U)); camera(cp,(0.25,0,0.08),lens=44,fstop=3.5)
 elif SCN==5:          # inside the body: the heart beats faster and faster
     W.node_tree.nodes["Background"].inputs[1].default_value=0.0
-    tissue_bg(); beat=abs(math.sin(U*math.pi*(3+10*U)))
+    tissue_bg(); chest(); beat=abs(math.sin(U*math.pi*(3+10*U)))
     heart((0,0,0),1.0,beat)
     l=light('AREA',(-3,-4,3),900,(1,0.85,0.75),size=3); aim(l,(0,0,0.3))
     l=light('AREA',(3,-2,1),350,(0.7,0.8,1.0),size=3); aim(l,(0,0,0.3))
-    l=light('POINT',(0,2.2,1.0),250,(1,0.5,0.4)); 
-    cp=lerp((0.7,-4.4,0.8),(0.3,-3.8,0.6),eo(U)); camera(cp,(-0.1,0,0.35),lens=40,fstop=6)
+    l=light("POINT",(0,1.6,0.9),150,(1,0.5,0.4)); 
+    cp=lerp((0.5,-4.9,0.75),(0.2,-4.3,0.6),eo(U)); camera(cp,(0.05,0,0.45),lens=44,fstop=3.2)
 elif SCN==6:          # kitchen: an oversized scoop of powder tips into an open shaker; dumbbells and a powder tub tell "fitness coach"
     kitchen(); lights(1.0)
     shaker((0,0.5,0),fill=0.55,lid=False)
@@ -392,7 +461,7 @@ elif SCN==10:         # a big energy can next to two mugs; then three cans and a
         box("bar",(1.3,0.025,0.17+hh/2),(0.3,0.02,hh),mat("lv",(1.0,0.7,0.1) if lvl<0.84 else (1.0,0.15,0.08),0.3,emit=(1.0,0.6,0.1) if lvl<0.84 else (1.0,0.15,0.08),es=2.0),0.0)
         box("redline",(1.3,0.0,0.17+2.36*0.84),(0.9,0.04,0.05),mat("rl",(1,0.1,0.08),0.3,emit=(1,0.1,0.08),es=4))
         cp=lerp((0.3,-7.2,1.9),(0.1,-6.4,1.7),eo(u2)); camera(cp,(-0.15,0,1.15),lens=30,fstop=8)
-GLOSS_OK=("coffee","steamm","shk","shkliq","ecgm","bpmm","bpmlm","lv","rl","scrm","bez","dome","tism","knb","chk","num","pop","tube","plt","slt","tkm")
+GLOSS_OK=("heartm","coffee","steamm","shk","shkliq","ecgm","bpmm","bpmlm","lv","rl","scrm","bez","dome","tism","knb","chk","num","pop","tube","plt","slt","tkm")
 def finish():
     # Levi 14.12 (skill round E): no smooth shiny CG. Rough, no coat, low specular, colour/dirt/roughness variation and a fine bump in Generated coords.
     for m in list(bpy.data.materials):
