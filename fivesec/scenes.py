@@ -239,7 +239,7 @@ if SCN==1:     # hook: a chocolate slice falls in slow motion onto the kitchen f
         for i in range(10):
             a=rr.uniform(0,6.3); d=0.4+0.6*k*rr.random(); h=0.25*math.sin(min(math.pi,k*math.pi))*rr.random()
             sph((0.6*math.cos(a)*d,0.2+0.5*math.sin(a)*d,0.015+h),(0.02,0.016,0.014),CRUMB,8)
-    cp=lerp((-1.6,-3.4,0.55),(-1.2,-2.7,0.38),eo(U)); camera(cp,(0,0.2,0.25+0.6*(1-t)),lens=38,fstop=2.4)
+    cp=lerp((-1.4,-3.3,0.95),(-1.1,-2.7,0.78),eo(U)); camera(cp,(0,0.2,0.2+0.6*(1-t)),lens=38,fstop=2.6)
 elif SCN==2:   # a hand snatches the slice up; a stopwatch pops in and starts running
     kitchen_floor(); floor_lights()
     g=eo((U-0.2)/0.35); up=eo((U-0.45)/0.4)
