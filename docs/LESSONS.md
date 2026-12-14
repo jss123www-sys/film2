@@ -106,3 +106,7 @@
 ## Stale matrices after fast prims (14.12.2026)
 - fastprims (bmesh) sets location only; matrix_world stays identity until a depsgraph update. Any code that measures o.matrix_world (bound boxes, "top of the step") right after building reads garbage. The escalator end shot aimed its camera at empty air and the full render showed only a shop shelf.
 - Rule: call bpy.context.view_layer.update() before any matrix_world measurement, and after a speed-up change re-render one frame of EVERY shot locally and compare to the approved stills before a full render.
+
+## No "still image + slow drift" shots (Levi, 14.12.2026)
+- Solar heater was the example: same static picture while the narrator talks, camera creeps one way, maybe zooms, then a sudden cut. He called it unprofessional and boring.
+- Every shot: something in the frame moves because of what is being said (part turns, water flows, arrow grows, cover opens), the camera follows that motion on purpose, and no stretch over 3 s without a new event. Shot list gets a "what moves in frame" column; a blank cell rejects the shot. Cuts land on motion (match cut), never a jump from a static frame.
