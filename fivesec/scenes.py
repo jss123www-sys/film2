@@ -279,7 +279,8 @@ elif SCN in (4,5,6):   # floor macro: germs on the tile, the bologna lands (4), 
         bologna((0.05,0.1,0.03),(0,0,0.3)); f=eo(U/0.7)
         rr=np.random.default_rng(9); n=int(30+900*f); a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.47
         blobs(np.stack([0.05+d*np.cos(a),0.1+d*np.sin(a),np.full(n,0.068)],1),np.full(n,0.011),GERM,sub=2,sq=(2.6,1,0.9),rot=_rz(rr.random(n)*6.28),name="cover")
-        digits((">%d%%" if f>0.97 else "%d%%")%int(round(99*f)),(0.05,0.35,0.55),0.24,col=(0.85,0.03,0.02),rot=(math.radians(80),0,0),es=0.8,name="num")
+        ang=0.9*U
+        digits((">%d%%" if f>0.97 else "%d%%")%int(round(99*f)),(0.05,0.2,0.5),0.2,col=(0.85,0.03,0.02),rot=(math.radians(80),0,ang),es=0.8,name="num")
         ang=0.9*U; cp=(0.05+1.6*math.sin(ang),0.1-1.6*math.cos(ang),0.9-0.2*U); camera(cp,(0.05,0.15,0.2),lens=40,fstop=2.6)
 elif SCN==7:   # calendar pages fly away; the germs on the tile are still moving
     floor(); cabinets(9.0); floor_lights(0.8)
