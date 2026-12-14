@@ -307,6 +307,37 @@ def chest():
     d=bpy.data.objects.new("dia",me); bpy.context.collection.objects.link(d); d.location=(0,0.6,-4.15); d.scale=(1.2,0.9,1.0)
     for p in me.polygons: p.use_smooth=True
     me.materials.append(dia)
+def heart_nih_mat():
+    # one scanned mesh, so regions come from shape: concave grooves -> yellow fat lobules, raised ridges -> coronary vessels,
+    # the top (great vessels, local +Y) -> pale artery wall, the bottom tube (IVC) -> dark vein; muscle elsewhere
+    m=heart_mat(); m.name="heartm_nih"; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    mus_=[n for n in nt.nodes if n.type=='VALTORGB' and abs(n.color_ramp.elements[0].color[0]-0.13)<1e-3][0]
+    mus_.color_ramp.elements[0].color=(0.085,0.012,0.01,1); mus_.color_ramp.elements[1].color=(0.25,0.035,0.028,1)
+    base=mus_.outputs[0]      # plain muscle (the sculpted heart's position-based fat bands don't fit this mesh)
+    geo=nt.nodes.new("ShaderNodeNewGeometry"); tc=nt.nodes.new("ShaderNodeTexCoord"); sep=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sep.inputs[0])
+    lob=nt.nodes.new("ShaderNodeTexVoronoi"); lob.inputs["Scale"].default_value=60; nt.links.new(tc.outputs["Object"],lob.inputs[0])
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=18; nz.inputs["Detail"].default_value=8; nt.links.new(tc.outputs["Object"],nz.inputs[0])
+    cav=nt.nodes.new("ShaderNodeMapRange"); cav.inputs["From Min"].default_value=float(os.environ.get("PC0","0.475")); cav.inputs["From Max"].default_value=float(os.environ.get("PC1","0.505")); cav.inputs["To Min"].default_value=1; cav.inputs["To Max"].default_value=0; nt.links.new(geo.outputs["Pointiness"],cav.inputs[0])
+    fm=nt.nodes.new("ShaderNodeMath"); fm.operation='MULTIPLY'; nt.links.new(cav.outputs[0],fm.inputs[0])
+    nm=nt.nodes.new("ShaderNodeMapRange"); nm.inputs["From Min"].default_value=0.3; nm.inputs["From Max"].default_value=0.55; nt.links.new(nz.outputs["Fac"],nm.inputs[0]); nt.links.new(nm.outputs[0],fm.inputs[1])
+    rid=nt.nodes.new("ShaderNodeMapRange"); rid.inputs["From Min"].default_value=float(os.environ.get("PR0","0.53")); rid.inputs["From Max"].default_value=float(os.environ.get("PR1","0.57")); nt.links.new(geo.outputs["Pointiness"],rid.inputs[0])
+    fat=nt.nodes.new("ShaderNodeValToRGB"); fat.color_ramp.elements[0].color=(0.50,0.28,0.05,1); fat.color_ramp.elements[1].color=(0.78,0.52,0.12,1); nt.links.new(lob.outputs["Distance"],fat.inputs[0])
+    m1=nt.nodes.new("ShaderNodeMix"); m1.data_type='RGBA'; nt.links.new(fm.outputs[0],m1.inputs[0]); nt.links.new(base,m1.inputs[6]); nt.links.new(fat.outputs[0],m1.inputs[7])
+    m2=nt.nodes.new("ShaderNodeMix"); m2.data_type='RGBA'; nt.links.new(rid.outputs[0],m2.inputs[0]); nt.links.new(m1.outputs[2],m2.inputs[6]); m2.inputs[7].default_value=(0.40,0.04,0.035,1)
+    vy=nt.nodes.new("ShaderNodeMapRange"); vy.inputs["From Min"].default_value=0.2; vy.inputs["From Max"].default_value=0.3; nt.links.new(sep.outputs["Y"],vy.inputs[0])
+    m3=nt.nodes.new("ShaderNodeMix"); m3.data_type='RGBA'; nt.links.new(vy.outputs[0],m3.inputs[0]); nt.links.new(m2.outputs[2],m3.inputs[6]); m3.inputs[7].default_value=(0.46,0.28,0.22,1)
+    iv=nt.nodes.new("ShaderNodeMapRange"); iv.inputs["From Min"].default_value=-0.4; iv.inputs["From Max"].default_value=-0.45; nt.links.new(sep.outputs["Y"],iv.inputs[0])
+    m4=nt.nodes.new("ShaderNodeMix"); m4.data_type='RGBA'; nt.links.new(iv.outputs[0],m4.inputs[0]); nt.links.new(m3.outputs[2],m4.inputs[6]); m4.inputs[7].default_value=(0.14,0.07,0.18,1)
+    nt.links.new(m4.outputs[2],b.inputs["Base Color"])
+    return m
+def heart_nih(loc,scale=2.5,beat=0.0):
+    # NIH 3D Print Exchange 3DPX-022787 "Human Heart 3d Model" (CC0, public domain). STL: local +Y = up (superior), local +X faces the viewer (anterior).
+    bpy.ops.wm.stl_import(filepath=os.path.join(CD,'assets','heart_nih_22787.stl'))
+    h=bpy.context.selected_objects[0]; h.name="heart"
+    for p_ in h.data.polygons: p_.use_smooth=True
+    h.data.materials.append(heart_nih_mat())
+    k=scale*(1+0.04*beat); h.scale=(k,k,k); h.rotation_euler=(math.radians(90),0,math.radians(-90)+0.25); h.location=loc
+    return h
 def tissue_bg(r=16):
     o=sph((0,0,0),(r,r,r),None,48) if False else None
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=24,radius=r); me=bpy.data.meshes.new("tis"); bm.to_mesh(me); bm.free()
@@ -439,7 +470,7 @@ elif SCN==5:          # inside the body: the heart beats faster and faster
     d_=bpy.data.objects.new("dia",me_); bpy.context.collection.objects.link(d_); d_.location=(0.2,0.6,-3.96); d_.scale=(1.3,1.0,1.0)
     for p_ in me_.polygons: p_.use_smooth=True
     me_.materials.append(dia)
-    heart((0,0,0),1.0,beat)
+    (heart_nih((0.0,0.0,0.15),2.5,beat) if os.environ.get('HEARTV','nih')=='nih' else heart((0,0,0),1.0,beat))
     l=light('AREA',(-3,-4,3),900,(1,0.85,0.75),size=3); aim(l,(0,0,0.3))
     l=light('AREA',(3,-2,1),350,(0.7,0.8,1.0),size=3); aim(l,(0,0,0.3))
     l=light("POINT",(0,1.6,0.9),150,(1,0.5,0.4)); 
@@ -497,7 +528,7 @@ elif SCN==10:         # a big energy can next to two mugs; then three cans and a
         box("bar",(1.3,0.025,0.17+hh/2),(0.3,0.02,hh),mat("lv",(1.0,0.7,0.1) if lvl<0.84 else (1.0,0.15,0.08),0.3,emit=(1.0,0.6,0.1) if lvl<0.84 else (1.0,0.15,0.08),es=2.0),0.0)
         box("redline",(1.3,0.0,0.17+2.36*0.84),(0.9,0.04,0.05),mat("rl",(1,0.1,0.08),0.3,emit=(1,0.1,0.08),es=4))
         cp=lerp((0.3,-7.2,1.9),(0.1,-6.4,1.7),eo(u2)); camera(cp,(-0.15,0,1.15),lens=30,fstop=8)
-GLOSS_OK=("heartm","coffee","steamm","shk","shkliq","ecgm","bpmm","bpmlm","lv","rl","scrm","bez","dome","tism","knb","chk","num","pop","tube","plt","slt","tkm")
+GLOSS_OK=("heartm","heartm_nih","coffee","steamm","shk","shkliq","ecgm","bpmm","bpmlm","lv","rl","scrm","bez","dome","tism","knb","chk","num","pop","tube","plt","slt","tkm")
 def finish():
     # Levi 14.12 (skill round E): no smooth shiny CG. Rough, no coat, low specular, colour/dirt/roughness variation and a fine bump in Generated coords.
     for m in list(bpy.data.materials):
