@@ -263,7 +263,7 @@ if SCN==1:     # hook: kitchen tap fills a glass; camera pushes in and dives int
     k=ss_((U-0.4)/0.6); ws=h-1.74+0.05+1.3*fill
     cp=lerp((-0.7,-2.3,h+2.4),(0.0,-0.10,ws+0.55),k); camera(cp,(0,0.12,lerp((h-0.7,),(ws-0.15,),k)[0]),lens=32+14*k,fstop=2.8)
 elif SCN==2:   # the sea: waves roll toward a desalination plant on the shore
-    sky_world(); ocean(t=2.0+U*2.5,sc=10.0,loc=(0,-1200,0)); beach(); plant(0,900)
+    sky_world(); ocean(t=2.0+U*2.5,sc=10.0,loc=(-2700,-5100,0),rep=10); beach(); plant(0,900)
     for k in range(6): gable_house(-1500+k*180,1100+((k*37)%60),name="sh%d"%k)
     cp=lerp((-260,-1400,30),(-120,-500,55),eo(U)); camera(cp,(0,700,60),lens=24,fstop=11); S.camera.data.clip_end=20000
 elif SCN==3:   # inside the plant: long rows of white pressure tubes; camera glides along the aisle

@@ -114,7 +114,7 @@ _t0,_t1=shot_t("tray"); LAB.append(("tray",0.3,(F0-_t0)/(_t1-_t0)-0.02,"פחות
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):
     cur.append(i)
-    if w[-1] in ".,:?" or len(cur)>=3: G.append(cur); cur=[]
+    if w[-1] in ".,:?" or (len(cur)>=3 and w!="מי"): G.append(cur); cur=[]
 if cur: G.append(cur)
 pop="aevalsrc='0.7*exp(-t*30)*sin(2*PI*t*(300+2200*t))':s=48000:d=0.25"
 whoosh="anoisesrc=c=pink:d=0.6:a=0.5,highpass=f=500,lowpass=f=4000,afade=t=in:d=0.3,afade=t=out:st=0.3:d=0.3"
