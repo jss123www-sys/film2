@@ -98,7 +98,7 @@ def skin(name,col=(0.62,0.36,0.25),old=0.0,nail=False):
     L(cout,jr.inputs["A"]); cout=jr.outputs[2]
     a2=nt.nodes.new("ShaderNodeAttribute"); a2.attribute_name="sw"
     swm=nt.nodes.new("ShaderNodeMix"); swm.data_type='RGBA'; swm.inputs["B"].default_value=(min(1,col[0]*1.1),col[1]*0.3,col[2]*0.28,1)
-    sf_=nt.nodes.new("ShaderNodeMath"); sf_.operation="MULTIPLY"; sf_.use_clamp=True; sf_.inputs[1].default_value=1.6; L(a2.outputs["Fac"],sf_.inputs[0]); L(sf_.outputs[0],swm.inputs["Factor"]); L(cout,swm.inputs["A"]); cout=swm.outputs[2]
+    sf_=nt.nodes.new("ShaderNodeMath"); sf_.operation="MULTIPLY"; sf_.use_clamp=True; sf_.inputs[1].default_value=2.4; L(a2.outputs["Fac"],sf_.inputs[0]); L(sf_.outputs[0],swm.inputs["Factor"]); L(cout,swm.inputs["A"]); cout=swm.outputs[2]
     if old>0:   # age spots
         vo=_n(nt,"ShaderNodeTexVoronoi",Scale=45.0); L(oc,vo.inputs["Vector"])
         sp=nt.nodes.new("ShaderNodeMapRange"); sp.inputs["From Min"].default_value=0.0; sp.inputs["From Max"].default_value=0.14; sp.inputs["To Min"].default_value=old*0.6; sp.inputs["To Max"].default_value=0.0; sp.clamp=True
@@ -167,7 +167,7 @@ def hand(name,side='right',loc=(0,0,0),rot=(0,0,0),scale=10.0,curl=None,thumb=(0
     for v in md_.vertices:
         d_=min((v.co-j).length for j in J); at_.data[v.index].value=max(0.0,1-d_/0.011)**1.5
         if swell>0:
-            ws=max(0.0,1-(v.co-SJ).length/0.02)**1.5; as_.data[v.index].value=max(0.0,1-(v.co-SJ).length/0.03)*swell; v.co=v.co+v.normal*ws*0.011*swell
+            ws=max(0.0,1-(v.co-SJ).length/0.02)**1.5; as_.data[v.index].value=max(0.0,1-(v.co-SJ).length/0.03)*swell; v.co=v.co+v.normal*ws*0.016*swell
             if ws>0: _SWN[0]+=1
         w_=max(0.0,(-v.normal).dot(pn)) if side=='right' else max(0.0,v.normal.dot(-pn))
         if w_>0.2: vg.add([v.index],min(1,(w_-0.2)*2),'REPLACE')
@@ -343,7 +343,7 @@ def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
     caps=bpy.data.materials.new("caps"); caps.use_nodes=True; nt=caps.node_tree; bp=nt.nodes["Principled BSDF"]
     bp.inputs["Base Color"].default_value=(0.95,0.62,0.6,1); bp.inputs["Roughness"].default_value=0.25; bp.inputs["Alpha"].default_value=0.45; bp.inputs["Coat Weight"].default_value=0.6
     fl=bpy.data.materials.new("fluid"); fl.use_nodes=True; nt=fl.node_tree; bf=nt.nodes["Principled BSDF"]
-    bf.inputs["Base Color"].default_value=(0.95,0.72,0.3,1); bf.inputs["Roughness"].default_value=0.12; bf.inputs["Transmission Weight"].default_value=0.6; bf.inputs["IOR"].default_value=1.34
+    bf.inputs["Base Color"].default_value=(0.88,0.58,0.18,1); bf.inputs["Roughness"].default_value=0.2; bf.inputs["Transmission Weight"].default_value=0.25; bf.inputs["IOR"].default_value=1.34
     bf.inputs["Emission Color"].default_value=(1.0,0.75,0.3,1); bf.inputs["Emission Strength"].default_value=0.04
     tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Location"].default_value=(flow*3,flow*1.3,0); nt.links.new(tc.outputs["Object"],mp.inputs["Vector"])
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=3; nz.inputs["Detail"].default_value=4; nt.links.new(mp.outputs["Vector"],nz.inputs["Vector"])
@@ -366,7 +366,7 @@ def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
     if gas>0:
         for k in range(46):
             x=rr.uniform(-0.03,sep+0.03); r_=rr.uniform(0.04,0.46); a=rr.uniform(-1.45,1.45)+flow*rr.uniform(-0.5,0.5)
-            sph((x,r_*math.cos(a),r_*math.sin(a)),(0.012*gas,)*3,gasM,8)
+            sph((x,max(0.01,r_*math.cos(a)*0.15),r_*math.sin(a)),(0.016*gas,)*3,gasM,8)
     if bubble>0:
         bub=bpy.data.materials.new("bub"); bub.use_nodes=True; nt=bub.node_tree
         for n in list(nt.nodes): nt.nodes.remove(n)
@@ -506,17 +506,17 @@ elif SCN==13:  # x-ray vision: the skin turns see-through, the bones inside the 
         cu=bpy.data.curves.new("crk",'CURVE'); cu.dimensions='3D'; sp_=cu.splines.new('POLY'); n_=9; sp_.points.add(n_-1)
         r_=random.Random(3)
         for k in range(n_):
-            t_=0.15+0.7*g*k/(n_-1); p_=a_+(b_-a_)*t_+up*rr_*1.02+sd*rr_*r_.uniform(-0.35,0.35)
+            t_=0.05+0.9*g*k/(n_-1); p_=a_+(b_-a_)*t_+up*rr_*1.02+sd*rr_*r_.uniform(-0.35,0.35)
             sp_.points[k].co=(*p_,1)
-        cu.bevel_depth=0.011*hl; o_=bpy.data.objects.new("crk",cu); bpy.context.collection.objects.link(o_); o_.data.materials.append(mat("crkm",(0.6,0.02,0.02),0.4,emit=(1,0.1,0.05),es=3*hl))
+        cu.bevel_depth=0.018*hl; o_=bpy.data.objects.new("crk",cu); bpy.context.collection.objects.link(o_); o_.data.materials.append(mat("crkm",(0.6,0.02,0.02),0.4,emit=(1,0.1,0.05),es=3*hl))
     cp=lerp((2.2,2.9,2.3),(1.4,2.0,1.9),eo(U)); camera(cp,(0.1,0.1,0.6),lens=44,fstop=6.0)
 elif SCN in (2,3,4,5):
     if SCN==2:   # overview of the cut-open joint
         cutaway(flow=U*0.6)
         a=math.radians(-25+30*eo(U)); camera((5.2*math.sin(a),-5.2*math.cos(a),1.2),(0,0,0),lens=34,fstop=8)
     elif SCN==3: # close on the fluid with gas specks
-        cutaway(flow=U*1.2,gas=1.4)
-        camera(lerp((0.8,-2.2,0.9),(0.4,-1.7,0.6),eo(U)),(0,0,0.1),lens=40,fstop=3.5)
+        cutaway(sep=0.16,flow=U*1.2,gas=1.4)
+        camera(lerp((0.35,-2.5,0.45),(0.2,-2.0,0.3),eo(U)),(0.08,0,0),lens=40,fstop=4.5)
     elif SCN==4: # the bones pull apart, the fluid thins
         sep=0.45*eo((U-0.1)/0.7)
         cutaway(sep=sep,flow=U,gas=1.0)
@@ -537,7 +537,7 @@ elif SCN in (6,8):   # mom's finger wags (8: callback, 'to check if his mom was 
     setM(root,(0,1.0,0.9+0.25*eo(U*3)),Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
     ring_on(arm,'ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate')
     arm_sleeve(arm,me,(0.30,0.05,0.08),name="momslv",L=4)
-    cp=lerp((-0.7,-2.7,2.5),(0.4,-2.4,2.3),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,2.15) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
+    cp=lerp((-0.7,-2.9,2.1),(0.4,-2.6,1.9),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,1.85) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
 elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
     desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=-0.8,cy=-4.6)
     beat=(U*7.0)%1.0; fl=eo(beat/0.35) if beat<0.35 else 1-eo((beat-0.35)/0.4)
