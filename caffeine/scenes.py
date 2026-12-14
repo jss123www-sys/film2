@@ -406,8 +406,8 @@ def monitor(loc,u):
     cu.bevel_depth=0.014; col=(0.15,1.0,0.35) if flat<0.5 else (1.0,0.25,0.2)
     o=bpy.data.objects.new("ecg",cu); bpy.context.collection.objects.link(o); o.data.materials.append(mat("ecgm",col,0.3,emit=col,es=6))
     bpm="0" if flat>0.5 else str(int(120+90*min(1,u/0.55)))
-    digits(bpm,(loc[0]+0.55,loc[1]-0.54,loc[2]+0.85),0.36,col=col,rot=(math.pi/2,0,0),es=5,name="bpm")
-    digits("♥" if False else "BPM",(loc[0]+0.55,loc[1]-0.54,loc[2]+0.58),0.14,col=col,rot=(math.pi/2,0,0),es=3,name="bpml")
+    digits(bpm,(loc[0]+0.55,loc[1]-0.54,loc[2]+1.06),0.34,col=col,rot=(math.pi/2,0,0),es=5,name="bpm")
+    digits("♥" if False else "BPM",(loc[0]+0.55,loc[1]-0.54,loc[2]+0.81),0.14,col=col,rot=(math.pi/2,0,0),es=3,name="bpml")
     cu=bpy.data.curves.new("cab",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('BEZIER'); sp.bezier_points.add(2)
     for bp_,q in zip(sp.bezier_points,[(loc[0]+1.4,loc[1]+0.2,loc[2]+0.5),(loc[0]+2.4,loc[1]-0.5,0.03),(loc[0]+3.5,loc[1]-1.8,0.03)]):
         bp_.co=q; bp_.handle_left_type=bp_.handle_right_type='AUTO'
