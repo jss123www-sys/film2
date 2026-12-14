@@ -312,23 +312,35 @@ def heart_nih_mat():
     # the top (great vessels, local +Y) -> pale artery wall, the bottom tube (IVC) -> dark vein; muscle elsewhere
     m=heart_mat(); m.name="heartm_nih"; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     mus_=[n for n in nt.nodes if n.type=='VALTORGB' and abs(n.color_ramp.elements[0].color[0]-0.13)<1e-3][0]
-    mus_.color_ramp.elements[0].color=(0.085,0.012,0.01,1); mus_.color_ramp.elements[1].color=(0.25,0.035,0.028,1)
+    mus_.color_ramp.elements[0].color=(0.09,0.008,0.008,1); mus_.color_ramp.elements[1].color=(0.26,0.025,0.022,1)
     base=mus_.outputs[0]      # plain muscle (the sculpted heart's position-based fat bands don't fit this mesh)
     geo=nt.nodes.new("ShaderNodeNewGeometry"); tc=nt.nodes.new("ShaderNodeTexCoord"); sep=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"],sep.inputs[0])
     lob=nt.nodes.new("ShaderNodeTexVoronoi"); lob.inputs["Scale"].default_value=60; nt.links.new(tc.outputs["Object"],lob.inputs[0])
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=18; nz.inputs["Detail"].default_value=8; nt.links.new(tc.outputs["Object"],nz.inputs[0])
-    cav=nt.nodes.new("ShaderNodeMapRange"); cav.inputs["From Min"].default_value=float(os.environ.get("PC0","0.475")); cav.inputs["From Max"].default_value=float(os.environ.get("PC1","0.505")); cav.inputs["To Min"].default_value=1; cav.inputs["To Max"].default_value=0; nt.links.new(geo.outputs["Pointiness"],cav.inputs[0])
+    cav=nt.nodes.new("ShaderNodeMapRange"); cav.inputs["From Min"].default_value=float(os.environ.get("PC0","0.476")); cav.inputs["From Max"].default_value=float(os.environ.get("PC1","0.503")); cav.inputs["To Min"].default_value=1; cav.inputs["To Max"].default_value=0; nt.links.new(geo.outputs["Pointiness"],cav.inputs[0])
     fm=nt.nodes.new("ShaderNodeMath"); fm.operation='MULTIPLY'; nt.links.new(cav.outputs[0],fm.inputs[0])
     nm=nt.nodes.new("ShaderNodeMapRange"); nm.inputs["From Min"].default_value=0.3; nm.inputs["From Max"].default_value=0.55; nt.links.new(nz.outputs["Fac"],nm.inputs[0]); nt.links.new(nm.outputs[0],fm.inputs[1])
     rid=nt.nodes.new("ShaderNodeMapRange"); rid.inputs["From Min"].default_value=float(os.environ.get("PR0","0.53")); rid.inputs["From Max"].default_value=float(os.environ.get("PR1","0.57")); nt.links.new(geo.outputs["Pointiness"],rid.inputs[0])
-    fat=nt.nodes.new("ShaderNodeValToRGB"); fat.color_ramp.elements[0].color=(0.50,0.28,0.05,1); fat.color_ramp.elements[1].color=(0.78,0.52,0.12,1); nt.links.new(lob.outputs["Distance"],fat.inputs[0])
+    fat=nt.nodes.new("ShaderNodeValToRGB"); fat.color_ramp.elements[0].color=(0.40,0.24,0.07,1); fat.color_ramp.elements[1].color=(0.60,0.42,0.16,1); nt.links.new(lob.outputs["Distance"],fat.inputs[0])
     m1=nt.nodes.new("ShaderNodeMix"); m1.data_type='RGBA'; nt.links.new(fm.outputs[0],m1.inputs[0]); nt.links.new(base,m1.inputs[6]); nt.links.new(fat.outputs[0],m1.inputs[7])
     m2=nt.nodes.new("ShaderNodeMix"); m2.data_type='RGBA'; nt.links.new(rid.outputs[0],m2.inputs[0]); nt.links.new(m1.outputs[2],m2.inputs[6]); m2.inputs[7].default_value=(0.40,0.04,0.035,1)
     vy=nt.nodes.new("ShaderNodeMapRange"); vy.inputs["From Min"].default_value=0.2; vy.inputs["From Max"].default_value=0.3; nt.links.new(sep.outputs["Y"],vy.inputs[0])
-    m3=nt.nodes.new("ShaderNodeMix"); m3.data_type='RGBA'; nt.links.new(vy.outputs[0],m3.inputs[0]); nt.links.new(m2.outputs[2],m3.inputs[6]); m3.inputs[7].default_value=(0.46,0.28,0.22,1)
+    m3=nt.nodes.new("ShaderNodeMix"); m3.data_type='RGBA'; nt.links.new(vy.outputs[0],m3.inputs[0]); nt.links.new(m2.outputs[2],m3.inputs[6]); m3.inputs[7].default_value=(0.56,0.38,0.31,1)
     iv=nt.nodes.new("ShaderNodeMapRange"); iv.inputs["From Min"].default_value=-0.4; iv.inputs["From Max"].default_value=-0.45; nt.links.new(sep.outputs["Y"],iv.inputs[0])
     m4=nt.nodes.new("ShaderNodeMix"); m4.data_type='RGBA'; nt.links.new(iv.outputs[0],m4.inputs[0]); nt.links.new(m3.outputs[2],m4.inputs[6]); m4.inputs[7].default_value=(0.14,0.07,0.18,1)
-    nt.links.new(m4.outputs[2],b.inputs["Base Color"])
+    # superior vena cava (viewer's left of the aorta, local +Z) darker blue-purple
+    zz=nt.nodes.new("ShaderNodeMapRange"); zz.inputs["From Min"].default_value=float(os.environ.get("SVZ0","0.1")); zz.inputs["From Max"].default_value=float(os.environ.get("SVZ1","0.14")); nt.links.new(sep.outputs["Z"],zz.inputs[0])
+    sv=nt.nodes.new("ShaderNodeMath"); sv.operation='MULTIPLY'; nt.links.new(zz.outputs[0],sv.inputs[0]); nt.links.new(vy.outputs[0],sv.inputs[1])
+    m5=nt.nodes.new("ShaderNodeMix"); m5.data_type='RGBA'; nt.links.new(sv.outputs[0],m5.inputs[0]); nt.links.new(m4.outputs[2],m5.inputs[6]); m5.inputs[7].default_value=(0.16,0.08,0.20,1)
+    rn=nt.nodes.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value=40; rn.inputs["Detail"].default_value=10; nt.links.new(tc.outputs["Object"],rn.inputs[0])
+    rr_=nt.nodes.new("ShaderNodeMapRange"); rr_.inputs["To Min"].default_value=0.88; rr_.inputs["To Max"].default_value=1.08; nt.links.new(rn.outputs["Fac"],rr_.inputs[0])
+    cx=nt.nodes.new("ShaderNodeCombineXYZ"); nt.links.new(rr_.outputs[0],cx.inputs[0]); cx.inputs[1].default_value=0.92; cx.inputs[2].default_value=0.92
+    m6=nt.nodes.new("ShaderNodeMix"); m6.data_type='RGBA'; m6.blend_type='MULTIPLY'; m6.inputs[0].default_value=1.0; nt.links.new(m5.outputs[2],m6.inputs[6]); nt.links.new(cx.outputs[0],m6.inputs[7])
+    nt.links.new(m6.outputs[2],b.inputs["Base Color"])
+    for n_ in nt.nodes:     # finer, irregular muscle-fibre relief instead of regular waves
+        if n_.type=='TEX_WAVE': n_.inputs["Scale"].default_value=140; n_.inputs["Distortion"].default_value=18; n_.inputs["Detail"].default_value=12; n_.inputs["Detail Roughness"].default_value=0.7
+        if n_.type=='BUMP': n_.inputs["Strength"].default_value=0.14
+    b.inputs["Specular IOR Level"].default_value=0.3
     return m
 def heart_nih(loc,scale=2.5,beat=0.0):
     # NIH 3D Print Exchange 3DPX-022787 "Human Heart 3d Model" (CC0, public domain). STL: local +Y = up (superior), local +X faces the viewer (anterior).
