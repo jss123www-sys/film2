@@ -97,8 +97,8 @@ def bolo_mat():
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.15; nt.links.new(nz.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     return m
 BOLO=bolo_mat(); CASING=pm("bolo_c",(0.55,0.12,0.1),0.4)
-GERM=pm("germ",(0.04,0.42,0.08),0.3,sss=0.5,sss_rad=(0.3,1,0.3),coat=0.6,emit=(0.1,0.8,0.15),es=0.7,bumps=(('noise',300,0.3,None),))
-GERM2=pm("germ2",(0.30,0.55,0.04),0.3,sss=0.5,sss_rad=(0.6,1,0.3),coat=0.6,emit=(0.4,0.8,0.1),es=0.6,bumps=(('noise',300,0.3,None),))
+GERM=pm("germ",(0.10,0.55,0.12),0.35,sss=0.5,sss_rad=(0.3,1,0.3),coat=0.6,bumps=(('noise',300,0.3,None),))
+GERM2=pm("germ2",(0.45,0.62,0.08),0.35,sss=0.5,sss_rad=(0.6,1,0.3),coat=0.6,bumps=(('noise',300,0.3,None),))
 # ---------------- objects ----------------
 def floor(w=80,d=60):
     o=box("floor",(0,d/2-8,-0.05),(w,d,0.1),floor_mat()); return o
