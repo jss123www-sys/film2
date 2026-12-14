@@ -30,7 +30,8 @@ def desk(*a,**k):
                 if n.type=='BUMP': n.inputs["Strength"].default_value*=0.4   # strong fine grain bump went black at grazing camera angles
                 if n.type=='TEX_WAVE': n.inputs["Scale"].default_value*=0.35   # wider grain that reads at table distance
                 if n.type=='VALTORGB':
-                    for e in n.color_ramp.elements: e.color=(e.color[0]*0.62,e.color[1]*0.5,e.color[2]*0.38,1)
+                    k_=int(m.name[2:]) if m.name[2:].isdigit() else 0; v_=1+0.08*((k_%3)-1)
+                    n.color_ramp.elements[0].color=(0.13*v_,0.055*v_,0.02*v_,1); n.color_ramp.elements[1].color=(0.40*v_,0.19*v_,0.075*v_,1)
 _lights0=lights
 def lights(k=1.0,cx=0,cy=0):
     _lights0(k,cx,cy)
@@ -65,7 +66,7 @@ def coffee_mat():
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.05; nt.links.new(nz.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     return m
 CER=ceramic("cer"); COF=coffee_mat()
-STEEL=pm("steel",(0.82,0.83,0.85),0.18,bumps=(('noise',400,0.03,None),)); STEEL.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
+STEEL=pm("steel",(0.62,0.63,0.65),0.18,bumps=(('noise',400,0.03,None),)); STEEL.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
 POWDER=pm("powder",(0.9,0.88,0.84),0.95,bumps=(('voro',420,0.9,None),('noise',1400,0.5,None),('noise',60,0.3,None)))
 # ---------------- mug template (collection instances) ----------------
 MCOL=bpy.data.collections.new("mugT"); bpy.context.scene.collection.children.link(MCOL)
@@ -135,8 +136,10 @@ def spoon(loc,rz=0.0,fill=1.0,tilt=0.0):
             else: v.co.z*=(0.9*fill+0.05)*(1+0.12*math.sin(v.co.x*9)*math.cos(v.co.y*7))
         me=bpy.data.meshes.new("pw"); bm.to_mesh(me); bm.free(); pw=bpy.data.objects.new("pw",me); bpy.context.collection.objects.link(pw)
         for p in me.polygons: p.use_smooth=True
+        dsp=pw.modifiers.new("sub","SUBSURF"); dsp.levels=2; dsp.render_levels=3
+        tx=bpy.data.textures.new("pwt",'CLOUDS'); tx.noise_scale=0.25; tx.noise_depth=4; d2=pw.modifiers.new("d","DISPLACE"); d2.texture=tx; d2.strength=0.35; d2.mid_level=0.5
         pw.scale=(0.215*(0.78+0.22*fill),0.155*(0.78+0.22*fill),0.03+0.1*fill); pw.location=(0,0,0.068)   # sits inside the bowl; me.materials.append(POWDER); pw.parent=root
-        for k in range(int(90*fill)):
+        for k in range(int(0*fill)):
             a=rr.uniform(0,2*math.pi); d=rr.uniform(0,0.22)
             g=sph((d*math.cos(a)*1.05,d*math.sin(a)*0.75,0.07+0.1*fill*(1-d/0.25)),(0.012,0.012,0.012),POWDER,8); g.parent=root
     root.location=loc; root.rotation_euler=(0,tilt,rz); return root
@@ -154,6 +157,25 @@ def tube(name,pts,r,m,taper=None,parent=None,caps=True):
     o=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(o); o.data.materials.append(m)
     if parent: o.parent=parent
     return o
+def heart_mat():
+    # dark red-brown muscle, fine muscle-fibre relief, yellow fat in the upper grooves and in patches (Generated coords)
+    m=bpy.data.materials.new("heartm"); nt=m.node_tree if m.node_tree else None
+    m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value=0.5; b.inputs["Subsurface Weight"].default_value=0.25; b.inputs["Subsurface Radius"].default_value=(1.0,0.2,0.1); b.inputs["Subsurface Scale"].default_value=0.05
+    tc=nt.nodes.new("ShaderNodeTexCoord"); sep=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"],sep.inputs[0])
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=5; nz.inputs["Detail"].default_value=10; nt.links.new(tc.outputs["Generated"],nz.inputs[0])
+    zr=nt.nodes.new("ShaderNodeMapRange"); zr.inputs["From Min"].default_value=0.74; zr.inputs["From Max"].default_value=0.9; nt.links.new(sep.outputs["Z"],zr.inputs[0])
+    nr=nt.nodes.new("ShaderNodeMapRange"); nr.inputs["From Min"].default_value=0.66; nr.inputs["From Max"].default_value=0.72; nt.links.new(nz.outputs["Fac"],nr.inputs[0])
+    mx=nt.nodes.new("ShaderNodeMath"); mx.operation='MAXIMUM'; nt.links.new(zr.outputs[0],mx.inputs[0]); nt.links.new(nr.outputs[0],mx.inputs[1])
+    n2=nt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value=12; nt.links.new(tc.outputs["Generated"],n2.inputs[0])
+    mus=nt.nodes.new("ShaderNodeValToRGB"); mus.color_ramp.elements[0].color=(0.16,0.018,0.016,1); mus.color_ramp.elements[1].color=(0.40,0.06,0.045,1); nt.links.new(n2.outputs["Fac"],mus.inputs[0])
+    fat=nt.nodes.new("ShaderNodeValToRGB"); fat.color_ramp.elements[0].color=(0.55,0.35,0.08,1); fat.color_ramp.elements[1].color=(0.85,0.62,0.22,1); nt.links.new(n2.outputs["Fac"],fat.inputs[0])
+    cm=nt.nodes.new("ShaderNodeMix"); cm.data_type='RGBA'; nt.links.new(mx.outputs[0],cm.inputs[0]); nt.links.new(mus.outputs[0],cm.inputs[6]); nt.links.new(fat.outputs[0],cm.inputs[7]); nt.links.new(cm.outputs[2],b.inputs["Base Color"])
+    wv=nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=28; wv.inputs["Distortion"].default_value=4; wv.inputs["Detail"].default_value=6; nt.links.new(tc.outputs["Generated"],wv.inputs[0])
+    n3=nt.nodes.new("ShaderNodeTexNoise"); n3.inputs["Scale"].default_value=40; n3.inputs["Detail"].default_value=12; nt.links.new(tc.outputs["Generated"],n3.inputs[0])
+    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; nt.links.new(wv.outputs["Fac"],ad.inputs[0]); nt.links.new(n3.outputs["Fac"],ad.inputs[1])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.35; bp.inputs["Distance"].default_value=0.01; nt.links.new(ad.outputs[0],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
+    return m
 def heart(loc,scale=1.0,beat=0.0):
     mb=bpy.data.metaballs.new("hb"); mb.resolution=0.035; mb.render_resolution=0.025; mb.threshold=0.6
     s=1+0.06*beat
@@ -171,13 +193,12 @@ def heart(loc,scale=1.0,beat=0.0):
     h=bpy.data.objects.new("heart",me); bpy.context.collection.objects.link(h)
     for p in me.polygons: p.use_smooth=True
     sm=h.modifiers.new("sm","SMOOTH"); sm.iterations=8; sm.factor=0.9
-    hm=pm("heartm",(0.36,0.035,0.03),0.38,sss=0.3,sss_rad=(1.0,0.2,0.1),coat=0.6,bumps=(('noise',9,0.3,None),('voro',55,0.06,None),('noise',160,0.05,None)))
-    me.materials.append(hm)
-    red=pm("artm",(0.48,0.05,0.04),0.3,sss=0.25,coat=0.6,bumps=(('noise',25,0.12,None),))
-    blu=pm("venm",(0.17,0.09,0.32),0.32,sss=0.25,coat=0.6,bumps=(('noise',25,0.12,None),))
+    hm=heart_mat(); me.materials.append(hm)
+    red=pm("artm",(0.60,0.34,0.28),0.55,sss=0.3,sss_rad=(1.0,0.5,0.3),bumps=(('noise',25,0.12,None),))    # aorta: pale, as on a real heart
+    blu=pm("venm",(0.16,0.09,0.24),0.55,sss=0.25,bumps=(('noise',25,0.12,None),))
     tube("ao",[(0.02,0.08,0.45),(0.06,0.1,0.95),(-0.12,0.18,1.28),(-0.42,0.24,1.3),(-0.56,0.3,1.0),(-0.6,0.32,0.4)],0.15,red,parent=h)
     for i,(x,y) in enumerate(((-0.08,0.2),(-0.26,0.24),(-0.42,0.26))): tube("br%d"%i,[(x,y,1.3),(x-0.04+0.06*i,y,1.55),(x-0.08+0.1*i,y,1.85)],0.05,red,parent=h)
-    tube("pa",[(-0.22,-0.22,0.45),(-0.18,-0.2,0.85),(0.05,-0.12,1.08),(0.4,-0.02,1.12)],0.12,blu,parent=h)
+    tube("pa",[(-0.22,-0.22,0.45),(-0.18,-0.2,0.85),(0.05,-0.12,1.08),(0.4,-0.02,1.12)],0.12,pm("pam",(0.52,0.28,0.27),0.55,sss=0.3,bumps=(("noise",25,0.12,None),)),parent=h)
     tube("svc",[(-0.68,0.08,0.62),(-0.72,0.1,1.05),(-0.74,0.12,1.6)],0.11,blu,parent=h)
     bpy.context.view_layer.update(); rr=random.Random(11)
     cor=[pm("cor1",(0.42,0.03,0.02),0.3,coat=0.7),pm("cor2",(0.16,0.06,0.26),0.3,coat=0.7)]
@@ -189,8 +210,8 @@ def heart(loc,scale=1.0,beat=0.0):
             if ok: pts.append(tuple(co+nr*0.012))
         if len(pts)>3: tube("cor",pts,0.016,cor[ci],taper=[1.0-0.6*i/len(pts) for i in range(len(pts))],parent=h)
     fatm=pm("fatm",(0.70,0.46,0.12),0.45,sss=0.35,coat=0.3,bumps=(('noise',40,0.3,None),))
-    for k in range(20):
-        a=k/34*math.pi*2+rr.uniform(-0.1,0.1); ok,co,nr,_=h.closest_point_on_mesh(Vector((1.0*math.cos(a),1.0*math.sin(a),0.32+rr.uniform(-0.05,0.05))))
+    for k in range(6):
+        a=k/6*math.pi*2+rr.uniform(-0.1,0.1); ok,co,nr,_=h.closest_point_on_mesh(Vector((1.0*math.cos(a),1.0*math.sin(a),0.32+rr.uniform(-0.05,0.05))))
         if ok:
             o=sph(tuple(co),(rr.uniform(0.03,0.05),rr.uniform(0.03,0.05),0.018),fatm,12); o.rotation_euler=Vector((0,0,1)).rotation_difference(nr).to_euler(); o.parent=h
     h.location=loc; h.scale=(scale,scale,scale); h.rotation_euler=(0.1,0.3,0.4); return h
@@ -371,6 +392,52 @@ elif SCN==10:         # a big energy can next to two mugs; then three cans and a
         box("bar",(1.3,0.025,0.17+hh/2),(0.3,0.02,hh),mat("lv",(1.0,0.7,0.1) if lvl<0.84 else (1.0,0.15,0.08),0.3,emit=(1.0,0.6,0.1) if lvl<0.84 else (1.0,0.15,0.08),es=2.0),0.0)
         box("redline",(1.3,0.0,0.17+2.36*0.84),(0.9,0.04,0.05),mat("rl",(1,0.1,0.08),0.3,emit=(1,0.1,0.08),es=4))
         cp=lerp((0.3,-7.2,1.9),(0.1,-6.4,1.7),eo(u2)); camera(cp,(-0.15,0,1.15),lens=30,fstop=8)
+GLOSS_OK=("coffee","steamm","shk","shkliq","ecgm","bpmm","bpmlm","lv","rl","scrm","bez","dome","tism","knb","chk","num","pop","tube","plt","slt","tkm")
+def finish():
+    # Levi 14.12 (skill round E): no smooth shiny CG. Rough, no coat, low specular, colour/dirt/roughness variation and a fine bump in Generated coords.
+    for m in list(bpy.data.materials):
+        if not m.use_nodes or any(m.name.startswith(g) for g in GLOSS_OK) or m.name.startswith("pl"): continue
+        nt=m.node_tree; b=nt.nodes.get("Principled BSDF")
+        if b is None: continue
+        if b.inputs["Transmission Weight"].default_value>0.3 or b.inputs["Emission Strength"].default_value>0.5: continue
+        met=b.inputs["Metallic"].default_value>0.5; rmin=0.38 if met else 0.6
+        b.inputs["Coat Weight"].default_value=0.0; b.inputs["Specular IOR Level"].default_value=0.28
+        tc=nt.nodes.new("ShaderNodeTexCoord")
+        if b.inputs["Roughness"].is_linked:
+            src=b.inputs["Roughness"].links[0].from_socket; mxn=nt.nodes.new("ShaderNodeMath"); mxn.operation='MAXIMUM'; mxn.inputs[1].default_value=rmin
+            nt.links.new(src,mxn.inputs[0]); nt.links.new(mxn.outputs[0],b.inputs["Roughness"])
+        else:
+            r0=max(rmin,b.inputs["Roughness"].default_value); rn=nt.nodes.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value=9; rn.inputs["Detail"].default_value=8
+            nt.links.new(tc.outputs["Generated"],rn.inputs[0]); rm=nt.nodes.new("ShaderNodeMapRange"); rm.inputs["To Min"].default_value=r0*0.9; rm.inputs["To Max"].default_value=min(1.0,r0*1.25)
+            nt.links.new(rn.outputs["Fac"],rm.inputs[0]); nt.links.new(rm.outputs[0],b.inputs["Roughness"])
+        bc=b.inputs["Base Color"]; src=bc.links[0].from_socket if bc.is_linked else None
+        cv=nt.nodes.new("ShaderNodeTexNoise"); cv.inputs["Scale"].default_value=4; cv.inputs["Detail"].default_value=8; nt.links.new(tc.outputs["Generated"],cv.inputs[0])
+        cvr=nt.nodes.new("ShaderNodeMapRange"); cvr.inputs["To Min"].default_value=0.86; cvr.inputs["To Max"].default_value=1.06; nt.links.new(cv.outputs["Fac"],cvr.inputs[0])
+        dn=nt.nodes.new("ShaderNodeTexNoise"); dn.inputs["Scale"].default_value=22; dn.inputs["Detail"].default_value=12; nt.links.new(tc.outputs["Generated"],dn.inputs[0])
+        dr=nt.nodes.new("ShaderNodeMapRange"); dr.inputs["From Min"].default_value=0.58; dr.inputs["From Max"].default_value=0.75; dr.inputs["To Min"].default_value=1.0; dr.inputs["To Max"].default_value=0.8; nt.links.new(dn.outputs["Fac"],dr.inputs[0])
+        f=nt.nodes.new("ShaderNodeMath"); f.operation='MULTIPLY'; nt.links.new(cvr.outputs[0],f.inputs[0]); nt.links.new(dr.outputs[0],f.inputs[1])
+        mxc=nt.nodes.new("ShaderNodeMix"); mxc.data_type='RGBA'; mxc.blend_type='MULTIPLY'; mxc.inputs[0].default_value=1.0
+        if src: nt.links.new(src,mxc.inputs[6])
+        else: mxc.inputs[6].default_value=bc.default_value
+        cf=nt.nodes.new("ShaderNodeCombineXYZ"); [nt.links.new(f.outputs[0],cf.inputs[k]) for k in range(3)]; nt.links.new(cf.outputs[0],mxc.inputs[7]); nt.links.new(mxc.outputs[2],bc)
+        bn=b.inputs["Normal"]; nsrc=bn.links[0].from_socket if bn.is_linked else None
+        bz=nt.nodes.new("ShaderNodeTexNoise"); bz.inputs["Scale"].default_value=60; bz.inputs["Detail"].default_value=10; nt.links.new(tc.outputs["Generated"],bz.inputs[0])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.12; bp.inputs["Distance"].default_value=0.01; nt.links.new(bz.outputs["Fac"],bp.inputs["Height"])
+        if nsrc: nt.links.new(nsrc,bp.inputs["Normal"])
+        nt.links.new(bp.outputs["Normal"],bn)
+def beans(n,cx=0,cy=0,rmin=1.3,rmax=3.2,seed=3):
+    rr=random.Random(seed); bm_=pm("bean",(0.16,0.07,0.03),0.55,bumps=(('noise',80,0.2,None),)); cr_=mat("crease",(0.03,0.015,0.008),0.8)
+    for k in range(n):
+        a=rr.uniform(0,2*math.pi); d=rr.uniform(rmin,rmax); x=cx+d*math.cos(a); y=cy+d*math.sin(a)*0.8; rz=rr.uniform(0,6.3)
+        o=sph((x,y,0.035),(0.06,0.045,0.035),bm_,16); o.rotation_euler=(0,0,rz)
+        c=box("cr",(x,y,0.069),(0.1,0.006,0.004),cr_,0.0,rot=(0,0,rz))
+def sugar(n,cx,cy,seed=5):
+    rr=random.Random(seed); sm_=pm("sugar",(0.93,0.92,0.9),0.9,bumps=(('voro',300,0.6,None),('noise',900,0.4,None)))
+    for k in range(n): box("sg",(cx+rr.uniform(-0.25,0.25),cy+rr.uniform(-0.2,0.2),0.08 if k<3 else 0.24),(0.16,0.16,0.16),sm_,0.012,rot=(0,0,rr.uniform(0,1.5)))
+if SCN in (1,11,4,14,9,10): beans(26,0.3,0.4,seed=SCN); sugar(4,-1.6,0.9)
+if SCN in (6,7):
+    box("towel",(1.8,-0.8,0.04),(1.2,0.7,0.08),pm("towel",(0.75,0.3,0.25),0.9,bumps=(('voro',90,0.4,None),('noise',200,0.3,None))),0.03,rot=(0,0,0.2))
+finish()
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
 S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.05
