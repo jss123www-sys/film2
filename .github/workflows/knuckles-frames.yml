@@ -28,6 +28,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-bpy-5.3.0-py313
       - run: |
           for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break; sleep 15; done
           pip install bpy==5.3.0 pillow numpy

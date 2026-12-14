@@ -1,0 +1,53 @@
+name: render-compare
+on:
+  workflow_dispatch:
+    inputs:
+      film: { description: 'film folder', default: 'caffeine' }
+      frames: { description: 'JSON list of frames', default: '[305,355,485]' }
+      res: { default: '70' }
+      a: { description: 'normal variant: smp:AT:lite', default: '32:0.05:0' }
+      b: { description: 'saving variant: smp:AT:lite', default: '20:0.08:1' }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        f: ${{ fromJSON(inputs.frames) }}
+        v: [a, b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-bpy-5.3.0-py313 }
+      - run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break; sleep 15; done
+          pip install -q bpy==5.3.0 pillow numpy
+      - working-directory: ${{ inputs.film }}
+        run: |
+          V="${{ matrix.v == 'a' && inputs.a || inputs.b }}"; IFS=: read SM AT LT <<< "$V"
+          L=""; [ "$LT" = "1" ] && L=1
+          mkdir -p cmp; O=$PWD/cmp/${{ matrix.f }}_${{ matrix.v }}.png
+          python3 -c "import film" >/dev/null 2>&1 || true
+          T0=$(date +%s)
+          F=${{ matrix.f }} RES=${{ inputs.res }} SMP=$SM AT=$AT LITE=$L OUT=$O python3 film.py > log.txt 2>&1 || tail -5 log.txt
+          echo "$(( $(date +%s)-T0 ))" > cmp/${{ matrix.f }}_${{ matrix.v }}.txt; cat cmp/*.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: 'c-${{ matrix.f }}-${{ matrix.v }}', path: '${{ inputs.film }}/cmp/*', retention-days: 3 }
+  join:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/c, pattern: c-*, merge-multiple: true }
+      - run: |
+          sudo apt-get install -y -qq fonts-dejavu-core libraqm0 >/dev/null 2>&1 || true
+          pip install -q pillow
+          python3 common/compare_sheet.py /tmp/c '${{ inputs.frames }}' '${{ inputs.a }}' '${{ inputs.b }}' /tmp/out/compare.jpg
+          cd /tmp/out && git init -q -b compare-${{ github.run_number }} && git add . && git -c user.name=bot -c user.email=bot@x commit -qm c
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" compare-${{ github.run_number }}
