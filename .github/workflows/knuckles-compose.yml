@@ -23,7 +23,7 @@ jobs:
               while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d fr && rm a.zip; done < ids.txt
             done
           done
-          ls fr/*.jpg | wc -l; cat fr/t*.txt | sort -n > times.txt; awk '{s+=$2; if($2>m)m=$2} END {print "frames",NR,"avg s",s/NR,"max s",m}' times.txt
+          ls fr/ | grep -c "^f"; cat fr/t*.txt | sort -n > times.txt; awk '{s+=$2; if($2>m)m=$2} END {print "frames",NR,"avg s",s/NR,"max s",m}' times.txt
       - run: |
           export DEBIAN_FRONTEND=noninteractive
           for i in 1 2 3; do timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 install -y -q --no-install-recommends ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 update -q || true; sleep 5; done

@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import film
 FPS=30; W,H=1080,1920; YEL=(255,217,61); RED=(255,70,70); GRN=(60,210,110)
 DUR=float(os.environ.get("DUR","60")); SP=film.SP
-fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')}
+fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')+glob.glob('fr/f*.jpg.png')+glob.glob('fr/f*.png')}
 NOUT=min(int(DUR*FPS),2*film.TOTAL)
 words=[[w,film.R(a)/SP,film.R(b)/SP] for w,a,b in json.load(open('words.json')) if not (film.CUT0<=a<film.CUT1)]
 KEY={"קנאקים","נשברות.","נוזל","גזים.","ואקום.","בועת","מזיק?","שמאל,","משישים","אמא","דלקת","כואב","מתנפח.","בועה."}

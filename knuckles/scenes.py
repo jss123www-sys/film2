@@ -639,5 +639,6 @@ elif SCN==12:  # rule moment: a relaxed hand stretches its fingers, calm (rule c
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
 S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.05
+if OUT.lower().endswith((".jpg",".jpeg")): S.render.image_settings.file_format="JPEG"; S.render.image_settings.quality=95; S.render.filepath=OUT
 if os.environ.get("NORENDER"): print("BUILD OK","swellverts",_SWN[0])
 else: bpy.ops.render.render(write_still=True)
