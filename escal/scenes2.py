@@ -288,7 +288,7 @@ elif SC==17: # same motor turns the handrail too: handrail (red) on top, its dri
     HL.update({'motor','hand'}); build(cut=True,keep_hand=True)
     cam(lerp((XU-3.5,-13.5,ZT+3.8),(XU-4.5,-14.5,ZT+4.4),U),(XU+0.6,-2.6,ZT+0.9),lens=30,fstop=5.0)
 elif SC==18: # ending: your shoes on a step, and right under them the same kind of step riding back upside down (gold)
-    hero=build(cut=True,hero_x=XB-3,inv=True); h=hero.location
+    hero=build(cut=True,hero_x=XB-3,inv=True); bpy.context.view_layer.update(); h=hero.location   # fresh matrices: fast prims do not update them
     up=min((o for o in bpy.data.objects if o.name.startswith('step') and abs(o.rotation_euler.y)<0.01), key=lambda o: abs(o.location.x-h.x))
     top=max((up.matrix_world@Vector(v)).z for v in up.bound_box)
     exec(open(os.path.join(HERE,'shoe.py')).read())
