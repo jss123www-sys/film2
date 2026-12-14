@@ -94,7 +94,7 @@ def skin(name,col=(0.62,0.36,0.25),old=0.0,nail=False):
     L(mx.outputs[2],mx2.inputs["A"]); L(cr.outputs["Color"],mx2.inputs["B"]); cout=mx2.outputs[2]
     at=nt.nodes.new("ShaderNodeAttribute"); at.attribute_name="jnt"
     jr=nt.nodes.new("ShaderNodeMix"); jr.data_type='RGBA'; jr.inputs["B"].default_value=(col[0]*1.02,col[1]*0.62,col[2]*0.6,1)
-    jf=_n(nt,"ShaderNodeMath"); jf.operation='MULTIPLY'; jf.inputs[1].default_value=0.85; L(at.outputs["Fac"],jf.inputs[0]); L(jf.outputs[0],jr.inputs["Factor"])
+    jf=_n(nt,"ShaderNodeMath"); jf.operation='MULTIPLY'; jf.inputs[1].default_value=0.45; L(at.outputs["Fac"],jf.inputs[0]); L(jf.outputs[0],jr.inputs["Factor"])
     L(cout,jr.inputs["A"]); cout=jr.outputs[2]
     a2=nt.nodes.new("ShaderNodeAttribute"); a2.attribute_name="sw"
     swm=nt.nodes.new("ShaderNodeMix"); swm.data_type='RGBA'; swm.inputs["B"].default_value=(min(1,col[0]*1.1),col[1]*0.3,col[2]*0.28,1)
@@ -112,14 +112,15 @@ def skin(name,col=(0.62,0.36,0.25),old=0.0,nail=False):
     ad=_n(nt,"ShaderNodeMath"); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=0.004; L(wn.outputs["Fac"],ad.inputs[0]); L(dp.outputs["Value"],ad.inputs[2])
     sn=_n(nt,"ShaderNodeMath"); sn.operation='MULTIPLY'; sn.inputs[1].default_value=2200.0; L(ad.outputs[0],sn.inputs[0])
     si=_n(nt,"ShaderNodeMath"); si.operation='SINE'; L(sn.outputs[0],si.inputs[0])
-    wk=_n(nt,"ShaderNodeMath"); wk.operation='MULTIPLY'; L(si.outputs[0],wk.inputs[0]); L(at.outputs["Fac"],wk.inputs[1])
-    vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.feature='DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value=700; L(oc,vo.inputs["Vector"])
-    po=_n(nt,"ShaderNodeTexNoise",Scale=2600.0,Detail=2.0); L(oc,po.inputs["Vector"])
+    ac=nt.nodes.new("ShaderNodeAttribute"); ac.attribute_name="crs"
+    wk=_n(nt,"ShaderNodeMath"); wk.operation='MULTIPLY'; L(si.outputs[0],wk.inputs[0]); L(ac.outputs["Fac"],wk.inputs[1])
+    vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.feature='DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value=1100; L(oc,vo.inputs["Vector"])
+    po=_n(nt,"ShaderNodeTexNoise",Scale=4200.0,Detail=2.0); L(oc,po.inputs["Vector"])
     fl=nt.nodes.new("ShaderNodeTexWave"); fl.wave_type='BANDS'; fl.bands_direction='Y'; fl.inputs["Scale"].default_value=180; fl.inputs["Distortion"].default_value=8; fl.inputs["Detail"].default_value=3; L(oc,fl.inputs["Vector"])
-    h1=_n(nt,"ShaderNodeMath"); h1.operation='MULTIPLY_ADD'; h1.inputs[1].default_value=0.5; L(vo.outputs["Distance"],h1.inputs[0]); L(po.outputs["Fac"],h1.inputs[2])
+    h1=_n(nt,"ShaderNodeMath"); h1.operation='MULTIPLY_ADD'; h1.inputs[1].default_value=0.35; L(vo.outputs["Distance"],h1.inputs[0]); L(po.outputs["Fac"],h1.inputs[2])
     h2=_n(nt,"ShaderNodeMath"); h2.operation='MULTIPLY_ADD'; h2.inputs[1].default_value=0.12+0.3*old; L(fl.outputs["Fac"],h2.inputs[0]); L(h1.outputs[0],h2.inputs[2])
-    h3=_n(nt,"ShaderNodeMath"); h3.operation='MULTIPLY_ADD'; h3.inputs[1].default_value=3.2+0.6*old; L(wk.outputs[0],h3.inputs[0]); L(h2.outputs[0],h3.inputs[2])
-    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.75+0.15*old; bp.inputs["Distance"].default_value=0.011; L(h3.outputs[0],bp.inputs["Height"]); L(bp.outputs["Normal"],b.inputs["Normal"])
+    h3=_n(nt,"ShaderNodeMath"); h3.operation='MULTIPLY_ADD'; h3.inputs[1].default_value=2.2+1.2*old; L(wk.outputs[0],h3.inputs[0]); L(h2.outputs[0],h3.inputs[2])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.32+0.2*old; bp.inputs["Distance"].default_value=0.008; L(h3.outputs[0],bp.inputs["Height"]); L(bp.outputs["Normal"],b.inputs["Normal"])
     # pore roughness variation
     rr=nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.38; rr.inputs["To Max"].default_value=0.6; L(po.outputs["Fac"],rr.inputs["Value"]); L(rr.outputs["Result"],b.inputs["Roughness"])
     return m
@@ -163,17 +164,24 @@ def hand(name,side='right',loc=(0,0,0),rot=(0,0,0),scale=10.0,curl=None,thumb=(0
     if side=='left': pn=-pn
     # vertex attribute 'jnt': 1 at the finger joints, 0 away from them (redder skin and wrinkles there); vertex group 'dors' for hair
     J=[H(f+"-finger-phalanx-"+p) for f in FN for p in ("proximal","intermediate","distal")]+[H("thumb-phalanx-proximal"),H("thumb-phalanx-distal")]
-    md_=me.data; at_=md_.attributes.new("jnt",'FLOAT','POINT'); vg=me.vertex_groups.new(name="dors"); as_=md_.attributes.new("sw",'FLOAT','POINT'); SJ=H(swell_joint)
+    md_=me.data; ac_=md_.attributes.new("crs",'FLOAT','POINT'); at_=md_.attributes.new("jnt",'FLOAT','POINT'); vg=me.vertex_groups.new(name="dors"); as_=md_.attributes.new("sw",'FLOAT','POINT'); SJ=H(swell_joint)
     for v in md_.vertices:
         d_=min((v.co-j).length for j in J); at_.data[v.index].value=max(0.0,1-d_/0.014)**1.3
         if swell>0:
             ws=max(0.0,1-(v.co-SJ).length/0.02)**1.5; as_.data[v.index].value=max(0.0,1-(v.co-SJ).length/0.03)*swell; v.co=v.co+v.normal*ws*0.016*swell
             if ws>0: _SWN[0]+=1
         w_=max(0.0,(-v.normal).dot(pn)) if side=='right' else max(0.0,v.normal.dot(-pn))
+        dw_=min(1,max(0,(w_-0.25)*3)); push=0.0; cr_=0.0
         for f_ in FN:
-            for jn,rad,amt in ((f_+"-finger-phalanx-proximal",0.013,0.0028),(f_+"-finger-phalanx-intermediate",0.009,0.0012)):
+            mcp=H(f_+"-finger-phalanx-proximal")
+            for jn,rad,amt in ((f_+"-finger-phalanx-proximal",0.015,0.0032),(f_+"-finger-phalanx-intermediate",0.009,0.0005)):
                 dd=(v.co-H(jn)).length
-                if dd<rad and w_>0.25: v.co=v.co+v.normal*amt*(1-dd/rad)**2*min(1,(w_-0.25)*3)
+                if dd<rad: push=max(push,amt*(0.5+0.5*math.cos(math.pi*dd/rad)))
+            for jn in (f_+"-finger-phalanx-intermediate",f_+"-finger-phalanx-distal"):
+                dd=(v.co-H(jn)).length; cr_=max(cr_,max(0.0,1-dd/0.008))
+            a0=H("wrist")+(mcp-H("wrist"))*0.2; seg=mcp-a0; t_=max(0,min(1,(v.co-a0).dot(seg)/seg.length_squared)); dd=(v.co-(a0+seg*t_)).length
+            if dd<0.005: push=max(push,0.0017*(1-dd/0.005)**2*(0.4+0.6*t_))
+        v.co=v.co+v.normal*push*dw_; ac_.data[v.index].value=cr_*dw_
         if w_>0.2: vg.add([v.index],min(1,(w_-0.2)*2),'REPLACE')
     if hair:
         ps=me.modifiers.new("hair",'PARTICLE_SYSTEM'); st_=ps.particle_system.settings; ps.particle_system.vertex_group_density="dors"
@@ -425,7 +433,7 @@ def scratches(me,n=8,seed=1):
         for i in range(5):
             q=p+t*L_*(i/4-0.5)+nv*(0.0015-0.004*(i/4-0.5)**2)+nv.cross(t)*0.006*math.sin(i*1.3+k)
             sp_.points[i].co=(*q,1)
-        cu.bevel_depth=r.uniform(0.003,0.005); cu.bevel_resolution=2
+        cu.bevel_depth=r.uniform(0.0022,0.0035); cu.bevel_resolution=2
         o=bpy.data.objects.new("scr",cu); bpy.context.collection.objects.link(o); o.data.materials.append(cm if k%3==0 else sm)
 def arm_sleeve(arm,me,col,name="slv",k=1.15,L=3.0,back=0.12):
     MW=arm.matrix_world; pb=arm.pose.bones
@@ -435,7 +443,7 @@ def arm_sleeve(arm,me,col,name="slv",k=1.15,L=3.0,back=0.12):
     near=[v for v in vs if (v-w).dot(d)>-0.12]
     r=max(((v-w)-d*(v-w).dot(d)).length for v in near) if near else 0.35
     rot=Vector((0,-1,0)).rotation_difference(d).to_euler()
-    scratches(me,9,seed=len(name)+int(abs(w.x)*10))
+    scratches(me,4,seed=len(name)+int(abs(w.x)*10))
     return sleeve(tuple(w-d*back),tuple(rot),col=col,r=r*k,L=L,name=name)
 def img_mat(name,path,emit=0.0,rough=0.4):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
@@ -561,11 +569,12 @@ elif SCN in (6,8):   # mom's finger wags (8: callback, 'to check if his mom was 
     root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK)
     wag=math.radians(20)*math.sin(U*2*math.pi*2.6)
     setM(root,(0,1.0,0.9+0.25*eo(U*3)),Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
-    rg=ring_on(arm,'ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate',r=0.105); rg.scale=(1,1,2.2)
-    MWr=arm.matrix_world; a_=MWr@arm.pose.bones['ring-finger-phalanx-proximal'].head; b_=MWr@arm.pose.bones['ring-finger-phalanx-intermediate'].head
-    cam_=Vector((0,-2.8,2.0)); c_=a_+(b_-a_)*0.38; dd_=(cam_-c_); dd_=(dd_-(b_-a_).normalized()*dd_.dot((b_-a_).normalized())).normalized()
-    sph(tuple(c_+dd_*0.14),(0.065,0.065,0.065),mat("gem",(0.6,0.05,0.12),0.02,trans=0.6,ior=1.76,coat=1.0),24)
-    sph(tuple(c_+dd_*0.115),(0.075,0.075,0.035),mat("gold2",(1.0,0.76,0.33),0.18,metal=1.0),16)
+    ring_on(arm,'ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate',r=0.1).scale=(1,1,2.0)
+    rg=ring_on(arm,'index-finger-phalanx-proximal','index-finger-phalanx-intermediate',r=0.1); rg.scale=(1,1,2.4)
+    MWr=arm.matrix_world; a_=MWr@arm.pose.bones['index-finger-phalanx-proximal'].head; b_=MWr@arm.pose.bones['index-finger-phalanx-intermediate'].head
+    c_=a_+(b_-a_)*0.38; dn=(b_-a_).normalized(); cam_=Vector((0,-2.6,2.0)); dd_=(cam_-c_); dd_=(dd_-dn*dd_.dot(dn)).normalized()
+    sph(tuple(c_+dd_*0.135),(0.085,0.085,0.085),mat("gem",(0.55,0.03,0.1),0.02,trans=0.5,ior=1.76,coat=1.0),24)
+    o_=sph(tuple(c_+dd_*0.11),(0.1,0.1,0.04),mat("gold2",(1.0,0.76,0.33),0.18,metal=1.0),20); o_.rotation_euler=Vector((0,0,1)).rotation_difference(dd_).to_euler()
     arm_sleeve(arm,me,(0.30,0.05,0.08),name="momslv",L=4)
     cp=lerp((-0.6,-2.4,2.0),(0.3,-2.15,1.85),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,1.85) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
 elif SCN in (7,15):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
