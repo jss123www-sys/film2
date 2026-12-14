@@ -18,7 +18,7 @@ def metal(m,v=1.0):
 WATER=pm("water",(0.86,0.95,1.0),0.02,trans=1.0,ior=1.33)
 GLASST=pm("glassT",(0.95,0.97,1.0),0.02,trans=1.0,ior=1.5)
 CHROME=metal(pm("chrome",(0.9,0.9,0.92),0.12))
-SAND=pm("sand",(0.70,0.60,0.44),0.9,bumps=(('noise',260,0.4,None),('voro',70,0.2,None)))
+SAND=pm("sand",(0.78,0.66,0.46),0.9,bumps=(('noise',260,0.4,None),('voro',70,0.2,None)))
 CONC=pm("conc",(0.58,0.58,0.56),0.85,bumps=(('noise',50,0.2,None),('voro',200,0.1,None)))
 BLD=pm("bld",(0.84,0.85,0.85),0.6,bumps=(('noise',30,0.05,None),))
 WIN=pm("win",(0.10,0.14,0.18),0.15,coat=0.6)
@@ -77,8 +77,10 @@ def plant(cx=0,cy=0):
     for i in range(9): box("hw%d"%i,(cx-220+i*55,cy-110.5,85),(30,1.2,40),WIN,0.3)
     for i in range(5): box("tw%d"%i,(cx-300,cy-20.5,90+i*48),(80,1.2,22),WIN,0.3)
     for i in range(3): cyl((cx+620+i*130,cy+40,70),55,140,pm("tank%d"%i,(0.78,0.80,0.82),0.4),seg=48)
-    for k in (-1,1):
-        cyl((cx+k*120,cy-260,8),9,400,PIPEB,rot=(math.pi/2,0,0),seg=32)
+    for k in range(4): cyl((cx-200+k*130,cy-125,14+k%2*10),6,230,PIPEB,rot=(0,math.pi/2,0),seg=32)
+    for k in range(12): box("rf%d"%k,(cx-240+k*44,cy+20,125),(26,30,10),pm("rfu",(0.55,0.57,0.6),0.5),1.0)
+    for k in range(40): box("fn%d"%k,(cx-700+k*40,cy-170,10),(1.5,1.5,20),CHROME,0.2)
+    box("fnr",(cx+80,cy-170,19),(1600,1.0,1.0),CHROME,0.2)
     box("stripe",(cx,cy-110.7,108),(520,0.6,6),PIPEB,0.2)
 def beach(z=2.0):
     o=box("beach",(0,1400,z-4),(6000,2400,8),SAND,0.0)
@@ -91,7 +93,9 @@ def counter_sink(cx=0,cy=0):
     h=9.0; hw,hd=2.6,2.0
     box("ct1",(cx,cy+hd/2+3.0,h),(30,6.0-0.0,0.4),top,0.05); box("ct2",(cx,cy-hd/2-3.0,h),(30,6.0,0.4),top,0.05)
     box("ct3",(cx-hw/2-7.0,cy,h),(14,hd,0.4),top,0.05); box("ct4",(cx+hw/2+7.0,cy,h),(14,hd,0.4),top,0.05)
-    sinkS=metal(pm("sinkS",(0.75,0.76,0.78),0.28,bumps=(('wave',600,0.05,'X'),)),1.0)
+    sinkS=metal(pm("sinkS",(0.86,0.87,0.89),0.32,bumps=(('wave',600,0.05,'X'),)),1.0)
+    l=light('AREA',(cx-1.5,cy-2.5,h+7),900,(1,0.95,0.88),size=3); aim(l,(cx,cy,h-1.2))
+    l=light('AREA',(cx+2.5,cy-1.0,h+3),250,(0.8,0.9,1.0),size=2); aim(l,(cx,cy,h-1.0))
     box("sb",(cx,cy,h-1.8),(hw,hd,0.1),sinkS,0.05)
     for s in (-1,1):
         box("sw",(cx+s*hw/2,cy,h-0.9),(0.1,hd,1.8),sinkS,0.03); box("sw2",(cx,cy+s*hd/2,h-0.9),(hw,0.1,1.8),sinkS,0.03)
@@ -201,17 +205,17 @@ def pet_bottle(loc,name="pet"):
 def balance(cx,cy,ang):
     """two-pan brass balance; ang = beam tilt (rad); returns pan centres"""
     base=pm("bwood",(0.30,0.16,0.07),0.5,bumps=(('wave',25,0.2,'X'),))
-    box("bbase",(cx,cy,0.2),(3.2,1.4,0.4),base,0.1); cyl((cx,cy,2.0),0.09,3.2,BRASS)
-    sph((cx,cy,3.65),(0.18,0.18,0.18),BRASS,24)
-    L=2.2; c=Vector((cx,cy,3.6)); d=Vector((math.cos(ang),0,math.sin(ang)))
-    box("beam",tuple(c),(2*L,0.12,0.12),BRASS,0.04,rot=(0,-ang,0))
+    box("bbase",(cx,cy,0.25),(5.2,1.8,0.5),base,0.12); cyl((cx,cy,2.9),0.14,4.8,BRASS)
+    sph((cx,cy,5.4),(0.26,0.26,0.26),BRASS,24)
+    L=2.6; c=Vector((cx,cy,5.3)); d=Vector((math.cos(ang),0,math.sin(ang)))
+    box("beam",tuple(c),(2*L,0.16,0.16),BRASS,0.05,rot=(0,-ang,0))
     pans=[]
     for s in (-1,1):
-        e=c+d*L*s; top=e; pan=Vector((e.x,e.y,e.z-2.0))
+        e=c+d*L*s; top=e; pan=Vector((e.x,e.y,e.z-3.9))
         for k in range(3):
-            a=k*2.094; q=pan+Vector((0.55*math.cos(a),0.55*math.sin(a),0.06))
+            a=k*2.094; q=pan+Vector((0.75*math.cos(a),0.75*math.sin(a),0.1))
             tube("ch%d%d"%(s,k),[tuple(top),tuple(q)],0.012,BRASS)
-        lathe_m("pan%d"%s,[(0,0.0),(0.05,0.55),(0.12,0.68)],BRASS,loc=tuple(pan),seg=48)
+        lathe_m("pan%d"%s,[(0,0.0),(0.06,0.75),(0.16,0.9)],BRASS,loc=tuple(pan),seg=48)
         pans.append(pan)
     return pans
 # ---------------- town / pipe ----------------
@@ -243,7 +247,7 @@ if SCN==1:     # hook: kitchen tap fills a glass; camera pushes in and dives int
     glass_of_water((0,0.12,h-1.74),fill=fill,slosh=0.04)
     stream((0,0.1,h+2.62),(0,0.12,h-1.74+0.1+1.3*fill),r=0.07,wob=U)
     k=ss_((U-0.4)/0.6); ws=h-1.74+0.05+1.3*fill
-    cp=lerp((-0.8,-2.7,h+0.7),(0.0,-0.30,ws+0.32),k); camera(cp,(0,0.12,lerp((h-0.9,),(ws,),k)[0]),lens=34+16*k,fstop=2.8)
+    cp=lerp((-0.7,-2.3,h+2.4),(0.0,-0.10,ws+0.55),k); camera(cp,(0,0.12,lerp((h-0.7,),(ws-0.15,),k)[0]),lens=32+14*k,fstop=2.8)
 elif SCN==2:   # the sea: waves roll toward a desalination plant on the shore
     sky_world(); ocean(t=2.0+U*2.5,sc=10.0,loc=(0,-1200,0)); beach(); plant(0,900)
     for k in range(6): gable_house(-1500+k*180,1100+((k*37)%60),name="sh%d"%k)
@@ -322,14 +326,12 @@ elif SCN==10:  # balance: bottle vs a glass of tap water; the beam settles level
     pans=balance(0,0.4,ang)
     pet_bottle((pans[0].x,pans[0].y,pans[0].z+0.07)); lathe_m("gl2",[(0,0.0),(0.05,0.36),(1.35,0.40),(1.38,0.43)],GLASST,loc=(pans[1].x,pans[1].y,pans[1].z+0.07),seg=64)
     cyl((pans[1].x,pans[1].y,pans[1].z+0.12+0.55),0.355,1.1,WATER,seg=64)
-    cp=lerp((-1.2,-13.0,4.4),(-0.4,-11.0,3.6),eo(U)); camera(cp,(0,0.4,2.3),lens=34,fstop=6.0)
+    cp=lerp((-1.2,-12.5,4.0),(-0.4,-11.0,3.4),eo(U)); camera(cp,(0,0.4,3.0),lens=36,fstop=6.0)
 elif SCN==11:  # magnesium leaves: a silver bead rises out of the glass and flies away
     desk(); lights(0.75); desk_props(0,0,skip=('phone',))
     glass_of_water((0,0,0),fill=0.75,slosh=0.015)
     up=eo((U-0.15)/0.6); p=(0.0+2.5*max(0,up-0.6),0.0,0.6+2.6*up)
     sph(p,(0.16,0.16,0.16),MGB,32)
-    rr=np.random.default_rng(2); n=40; P=np.stack([rr.normal(0,0.18,n),rr.normal(0,0.18,n),0.15+rr.random(n)*0.85],1)
-    blobs(P,np.full(n,0.06),CA,sub=1,name="caIn")
     cp=lerp((-1.4,-5.2,1.8),(-0.8,-4.2,2.4),eo(U)); camera(cp,(0.2,0,1.0+0.9*up),lens=40,fstop=3.5)
 elif SCN==12:  # back at the net: calcium is added after the net, magnesium stays out
     net_set(); flow_particles(U,110,7,size=0.075,speed=0.9)
@@ -342,13 +344,13 @@ elif SCN==13:  # loop: back at the kitchen tap, a calm glass of water
     if DOME: DOME.hide_render=True
     glass_of_water((0,0.12,h-1.74),fill=0.15+0.2*eo(U),slosh=0.03)
     stream((0,0.1,h+2.62),(0,0.12,h-1.74+0.1+1.3*(0.15+0.2*eo(U))),r=0.07,wob=U)
-    cp=lerp((-0.3,-1.6,h+0.3),(-0.8,-2.7,h+0.7),eo(U)); camera(cp,(0,0.12,h-0.9),lens=34,fstop=2.8)
+    cp=lerp((0.0,-0.4,h+0.9),(-0.7,-2.3,h+2.4),eo(U)); camera(cp,(0,0.12,h-0.7),lens=32,fstop=2.8)
 finish()
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
 S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=float(os.environ.get('AT','0.08'))
 if os.environ.get('LITE','1')!='0':
-    S.cycles.max_bounces=6; S.cycles.transmission_bounces=4; S.cycles.glossy_bounces=3; S.cycles.caustics_reflective=False; S.cycles.caustics_refractive=False
+    S.cycles.max_bounces=12; S.cycles.transmission_bounces=12; S.cycles.glossy_bounces=3; S.cycles.caustics_reflective=False; S.cycles.caustics_refractive=False
 if OUT.lower().endswith((".jpg",".jpeg")): S.render.image_settings.file_format="JPEG"; S.render.image_settings.quality=95; S.render.filepath=OUT
 if os.environ.get("NORENDER"): print("BUILD OK")
 else: bpy.ops.render.render(write_still=True)
