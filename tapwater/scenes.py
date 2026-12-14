@@ -87,6 +87,17 @@ def beach(z=2.0):
     tx=bpy.data.textures.new("dun",'CLOUDS'); tx.noise_scale=200; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=4.0
     sub=o.modifiers.new("s","SUBSURF"); sub.levels=4; sub.render_levels=4; o.modifiers.move(1,0)
     return o
+def shell(prof,th):
+    """(z,r) outline -> thin-walled vessel outline (outer up, inner back down), so glass and water are separate layers"""
+    inner=[(max(z,th),max(r-th,0.0)) for z,r in prof][::-1]; return list(prof)+inner
+GLASSPROF=[(0,0.0),(0.0,0.40),(1.38,0.43)]
+def vessel(name,prof,th,m,loc,seg=64):
+    """unused: a solidified glass wall rendered black next to water (15.12); single lathe sheets render clear"""
+    o=lathe_m(name,prof,m,loc=loc,seg=seg); bm=bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free()
+    for pg in o.data.polygons: pg.use_smooth=True
+    sd=o.modifiers.new("so","SOLIDIFY"); sd.thickness=th; sd.offset=-1.0; sd.use_even_offset=True; sd.use_quality_normals=True
+    return o
 # ---------------- kitchen sink ----------------
 def counter_sink(cx=0,cy=0):
     top=pm("ctopS",(0.80,0.78,0.74),0.35,bumps=(('noise',80,0.08,None),('voro',300,0.05,None)))
@@ -116,13 +127,15 @@ def counter_sink(cx=0,cy=0):
     return h
 def glass_of_water(loc,fill=0.8,slosh=0.0,name="gl"):
     x,y,z=loc
-    lathe_m(name,[(0,0.0),(0.05,0.36),(1.35,0.40),(1.38,0.43)],GLASST,loc=loc,seg=64)
+    lathe_m(name,GLASSPROF,GLASST,loc=loc)
     hgt=max(0.06,1.3*fill)
-    w=cyl((x,y,z+0.05+hgt/2),0.355,hgt,WATER,seg=64)
-    if slosh:
-        bpy.context.view_layer.update(); tx=bpy.data.textures.new(name+"s",'CLOUDS'); tx.noise_scale=0.3
-        sb=w.modifiers.new("s","SUBSURF"); sb.levels=3; sb.render_levels=3; sb.subdivision_type='SIMPLE'
-        d=w.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=slosh; d.texture_coords='GLOBAL'
+    w=cyl((x,y,z+0.03+hgt/2),0.368,hgt,WATER,seg=64)
+    if slosh:   # a separate rippled surface disc; the cylinder edge stays clean
+        bm=bmesh.new(); bmesh.ops.create_circle(bm,cap_ends=True,segments=64,radius=0.367); me=bpy.data.meshes.new(name+"top"); bm.to_mesh(me); bm.free()
+        o=bpy.data.objects.new(name+"top",me); bpy.context.collection.objects.link(o); me.materials.append(WATER); o.location=(x,y,z+0.03+hgt+0.004)
+        sb=o.modifiers.new("s","SUBSURF"); sb.levels=4; sb.render_levels=4; sb.subdivision_type='SIMPLE'
+        tx=bpy.data.textures.new(name+"s",'CLOUDS'); tx.noise_scale=0.25; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=slosh; d.texture_coords='GLOBAL'
+        sd=o.modifiers.new("so","SOLIDIFY"); sd.thickness=0.01
     return w
 def stream(top,bot,r=0.07,wob=0.0):
     pts=[]; n=10
@@ -182,8 +195,8 @@ TUBEG=pm("tubeg",(0.95,0.97,1.0),0.03,trans=1.0,ior=1.47)
 LIQ=pm("liq",(0.80,0.92,1.0),0.05,trans=0.85,ior=1.33)
 LIQR=pm("liqR",(0.85,0.08,0.05),0.1,trans=0.4,ior=1.33)
 def test_tube(x,y,z0=0.0,h=1.4,r=0.12,fill=0.6,m=None,name="tt"):
-    lathe_m(name,[(0,0.0),(0.04,r*0.7),(r,r),(h,r),(h+0.02,r*1.12)],TUBEG,loc=(x,y,z0),seg=24)
-    if fill>0: cyl((x,y,z0+0.08+h*fill/2),r*0.86,h*fill,m or LIQ,seg=20)
+    lathe_m(name,[(0,0.0),(0.04,r*0.7),(r,r),(h,r)],TUBEG,loc=(x,y,z0),seg=24)
+    if fill>0: cyl((x,y,z0+0.15+h*fill/2),r-0.022,h*fill,m or LIQ,seg=20)
 def tray(cx=0,cy=0,n=10,pitch=0.36,red=None,redk=0.0):
     box("tray",(cx,cy,0.25),(n*pitch+0.3,n*pitch+0.3,0.5),pm("trayM",(0.88,0.90,0.92),0.5),0.05)
     for i in range(n):
@@ -199,7 +212,7 @@ def pet_bottle(loc,name="pet"):
     prof=[(0,0.0),(0.05,0.32),(0.2,0.36),(0.25,0.33),(0.32,0.37),(1.5,0.37),(1.6,0.34),(1.7,0.37),(2.3,0.37),(2.75,0.16),(2.95,0.12),(3.15,0.12)]
     lathe_m(name,prof,PET,loc=loc,seg=48)
     x,y,z=loc
-    cyl((x,y,z+1.2),0.322,1.9,WATER,seg=48)
+    cyl((x,y,z+1.35),0.35,1.8,WATER,seg=48)
     cyl((x,y,z+3.2),0.135,0.18,pm("capB",(0.1,0.3,0.75),0.4),seg=32)
     cyl((x,y,z+1.95),0.375,0.6,pm("lab",(0.15,0.45,0.85),0.5),seg=48)   # plain label band, no logo
 def balance(cx,cy,ang):
@@ -207,7 +220,7 @@ def balance(cx,cy,ang):
     base=pm("bwood",(0.30,0.16,0.07),0.5,bumps=(('wave',25,0.2,'X'),))
     box("bbase",(cx,cy,0.25),(5.2,1.8,0.5),base,0.12); cyl((cx,cy,2.9),0.14,4.8,BRASS)
     sph((cx,cy,5.4),(0.26,0.26,0.26),BRASS,24)
-    L=2.6; c=Vector((cx,cy,5.3)); d=Vector((math.cos(ang),0,math.sin(ang)))
+    L=2.0; c=Vector((cx,cy,5.3)); d=Vector((math.cos(ang),0,math.sin(ang)))
     box("beam",tuple(c),(2*L,0.16,0.16),BRASS,0.05,rot=(0,-ang,0))
     pans=[]
     for s in (-1,1):
@@ -324,8 +337,7 @@ elif SCN==10:  # balance: bottle vs a glass of tap water; the beam settles level
     desk(); lights(0.75); desk_props(0,0,skip=('phone',))
     ang=math.radians(14)*math.exp(-3.2*U)*math.cos(U*10)
     pans=balance(0,0.4,ang)
-    pet_bottle((pans[0].x,pans[0].y,pans[0].z+0.07)); lathe_m("gl2",[(0,0.0),(0.05,0.36),(1.35,0.40),(1.38,0.43)],GLASST,loc=(pans[1].x,pans[1].y,pans[1].z+0.07),seg=64)
-    cyl((pans[1].x,pans[1].y,pans[1].z+0.12+0.55),0.355,1.1,WATER,seg=64)
+    pet_bottle((pans[0].x,pans[0].y,pans[0].z+0.07)); glass_of_water((pans[1].x,pans[1].y,pans[1].z+0.07),fill=0.8,name="gl2")
     cp=lerp((-1.2,-12.5,4.0),(-0.4,-11.0,3.4),eo(U)); camera(cp,(0,0.4,3.0),lens=36,fstop=6.0)
 elif SCN==11:  # magnesium leaves: a silver bead rises out of the glass and flies away
     desk(); lights(0.75); desk_props(0,0,skip=('phone',))
