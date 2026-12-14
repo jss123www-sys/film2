@@ -118,8 +118,8 @@ def skin(name,col=(0.62,0.36,0.25),old=0.0,nail=False):
     fl=nt.nodes.new("ShaderNodeTexWave"); fl.wave_type='BANDS'; fl.bands_direction='Y'; fl.inputs["Scale"].default_value=180; fl.inputs["Distortion"].default_value=8; fl.inputs["Detail"].default_value=3; L(oc,fl.inputs["Vector"])
     h1=_n(nt,"ShaderNodeMath"); h1.operation='MULTIPLY_ADD'; h1.inputs[1].default_value=0.5; L(vo.outputs["Distance"],h1.inputs[0]); L(po.outputs["Fac"],h1.inputs[2])
     h2=_n(nt,"ShaderNodeMath"); h2.operation='MULTIPLY_ADD'; h2.inputs[1].default_value=0.12+0.3*old; L(fl.outputs["Fac"],h2.inputs[0]); L(h1.outputs[0],h2.inputs[2])
-    h3=_n(nt,"ShaderNodeMath"); h3.operation='MULTIPLY_ADD'; h3.inputs[1].default_value=1.6+0.4*old; L(wk.outputs[0],h3.inputs[0]); L(h2.outputs[0],h3.inputs[2])
-    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.6+0.15*old; bp.inputs["Distance"].default_value=0.008; L(h3.outputs[0],bp.inputs["Height"]); L(bp.outputs["Normal"],b.inputs["Normal"])
+    h3=_n(nt,"ShaderNodeMath"); h3.operation='MULTIPLY_ADD'; h3.inputs[1].default_value=3.2+0.6*old; L(wk.outputs[0],h3.inputs[0]); L(h2.outputs[0],h3.inputs[2])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.75+0.15*old; bp.inputs["Distance"].default_value=0.011; L(h3.outputs[0],bp.inputs["Height"]); L(bp.outputs["Normal"],b.inputs["Normal"])
     # pore roughness variation
     rr=nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value=0.38; rr.inputs["To Max"].default_value=0.6; L(po.outputs["Fac"],rr.inputs["Value"]); L(rr.outputs["Result"],b.inputs["Roughness"])
     return m
@@ -165,11 +165,15 @@ def hand(name,side='right',loc=(0,0,0),rot=(0,0,0),scale=10.0,curl=None,thumb=(0
     J=[H(f+"-finger-phalanx-"+p) for f in FN for p in ("proximal","intermediate","distal")]+[H("thumb-phalanx-proximal"),H("thumb-phalanx-distal")]
     md_=me.data; at_=md_.attributes.new("jnt",'FLOAT','POINT'); vg=me.vertex_groups.new(name="dors"); as_=md_.attributes.new("sw",'FLOAT','POINT'); SJ=H(swell_joint)
     for v in md_.vertices:
-        d_=min((v.co-j).length for j in J); at_.data[v.index].value=max(0.0,1-d_/0.011)**1.5
+        d_=min((v.co-j).length for j in J); at_.data[v.index].value=max(0.0,1-d_/0.014)**1.3
         if swell>0:
             ws=max(0.0,1-(v.co-SJ).length/0.02)**1.5; as_.data[v.index].value=max(0.0,1-(v.co-SJ).length/0.03)*swell; v.co=v.co+v.normal*ws*0.016*swell
             if ws>0: _SWN[0]+=1
         w_=max(0.0,(-v.normal).dot(pn)) if side=='right' else max(0.0,v.normal.dot(-pn))
+        for f_ in FN:
+            for jn,rad,amt in ((f_+"-finger-phalanx-proximal",0.013,0.0028),(f_+"-finger-phalanx-intermediate",0.009,0.0012)):
+                dd=(v.co-H(jn)).length
+                if dd<rad and w_>0.25: v.co=v.co+v.normal*amt*(1-dd/rad)**2*min(1,(w_-0.25)*3)
         if w_>0.2: vg.add([v.index],min(1,(w_-0.2)*2),'REPLACE')
     if hair:
         ps=me.modifiers.new("hair",'PARTICLE_SYSTEM'); st_=ps.particle_system.settings; ps.particle_system.vertex_group_density="dors"
@@ -349,6 +353,12 @@ def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=3; nz.inputs["Detail"].default_value=4; nt.links.new(mp.outputs["Vector"],nz.inputs["Vector"])
     bb=nt.nodes.new("ShaderNodeBump"); bb.inputs["Strength"].default_value=0.4; nt.links.new(nz.outputs["Fac"],bb.inputs["Height"]); nt.links.new(bb.outputs["Normal"],bf.inputs["Normal"])
     gasM=mat("gas",(1,1,1),0.1,emit=(0.85,0.95,1.0),es=3.0)
+    tis=bpy.data.materials.new("tissueBG"); tis.use_nodes=True; tn=tis.node_tree
+    for n_ in list(tn.nodes): tn.nodes.remove(n_)
+    tcb=tn.nodes.new("ShaderNodeTexCoord"); nzt=tn.nodes.new("ShaderNodeTexNoise"); nzt.inputs["Scale"].default_value=0.6; nzt.inputs["Detail"].default_value=8; tn.links.new(tcb.outputs["Object"],nzt.inputs["Vector"])
+    crt=tn.nodes.new("ShaderNodeValToRGB"); crt.color_ramp.elements[0].color=(0.16,0.025,0.03,1); crt.color_ramp.elements[1].color=(0.42,0.09,0.08,1); tn.links.new(nzt.outputs["Fac"],crt.inputs[0])
+    emt=tn.nodes.new("ShaderNodeEmission"); emt.inputs[1].default_value=0.7; tn.links.new(crt.outputs["Color"],emt.inputs[0]); ot=tn.nodes.new("ShaderNodeOutputMaterial"); tn.links.new(emt.outputs[0],ot.inputs[0])
+    bgs=sph((0,0,0),(16,16,16),tis,48); bgs.visible_diffuse=False; bgs.visible_glossy=False; bgs.visible_shadow=False; bgs.visible_transmission=False
     G=bpy.data.objects.new("grp",None); bpy.context.collection.objects.link(G)
     # metacarpal (left, ends at x=-0.08) and phalanx (right, starts at +0.08 + sep)
     mc=lathe_m("mc",[(-6,0.40),(-3,0.36),(-1.6,0.38),(-0.9,0.50),(-0.5,0.58),(-0.25,0.56),(-0.12,0.44),(-0.08,0.25),(-0.07,0.0)],bone,ax='X')
@@ -403,6 +413,20 @@ from mathutils import Euler
 RFLAT=Euler(FLAT).to_matrix().to_4x4()
 def setM(root,loc,R,scale=10.0):
     root.matrix_world=Matrix.Translation(Vector(loc))@R@Matrix.Scale(scale,4); bpy.context.view_layer.update()
+def scratches(me,n=8,seed=1):
+    dg=bpy.context.evaluated_depsgraph_get(); ev=me.evaluated_get(dg); m_=ev.to_mesh(); mw=me.matrix_world; nm=mw.to_3x3().inverted().transposed()
+    r=random.Random(seed); vs=[(mw@v.co,(nm@v.normal).normalized()) for v in m_.vertices]; ev.to_mesh_clear()
+    attr=None
+    cm=mat("cut%d"%seed,(0.45,0.04,0.03),0.3,coat=0.5); sm=mat("scr%d"%seed,(0.6,0.22,0.15),0.55)
+    for k in range(n):
+        p,nv=vs[r.randrange(len(vs))]
+        t=nv.cross(Vector((r.uniform(-1,1),r.uniform(-1,1),r.uniform(-1,1)))).normalized(); L_=r.uniform(0.035,0.09)
+        cu=bpy.data.curves.new("scr",'CURVE'); cu.dimensions='3D'; sp_=cu.splines.new('POLY'); sp_.points.add(4)
+        for i in range(5):
+            q=p+t*L_*(i/4-0.5)+nv*(0.0015-0.004*(i/4-0.5)**2)+nv.cross(t)*0.006*math.sin(i*1.3+k)
+            sp_.points[i].co=(*q,1)
+        cu.bevel_depth=r.uniform(0.003,0.005); cu.bevel_resolution=2
+        o=bpy.data.objects.new("scr",cu); bpy.context.collection.objects.link(o); o.data.materials.append(cm if k%3==0 else sm)
 def arm_sleeve(arm,me,col,name="slv",k=1.15,L=3.0,back=0.12):
     MW=arm.matrix_world; pb=arm.pose.bones
     w=MW@pb['wrist'].head; mid=MW@pb['middle-finger-phalanx-proximal'].head; d=(w-mid).normalized()
@@ -411,6 +435,7 @@ def arm_sleeve(arm,me,col,name="slv",k=1.15,L=3.0,back=0.12):
     near=[v for v in vs if (v-w).dot(d)>-0.12]
     r=max(((v-w)-d*(v-w).dot(d)).length for v in near) if near else 0.35
     rot=Vector((0,-1,0)).rotation_difference(d).to_euler()
+    scratches(me,9,seed=len(name)+int(abs(w.x)*10))
     return sleeve(tuple(w-d*back),tuple(rot),col=col,r=r*k,L=L,name=name)
 def img_mat(name,path,emit=0.0,rough=0.4):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
@@ -441,7 +466,7 @@ def ring_on(arm,bone,nxt,r=0.095,col=(1.0,0.76,0.33)):
     bpy.ops.object.shade_smooth(); t.data.materials.append(mat("gold",col,0.18,metal=1.0)); return t
 def wiggle(base,amt):
     return {k:(v[0]*amt,v[1]*amt,v[2]*amt) for k,v in base.items()}
-MOMSK=skin("momsk",(0.62,0.37,0.27),old=0.45)
+MOMSK=skin("momsk",(0.62,0.38,0.29),old=0.9)
 OLDSK=skin("oldsk",(0.58,0.34,0.24),old=1.0)
 # ---------------- scenes ----------------
 random.seed(5)
@@ -465,7 +490,8 @@ if SCN in (1,11):     # hook: the fingers crack one after another (index, middle
         if pk>0:
             kn=arm.matrix_world@arm.pose.bones[fn+'-finger-phalanx-proximal'].head
             pop_burst(tuple(kn+Vector((0,0,0.12))),0.1+0.06*pk,pk,cam=cp)
-    camera(cp,(0.0,0.0,0.5),lens=42,fstop=6.0)
+    if SCN==11: cp=lerp((1.3,1.9,0.75),(0.95,1.5,0.62),eo(U)); camera(cp,(0.1,0.25,0.55),lens=55,fstop=4.0)
+    else: camera(cp,(0.0,0.0,0.5),lens=42,fstop=6.0)
 elif SCN==13:  # x-ray vision: the skin turns see-through, the bones inside the fist show; a crack runs over one bone, then heals (myth busted)
     desk(); lights(); desk_props(skip=('book',))
     root,arm,me=hand("h",'right',(0.0,0.1,0.42),rot=FLAT,curl=FIST,thumb=(THX,THY,THZ))
@@ -535,10 +561,14 @@ elif SCN in (6,8):   # mom's finger wags (8: callback, 'to check if his mom was 
     root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK)
     wag=math.radians(20)*math.sin(U*2*math.pi*2.6)
     setM(root,(0,1.0,0.9+0.25*eo(U*3)),Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
-    ring_on(arm,'ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate')
+    rg=ring_on(arm,'ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate',r=0.105); rg.scale=(1,1,2.2)
+    MWr=arm.matrix_world; a_=MWr@arm.pose.bones['ring-finger-phalanx-proximal'].head; b_=MWr@arm.pose.bones['ring-finger-phalanx-intermediate'].head
+    cam_=Vector((0,-2.8,2.0)); c_=a_+(b_-a_)*0.38; dd_=(cam_-c_); dd_=(dd_-(b_-a_).normalized()*dd_.dot((b_-a_).normalized())).normalized()
+    sph(tuple(c_+dd_*0.14),(0.065,0.065,0.065),mat("gem",(0.6,0.05,0.12),0.02,trans=0.6,ior=1.76,coat=1.0),24)
+    sph(tuple(c_+dd_*0.115),(0.075,0.075,0.035),mat("gold2",(1.0,0.76,0.33),0.18,metal=1.0),16)
     arm_sleeve(arm,me,(0.30,0.05,0.08),name="momslv",L=4)
-    cp=lerp((-0.7,-2.9,2.1),(0.4,-2.6,1.9),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,1.85) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
-elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
+    cp=lerp((-0.6,-2.4,2.0),(0.3,-2.15,1.85),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,1.85) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
+elif SCN in (7,15):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
     desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=-0.8,cy=-4.6)
     beat=(U*7.0)%1.0; fl=eo(beat/0.35) if beat<0.35 else 1-eo((beat-0.35)/0.4)
     rl,al,ml=hand("dl",'left',(0,0,0),curl=wiggle(FIST,0.15+0.75*fl),thumb=(20*fl,20*fl,10),sk=OLDSK)
@@ -567,7 +597,8 @@ elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly of
     MW=al.matrix_world
     if pk>0: pop_burst(tuple(MW@al.pose.bones['middle-finger-phalanx-intermediate'].head+Vector((0,0,0.1))),0.1+0.06*pk,pk,cam=((lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0])*0.9,3.0,1.5))
     x=lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0]
-    camera((x*0.9,3.0,1.5),(x*0.85,-0.5,0.4),lens=36,fstop=6)
+    if SCN==15: camera(lerp((-0.4,1.7,1.0),(-0.75,1.4,0.85),eo(U)),(-1.3,-0.5,0.45),lens=52,fstop=3.5)
+    else: camera((x*0.9,3.0,1.5),(x*0.85,-0.5,0.4),lens=36,fstop=6)
 elif SCN in (9,10):   # X-rays on a lightbox: both hands fine (9); then many people's X-rays all get checks (10)
     W.node_tree.nodes["Background"].inputs[1].default_value=0.3
     desk(); lights(0.8)
