@@ -8,7 +8,7 @@ DUR=float(os.environ.get("DUR","60")); SP=film.SP
 fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')+glob.glob('fr/f*.jpg.png')+glob.glob('fr/f*.png')}
 NOUT=min(int(DUR*FPS),2*film.TOTAL)
 words=[[w,film.R(a)/SP,film.R(b)/SP] for w,a,b in json.load(open('words.json'))]
-KEY={"ים","מלוחים.","מסננת","המלח","סידן.","מאה","אלף","חיידקים?","מאחת","ממאה.","מבקבוק","מגנזיום.","המגנזיום.","בטוחים"}
+KEY={"ים","מלוחים.","מסננת","המלח","סידן.","כמאה","אלף","חיידקים?","מאחת","ממאה.","מבקבוק","מגנזיום.","המגנזיום.","בטוחים"}
 def font(sz):
     try: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz,layout_engine=ImageFont.Layout.RAQM)
     except Exception: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz)
