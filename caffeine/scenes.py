@@ -9,18 +9,32 @@ exec(_src)
 S.view_settings.exposure=-0.6
 random.seed(7)
 backdrop()
+def glossy_world(col=(0.5,0.42,0.34),st=0.3):
+    # reflections see a soft warm studio instead of the dark world (the desk went black at grazing angles)
+    nt=W.node_tree; bg=nt.nodes["Background"]; out=nt.nodes["World Output"]
+    lp=nt.nodes.new("ShaderNodeLightPath"); b2=nt.nodes.new("ShaderNodeBackground"); b2.inputs[0].default_value=(*col,1); b2.inputs[1].default_value=st
+    mx=nt.nodes.new("ShaderNodeMixShader"); nt.links.new(lp.outputs["Is Glossy Ray"],mx.inputs[0]); nt.links.new(bg.outputs[0],mx.inputs[1]); nt.links.new(b2.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],out.inputs["Surface"])
+if SCN!=5 and os.environ.get("GW"): glossy_world()
 U=T
 _desk0=desk
 def desk(*a,**k):
     _desk0(*a,**k)
+    for o in bpy.data.objects:
+        if o.name.startswith('pl') and o.type=='MESH':
+            wn=o.modifiers.new("wn","WEIGHTED_NORMAL"); wn.keep_sharp=True   # flat plank tops (smooth-shaded bevel tilted the normals and darkened the planks)
     for m in bpy.data.materials:
         if m.name.startswith('pl') and m.use_nodes:
             b=m.node_tree.nodes.get("Principled BSDF")
             if b: b.inputs["Coat Weight"].default_value=0.0; b.inputs["Specular IOR Level"].default_value=0.25
+            for n in m.node_tree.nodes:
+                if n.type=='BUMP': n.inputs["Strength"].default_value*=0.4   # strong fine grain bump went black at grazing camera angles
+                if n.type=='TEX_WAVE': n.inputs["Scale"].default_value*=0.35   # wider grain that reads at table distance
+                if n.type=='VALTORGB':
+                    for e in n.color_ramp.elements: e.color=(e.color[0]*0.8,e.color[1]*0.74,e.color[2]*0.7,1)
 _lights0=lights
 def lights(k=1.0,cx=0,cy=0):
     _lights0(k,cx,cy)
-    l=light('AREA',(cx+0.5,cy-9,2.5),1400*k,(1,0.93,0.85),size=9); aim(l,(cx,cy-1,0))   # soft front fill so the near desk isn't black
+    l=light("AREA",(cx+0.5,cy-9,2.5),450*k,(1,0.93,0.85),size=9); aim(l,(cx,cy-1,0))   # soft front fill so the near desk isn't black
 # ---------------- materials ----------------
 def ceramic(name):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
