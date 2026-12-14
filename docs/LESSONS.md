@@ -102,3 +102,7 @@
 
 ## 13.12.2026 – one final file
 - Since the follow card has no arrow, the TikTok and Instagram/YouTube renders are identical (video md5 equal). Compose makes ONE final file for every platform; never deliver two versions.
+
+## Stale matrices after fast prims (14.12.2026)
+- fastprims (bmesh) sets location only; matrix_world stays identity until a depsgraph update. Any code that measures o.matrix_world (bound boxes, "top of the step") right after building reads garbage. The escalator end shot aimed its camera at empty air and the full render showed only a shop shelf.
+- Rule: call bpy.context.view_layer.update() before any matrix_world measurement, and after a speed-up change re-render one frame of EVERY shot locally and compare to the approved stills before a full render.
