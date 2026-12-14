@@ -167,7 +167,7 @@ def hand(name,side='right',loc=(0,0,0),rot=(0,0,0),scale=10.0,curl=None,thumb=(0
     for v in md_.vertices:
         d_=min((v.co-j).length for j in J); at_.data[v.index].value=max(0.0,1-d_/0.011)**1.5
         if swell>0:
-            ws=max(0.0,1-(v.co-SJ).length/0.02)**1.5; as_.data[v.index].value=ws*swell; v.co=v.co+v.normal*ws*0.009*swell
+            ws=max(0.0,1-(v.co-SJ).length/0.02)**1.5; as_.data[v.index].value=max(0.0,1-(v.co-SJ).length/0.03)*swell; v.co=v.co+v.normal*ws*0.011*swell
             if ws>0: _SWN[0]+=1
         w_=max(0.0,(-v.normal).dot(pn)) if side=='right' else max(0.0,v.normal.dot(-pn))
         if w_>0.2: vg.add([v.index],min(1,(w_-0.2)*2),'REPLACE')
@@ -336,7 +336,7 @@ FLAT=(math.radians(90),math.radians(-90),0)
 def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
     before=set(bpy.data.objects)
     W.node_tree.nodes["Background"].inputs[1].default_value=0.5
-    bone=pm("bone",(0.78,0.66,0.48),0.62,sss=0.2,bumps=(("noise",5,0.4,None),("voro",38,0.55,None),("noise",140,0.45,None),("voro",260,0.3,None)))
+    bone=pm("bone",(0.78,0.66,0.48),0.62,sss=0.2,bumps=(("noise",5,0.35,None),("voro",38,0.25,None),("noise",140,0.3,None),("voro",260,0.22,None)))
     cart=pm("cart",(0.74,0.82,0.86),0.38,sss=0.45,coat=0.25,bumps=(("noise",30,0.12,None),("noise",200,0.08,None)))
     skinO=skin("skinO",(0.56,0.30,0.19)); cutM=pm("cutM",(0.62,0.12,0.12),0.42,sss=0.35,bumps=(("wave",60,0.6,'X'),("noise",40,0.35,None),("noise",220,0.2,None)))
     fatM=pm("fatM",(0.90,0.66,0.22),0.35,sss=0.5,coat=0.3,bumps=(("voro",16,0.8,None),("noise",90,0.2,None)))
@@ -392,7 +392,7 @@ def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
     l=light('AREA',(-2.5,-4,3.5),900,(1,0.9,0.8),size=3); aim(l,(0,0,0))
     l=light('AREA',(3.5,-3,-1),300,(0.7,0.85,1),size=3); aim(l,(0,0,0))
     l=light('AREA',(0,3,2),500,(1,0.8,0.6),size=3); aim(l,(0,0,0))
-    l=light('POINT',(sep*0.5,-0.3,0.0),18,(1,0.8,0.4),size=0.1)
+    l=light('POINT',(sep*0.5,-0.3,0.0),4,(1,0.8,0.4),size=0.1)
 def bbox(o):
     dg=bpy.context.evaluated_depsgraph_get(); ev=o.evaluated_get(dg); mw=o.matrix_world
     vs=[mw@v.co for v in ev.to_mesh().vertices]; ev.to_mesh_clear()
@@ -472,12 +472,15 @@ elif SCN==13:  # x-ray vision: the skin turns see-through, the bones inside the 
     lo,hi=bbox(me); root.location.z+=-lo.z+0.005; bpy.context.view_layer.update()
     arm_sleeve(arm,me,(0.10,0.13,0.20),L=4)
     xv=eo(U/0.25)
-    w_=arm.matrix_world@arm.pose.bones['wrist'].head; m_=arm.matrix_world@arm.pose.bones['middle-finger-phalanx-proximal'].head; dw=(w_-m_).normalized()
-    dk=cyl(tuple(w_-dw*0.45),0.36,0.02,pm("wcut",(0.12,0.03,0.03),0.5,bumps=(("noise",40,0.4,None),)),seg=32); dk.rotation_euler=Vector((0,0,1)).rotation_difference(dw).to_euler()
     # glassy skin: mix the skin with a clear glass shader by xv
     gm=bpy.data.materials.new("xskin"); gm.use_nodes=True; nt=gm.node_tree; bp_=nt.nodes["Principled BSDF"]
-    bp_.inputs["Base Color"].default_value=(0.9,0.55,0.42,1); bp_.inputs["Roughness"].default_value=0.15; bp_.inputs["Transmission Weight"].default_value=0.9; bp_.inputs["IOR"].default_value=1.05
-    bp_.inputs["Alpha"].default_value=1-0.82*xv; bp_.inputs["Emission Color"].default_value=(1,0.55,0.4,1); bp_.inputs["Emission Strength"].default_value=0.05
+    bp_.inputs["Base Color"].default_value=(0.62,0.34,0.23,1); bp_.inputs["Roughness"].default_value=0.3; bp_.inputs["Subsurface Weight"].default_value=0.3; bp_.inputs["IOR"].default_value=1.05
+    tcx=nt.nodes.new("ShaderNodeTexCoord"); dpx=nt.nodes.new("ShaderNodeVectorMath"); dpx.operation='DOT_PRODUCT'; dpx.inputs[1].default_value=tuple(_FAX); nt.links.new(tcx.outputs["Object"],dpx.inputs[0])
+    w0=Vector(_JJ['right']['wrist']).dot(_FAX); mrx=nt.nodes.new("ShaderNodeMapRange"); mrx.inputs["From Min"].default_value=w0+0.035; mrx.inputs["From Max"].default_value=w0+0.075
+    mrx.inputs["To Min"].default_value=1.0; mrx.inputs["To Max"].default_value=1-0.85*xv; mrx.clamp=True; nt.links.new(dpx.outputs["Value"],mrx.inputs["Value"]); nt.links.new(mrx.outputs["Result"],bp_.inputs["Alpha"])
+    ivx=nt.nodes.new("ShaderNodeMath"); ivx.operation='SUBTRACT'; ivx.use_clamp=True; ivx.inputs[0].default_value=1.0; nt.links.new(mrx.outputs["Result"],ivx.inputs[1])
+    mlx=nt.nodes.new("ShaderNodeMath"); mlx.operation='MULTIPLY'; mlx.use_clamp=True; mlx.inputs[1].default_value=1.2; nt.links.new(ivx.outputs[0],mlx.inputs[0]); nt.links.new(mlx.outputs[0],bp_.inputs["Transmission Weight"])
+    bp_.inputs["Emission Color"].default_value=(1,0.55,0.4,1); bp_.inputs["Emission Strength"].default_value=0.05
     lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.35; nt.links.new(lw.outputs["Facing"],bp_.inputs["Coat Weight"])
     if xv>0.02: me.data.materials.clear(); me.data.materials.append(gm)
     for o in list(bpy.data.objects):
