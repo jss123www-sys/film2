@@ -153,7 +153,7 @@ def vessel(name,prof,th,m,loc,seg=64):
     return o
 # ---------------- kitchen sink ----------------
 def counter_sink(cx=0,cy=0):
-    top=pm("ctopS",(0.10,0.10,0.11),0.3,coat=0.4,bumps=(('noise',80,0.08,None),('voro',300,0.05,None)))
+    top=pm("ctopS",(0.34,0.33,0.32),0.35,coat=0.3,bumps=(('noise',80,0.08,None),('voro',300,0.05,None)))
     h=9.0; hw,hd=2.6,2.0
     box("ct1",(cx,cy+hd/2+3.0,h),(30,6.0-0.0,0.4),top,0.05); box("ct2",(cx,cy-hd/2-3.0,h),(30,6.0,0.4),top,0.05)
     box("ct3",(cx-hw/2-7.0,cy,h),(14,hd,0.4),top,0.05); box("ct4",(cx+hw/2+7.0,cy,h),(14,hd,0.4),top,0.05)
@@ -182,12 +182,11 @@ def glass_of_water(loc,fill=0.8,slosh=0.0,name="gl"):
     x,y,z=loc
     lathe_m(name,GLASSPROF,GLASST,loc=loc)
     bpy.ops.mesh.primitive_torus_add(location=(x,y,z+1.38),major_radius=0.43,minor_radius=0.012,major_segments=64,minor_segments=8); rim=bpy.context.object; put(rim,GLASST)
-    lathe_m(name+"b",[(0.0,0.0),(0.0,0.39),(0.06,0.395),(0.06,0.0)],GLASST,loc=loc)
     hgt=max(0.06,1.3*fill)
-    w=cyl((x,y,z+0.03+hgt/2),0.368,hgt,WATER,seg=64)
+    w=cyl((x,y,z+0.065+hgt/2),0.368,hgt,WATER,seg=64)
     if slosh:   # a separate rippled surface disc; the cylinder edge stays clean
         bm=bmesh.new(); bmesh.ops.create_circle(bm,cap_ends=True,segments=64,radius=0.367); me=bpy.data.meshes.new(name+"top"); bm.to_mesh(me); bm.free()
-        o=bpy.data.objects.new(name+"top",me); bpy.context.collection.objects.link(o); me.materials.append(WATER); o.location=(x,y,z+0.03+hgt+0.004)
+        o=bpy.data.objects.new(name+"top",me); bpy.context.collection.objects.link(o); me.materials.append(WATER); o.location=(x,y,z+0.065+hgt+0.004)
         sb=o.modifiers.new("s","SUBSURF"); sb.levels=5; sb.render_levels=5; sb.subdivision_type='SIMPLE'
         tx=bpy.data.textures.new(name+"s",'CLOUDS'); tx.noise_scale=0.45; tx.noise_depth=0; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=slosh*0.5; d.texture_coords='GLOBAL'
         sm=o.modifiers.new("sm","SMOOTH"); sm.iterations=6; sm.factor=0.8
