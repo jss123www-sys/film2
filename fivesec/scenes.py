@@ -123,12 +123,17 @@ def bread_slice(loc=(0,0,0),rot=(0,0,0),choc=True,th=0.12):
         c=flatpoly("chocL",[(x*0.93,y*0.92) for x,y in pts],0.02,CHOC,CHOC,disp=(0.06,0.01)); c.location=(0,0,-th/2-0.008); c.parent=root
     return root
 def bologna(loc=(0,0,0),rot=(0,0,0),r=0.5,wave=0.03):
-    bm=bmesh.new(); bmesh.ops.create_circle(bm,cap_ends=True,segments=96,radius=r)
-    f=[f for f in bm.faces]; ext=bmesh.ops.extrude_face_region(bm,geom=f); bmesh.ops.translate(bm,vec=(0,0,0.025),verts=[v for v in ext['geom'] if isinstance(v,bmesh.types.BMVert)])
+    """flattened sphere (no fan artifacts) with a thin red casing at the rim and a gentle wave"""
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=96,v_segments=48,radius=1.0)
+    for v in bm.verts:
+        v.co.x*=r; v.co.y*=r; v.co.z*=0.014
     me=bpy.data.meshes.new("bolo"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("bolo",me); bpy.context.collection.objects.link(o); me.materials.append(BOLO)
     for p in me.polygons: p.use_smooth=True
-    sub=o.modifiers.new("s","SUBSURF"); sub.levels=2; sub.render_levels=3
-    tx=bpy.data.textures.new("bw",'CLOUDS'); tx.noise_scale=0.6; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=wave; d.direction='Z'
+    tx=bpy.data.textures.new("bw",'CLOUDS'); tx.noise_scale=0.6; d=o.modifiers.new("d","DISPLACE"); d.texture=tx; d.strength=wave; d.direction='Z'; d.mid_level=0.5
+    bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=False,segments=96,radius1=r*0.995,radius2=r*0.995,depth=0.018)
+    me2=bpy.data.meshes.new("cas"); bm.to_mesh(me2); bm.free(); c=bpy.data.objects.new("cas",me2); bpy.context.collection.objects.link(c); me2.materials.append(CASING)
+    for p in me2.polygons: p.use_smooth=True
+    dc=c.modifiers.new("d","DISPLACE"); dc.texture=tx; dc.strength=wave; dc.direction='Z'; dc.mid_level=0.5; c.parent=o
     o.location=loc; o.rotation_euler=rot
     return o
 def germ_lawn(cx,cy,z,w,h,n=160,seed=1,sc=1.0,phase=0.0,name="g"):
