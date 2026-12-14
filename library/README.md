@@ -93,3 +93,11 @@ that way), then call the function. Every material already passes the "no shiny C
 | Solar water heater: collector, tank (cutaway, stratified water), stand, pipes, roof | solar/scenes2.py `collector() tank() stand() pipes() roof() heater()` | city/houses/trees in solar/scenes.py |
 | Escalator: steps, tracks, sprockets, drive unit, mall | escal/scenes2.py `steps2() tracks2() drive_unit() build()`; mall in escal/scenes.py | |
 | **Cover image** (1080x1920 title in the safe zone, channel style) | common/cover.py | `python3 common/cover.py still.jpg out.jpg "line1|line2" cy` |
+
+## עדכון 14.12 (חוק 5 השניות, סרטון מלא)
+| חלק | גרסה | ציון | מה חסר | קוד |
+|---|---|---|---|---|
+| חיידקים על משטח (germ_lawn) | v3 | 7 | צבע ירוק-פסטל עדיין אחיד; להוסיף גוונים וצל מגע | fivesec/scenes.py |
+| צלילה עמוקה "Powers of Ten" (רצפה→גרגירים→חיידקים, בלי קאט) | v1 | 8 | השלב האמצעי (גרגירים) קצר; אפשר שכבת סדק באריח | fivesec/scenes.py, סצנה 4 (סקלת עולם M=D0/dist) |
+| שעון עצר | v2 | 7 | ספרות בגופן מכני | fivesec/scenes.py |
+| לוח שנה עם דפים עפים | v2 | 7 | דפים חוזרים קצת; לגוון זווית | fivesec/scenes.py |
