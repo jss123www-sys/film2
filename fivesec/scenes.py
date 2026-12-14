@@ -96,8 +96,8 @@ def bolo_mat():
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.15; nt.links.new(nz.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     return m
 BOLO=bolo_mat(); CASING=pm("bolo_c",(0.55,0.12,0.1),0.4)
-GERM=pm("germ",(0.10,0.62,0.16),0.35,sss=0.6,sss_rad=(0.4,1,0.4),coat=0.6,emit=(0.15,0.9,0.25),es=1.2,bumps=(('noise',300,0.3,None),))
-GERM2=pm("germ2",(0.45,0.75,0.08),0.35,sss=0.6,sss_rad=(0.6,1,0.3),coat=0.6,emit=(0.5,0.9,0.15),es=1.0,bumps=(('noise',300,0.3,None),))
+GERM=pm("germ",(0.04,0.42,0.08),0.3,sss=0.5,sss_rad=(0.3,1,0.3),coat=0.6,emit=(0.1,0.8,0.15),es=0.7,bumps=(('noise',300,0.3,None),))
+GERM2=pm("germ2",(0.30,0.55,0.04),0.3,sss=0.5,sss_rad=(0.6,1,0.3),coat=0.6,emit=(0.4,0.8,0.1),es=0.6,bumps=(('noise',300,0.3,None),))
 # ---------------- objects ----------------
 def floor(w=80,d=60):
     o=box("floor",(0,d/2-8,-0.05),(w,d,0.1),floor_mat()); return o
@@ -227,7 +227,7 @@ if SCN==1:     # hook: a chocolate slice falls in slow motion onto the kitchen f
     kitchen_floor(); floor_lights()
     t=eo(min(1,U/0.38)); land=U>=0.38
     z=0.07 if land else FALL_Z*(1-t)+0.07*t
-    tilt=math.radians(180) if land else math.radians(30+150*t)
+    tilt=0.0 if land else math.radians(200-200*t)
     bread_slice((0,0.2,z),(tilt,math.radians(8),0.4+0.3*t))
     if land:   # a few crumbs pop up on impact
         k=min(1,(U-0.38)/0.25); rr=random.Random(2)
@@ -239,7 +239,7 @@ elif SCN==2:   # a hand snatches the slice up; a stopwatch pops in and starts ru
     kitchen_floor(); floor_lights()
     g=eo((U-0.2)/0.35); up=eo((U-0.45)/0.4)
     z=0.07+2.2*up
-    sl=bread_slice((0,0.2,z),(math.radians(180-160*up),0,0.7)); bpy.context.view_layer.update()
+    sl=bread_slice((0,0.2,z),(math.radians(-160*up),0,0.7)); bpy.context.view_layer.update()
     edge=sl.matrix_world@Vector((0.52,0.05,0.0))
     FISTL={'index':(40,50,30),'middle':(42,52,30),'ring':(44,52,30),'pinky':(46,50,28)}
     root,arm,me=hand("h",'right',(0.6,-0.4,0),rot=FLAT,curl=FISTL,thumb=(40,30,20))
@@ -258,11 +258,11 @@ elif SCN==3:   # lab: a gloved hand drips a green germ liquid onto a test tile
     cp=lerp((2.2,-4.2,1.6),(1.7,-3.6,1.4),eo(U)); camera(cp,(0.15,-0.2,0.85),lens=34,fstop=4.0)
 elif SCN in (4,5,6):   # floor macro: germs on the tile, the bologna lands (4), germs jump (5), percentage fills (6)
     floor(); cabinets(9.0); floor_lights(0.8)
-    germ_lawn(0,0.1,0.0,2.2,1.6,n=1100,seed=3,sc=0.6,phase=U)
+    germ_lawn(0,0.1,0.0,2.2,1.6,n=2000,seed=3,sc=0.45,phase=U)
     if SCN==4:
         t=eo(min(1,max(0,(U-0.45)/0.4))); z=0.03+1.8*(1-t)
         bologna((0.05,0.1,z),(math.radians(20*(1-t)),0,0.3))
-        cp=lerp((-0.6,-2.1,0.35),(-0.4,-1.6,0.22),eo(U)); camera(cp,(0,0.1,0.05+0.4*(1-t)),lens=50,fstop=2.0)
+        cp=lerp((-0.5,-2.0,0.55),(-0.35,-1.6,0.45),eo(U)); camera(cp,(0,0.1,0.1+0.25*(1-t)),lens=42,fstop=2.6)
     elif SCN==5:
         bologna((0.05,0.1,0.03),(0,0,0.3)); j=eo(U/0.6)
         rr=np.random.default_rng(8); n=90; a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.45
@@ -274,22 +274,21 @@ elif SCN in (4,5,6):   # floor macro: germs on the tile, the bologna lands (4), 
         bologna((0.05,0.1,0.03),(0,0,0.3)); f=eo(U/0.7)
         rr=np.random.default_rng(9); n=int(30+900*f); a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.47
         blobs(np.stack([0.05+d*np.cos(a),0.1+d*np.sin(a),np.full(n,0.068)],1),np.full(n,0.011),GERM,sub=2,sq=(2.6,1,0.9),rot=_rz(rr.random(n)*6.28),name="cover")
-        digits("%d%%"%int(round(99*f)),(0.05,0.35,0.55),0.32,col=(1.0,0.25,0.2),rot=(math.radians(80),0,0),es=2.5,name="num")
+        digits("%d%%"%int(round(99*f)),(0.05,0.35,0.55),0.32,col=(0.85,0.03,0.02),rot=(math.radians(80),0,0),es=0.8,name="num")
         ang=0.9*U; cp=(0.05+1.6*math.sin(ang),0.1-1.6*math.cos(ang),0.9-0.2*U); camera(cp,(0.05,0.15,0.2),lens=40,fstop=2.6)
 elif SCN==7:   # calendar pages fly away; the germs on the tile are still moving
     floor(); cabinets(9.0); floor_lights(0.8)
-    germ_lawn(0,0.1,0.0,2.2,1.6,n=1100,seed=3,sc=0.6,phase=U*3)
+    germ_lawn(0,0.1,0.0,2.2,1.6,n=2000,seed=3,sc=0.45,phase=U*3)
     paper=pm("paper",(0.94,0.93,0.9),0.7); red=pm("calr",(0.75,0.1,0.08),0.6)
-    rr=random.Random(4)
-    for i in range(28):
-        k=(U*28-i)/4.0
-        if k<0: continue
-        k=min(k,1.0); x=-0.2+1.8*k+rr.uniform(-0.3,0.3); z=1.4+1.2*k+rr.uniform(-0.2,0.2); y=1.6+0.8*k
-        rot=(math.radians(70+60*k*rr.random()),math.radians(rr.uniform(-40,40)*k),math.radians(rr.uniform(-30,30)))
-        p=box("pg",(x,y,z),(0.7,0.01,0.8),paper,0.0,rot=rot)
-        if k<0.5: digits(str(i+1),(x,y-0.02,z-0.05),0.32,col=(0.05,0.05,0.05),rot=rot,es=0.0,name="pgn")
+    rr=random.Random(4); day=min(28,int(U*28)+1)
+    for i in range(max(0,day-7),day-1):
+        k=min(1.0,(U*28-i)/5.0)
+        x=-0.2+1.6*k+rr.uniform(-0.15,0.15); z=1.4+1.0*k+rr.uniform(-0.1,0.1); y=1.5-0.3*k
+        rot=(math.radians(90-50*k),math.radians(rr.uniform(-25,25)*k),math.radians(rr.uniform(-20,20)*k))
+        pg=box("pg",(x,y,z),(0.7,0.01,0.8),paper,0.0,rot=rot)
+        nm=digits(str(i+1),(0,-0.012,-0.04),0.3,col=(0.08,0.08,0.08),rot=(0,0,0),es=0.0,name="pgn"); nm.parent=pg; nm.rotation_euler=(math.pi/2,0,0)
     box("calb",(-0.2,1.6,1.4),(0.75,0.12,0.85),paper,0.02); box("calt",(-0.2,1.58,1.86),(0.78,0.14,0.12),red,0.02)
-    digits(str(min(28,int(U*28)+1)),(-0.2,1.53,1.35),0.36,col=(0.05,0.05,0.05),rot=(math.radians(90),0,0),name="calnum")
+    digits(str(day),(-0.2,1.53,1.35),0.36,col=(0.05,0.05,0.05),rot=(math.radians(90),0,0),name="calnum")
     cp=lerp((-0.5,-2.0,0.4),(-0.2,-1.7,0.55),eo(U)); camera(cp,(0.0,0.6,0.5),lens=36,fstop=2.6)
 elif SCN in (8,10):   # carpet: the bologna (8) or the opening slice (10) lands on a carpet
     floor(); cabinets(9.0); floor_lights(0.8); carpet(0,0.3,5,4)
@@ -299,18 +298,18 @@ elif SCN in (8,10):   # carpet: the bologna (8) or the opening slice (10) lands 
         germ_lawn(0,0.1,0.11,1.6,1.2,n=60,seed=5,sc=1.0,phase=U)
         cp=lerp((-0.7,-2.2,0.5),(-0.45,-1.7,0.32),eo(U)); camera(cp,(0,0.1,0.12+0.4*(1-t)),lens=46,fstop=2.2)
     else:
-        bread_slice((0,0.2,z),(math.radians(180),math.radians(8),0.7))
-        cp=lerp((-1.6,-3.4,0.55),(-1.2,-2.7,0.38),eo(U)); camera(cp,(0,0.2,0.25),lens=38,fstop=2.4)
+        bread_slice((0,0.2,z),(0.0,math.radians(4),0.7))
+        cp=lerp((-1.0,-2.8,1.5),(-0.8,-2.3,1.2),eo(U)); camera(cp,(0,0.2,0.1),lens=36,fstop=3.0)
 elif SCN==9:   # split: tile + bologna full of germs vs carpet + bologna almost clean
     floor(); cabinets(9.0); floor_lights(0.9)
-    box("ttile",(-1.3,0.2,0.04),(1.8,1.8,0.08),floor_mat(),0.01)
-    bologna((-1.3,0.2,0.1),(0,0,0.2)); rr=np.random.default_rng(4); n=700; a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.47
-    blobs(np.stack([-1.3+d*np.cos(a),0.2+d*np.sin(a),np.full(n,0.138)],1),np.full(n,0.012),GERM,sub=2,sq=(2.6,1,0.9),rot=_rz(rr.random(n)*6.28),name="cov")
-    carpet(1.3,0.2,1.8,1.8)
-    bologna((1.3,0.2,0.13),(0,0,0.5)); n=5; a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.45
-    blobs(np.stack([1.3+d*np.cos(a),0.2+d*np.sin(a),np.full(n,0.168)],1),np.full(n,0.012),GERM,sub=2,sq=(2.6,1,0.9),rot=_rz(rr.random(n)*6.28),name="cov2")
-    germ_lawn(1.3,0.2,0.11,1.7,1.7,n=150,seed=6,phase=U)
-    cp=lerp((0.0,-3.6,1.9),(0.0,-3.1,1.6),eo(U)); camera(cp,(0,0.2,0.1),lens=34,fstop=4.0)
+    box("ttile",(-0.75,0.2,0.04),(1.3,1.3,0.08),pm("ttileM",(0.62,0.62,0.6),0.35,bumps=(("noise",200,0.05,None),)),0.01)
+    bologna((-0.75,0.2,0.1),(0,0,0.2)); rr=np.random.default_rng(4); n=700; a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.47
+    blobs(np.stack([-0.75+d*np.cos(a),0.2+d*np.sin(a),np.full(n,0.138)],1),np.full(n,0.008),GERM,sub=2,sq=(2.6,1,0.9),rot=_rz(rr.random(n)*6.28),name="cov")
+    carpet(0.75,0.2,1.3,1.3)
+    bologna((0.75,0.2,0.13),(0,0,0.5)); n=5; a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.45
+    blobs(np.stack([0.75+d*np.cos(a),0.2+d*np.sin(a),np.full(n,0.168)],1),np.full(n,0.008),GERM,sub=2,sq=(2.6,1,0.9),rot=_rz(rr.random(n)*6.28),name="cov2")
+    germ_lawn(0.75,0.2,0.04,1.25,1.25,n=260,seed=6,sc=0.45,phase=U)
+    cp=lerp((0.0,-3.0,3.4),(0.0,-2.7,3.1),eo(U)); camera(cp,(0,0.25,0.05),lens=42,fstop=6.0)
 finish()
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
