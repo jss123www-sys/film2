@@ -498,7 +498,7 @@ if SCN in (1,11):     # hook: the fingers crack one after another (index, middle
         if pk>0:
             kn=arm.matrix_world@arm.pose.bones[fn+'-finger-phalanx-proximal'].head
             pop_burst(tuple(kn+Vector((0,0,0.12))),0.1+0.06*pk,pk,cam=cp)
-    if SCN==11: cp=lerp((1.3,1.9,0.75),(0.95,1.5,0.62),eo(U)); camera(cp,(0.1,0.25,0.55),lens=55,fstop=4.0)
+    if SCN==11: cp=lerp((1.0,1.9,1.25),(0.75,1.55,1.1),eo(U)); camera(cp,(0.15,0.2,0.78),lens=46,fstop=4.0)
     else: camera(cp,(0.0,0.0,0.5),lens=42,fstop=6.0)
 elif SCN==13:  # x-ray vision: the skin turns see-through, the bones inside the fist show; a crack runs over one bone, then heals (myth busted)
     desk(); lights(); desk_props(skip=('book',))
@@ -569,12 +569,6 @@ elif SCN in (6,8):   # mom's finger wags (8: callback, 'to check if his mom was 
     root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK)
     wag=math.radians(20)*math.sin(U*2*math.pi*2.6)
     setM(root,(0,1.0,0.9+0.25*eo(U*3)),Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
-    ring_on(arm,'ring-finger-phalanx-proximal','ring-finger-phalanx-intermediate',r=0.1).scale=(1,1,2.0)
-    rg=ring_on(arm,'index-finger-phalanx-proximal','index-finger-phalanx-intermediate',r=0.1); rg.scale=(1,1,2.4)
-    MWr=arm.matrix_world; a_=MWr@arm.pose.bones['index-finger-phalanx-proximal'].head; b_=MWr@arm.pose.bones['index-finger-phalanx-intermediate'].head
-    c_=a_+(b_-a_)*0.38; dn=(b_-a_).normalized(); cam_=Vector((0,-2.6,2.0)); dd_=(cam_-c_); dd_=(dd_-dn*dd_.dot(dn)).normalized()
-    sph(tuple(c_+dd_*0.135),(0.085,0.085,0.085),mat("gem",(0.55,0.03,0.1),0.02,trans=0.5,ior=1.76,coat=1.0),24)
-    o_=sph(tuple(c_+dd_*0.11),(0.1,0.1,0.04),mat("gold2",(1.0,0.76,0.33),0.18,metal=1.0),20); o_.rotation_euler=Vector((0,0,1)).rotation_difference(dd_).to_euler()
     arm_sleeve(arm,me,(0.30,0.05,0.08),name="momslv",L=4)
     cp=lerp((-0.6,-2.4,2.0),(0.3,-2.15,1.85),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,1.85) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
 elif SCN in (7,15):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
