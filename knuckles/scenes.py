@@ -250,7 +250,7 @@ def desk_props(cx=0,cy=0,skip=()):
             a=rr.uniform(0,2*math.pi); el=rr.uniform(0.6,1.2)
             o=sph((cx+3.2+0.25*math.cos(a),cy+3.2+0.25*math.sin(a),0.55+el*0.5),(0.08,0.3,0.03),lf,16); o.rotation_euler=(rr.uniform(-0.6,0.6),rr.uniform(0.3,1.0),a)
 def pop_ring(c,r,a,col=(1,0.9,0.5),axis=(0,1,0)):
-    m=mat("ring%d"%random.randint(0,99999),col,0.3,emit=col,es=10*a)
+    m=mat("ring%d"%random.randint(0,99999),col,0.3,emit=col,es=3.5*a)
     bpy.ops.mesh.primitive_torus_add(location=c,major_radius=r,minor_radius=0.012+0.02*a,major_segments=64,minor_segments=8)
     t=bpy.context.object; put(t,m); t.rotation_euler=Vector((0,0,1)).rotation_difference(Vector(axis)).to_euler(); return t
 FIST={'index':(82,98,62),'middle':(86,100,62),'ring':(88,100,60),'pinky':(90,100,55)}
@@ -295,7 +295,7 @@ def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
         bub=bpy.data.materials.new("bub"); bub.use_nodes=True; nt=bub.node_tree
         for n in list(nt.nodes): nt.nodes.remove(n)
         lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.25
-        em=nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value=(0.75,0.92,1.0,1); em.inputs[1].default_value=6
+        em=nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value=(0.75,0.92,1.0,1); em.inputs[1].default_value=2.2
         gl=nt.nodes.new("ShaderNodeBsdfGlass"); gl.inputs["IOR"].default_value=1.0; gl.inputs["Roughness"].default_value=0.0
         mx=nt.nodes.new("ShaderNodeMixShader"); nt.links.new(lw.outputs["Facing"],mx.inputs[0]); nt.links.new(gl.outputs[0],mx.inputs[1]); nt.links.new(em.outputs[0],mx.inputs[2])
         out=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(mx.outputs[0],out.inputs[0])
@@ -366,11 +366,12 @@ OLDSK=skin("oldsk",(0.58,0.34,0.24),old=1.0)
 random.seed(5)
 backdrop()
 U=T
+THX,THY,THZ=[float(v) for v in os.environ.get('THB','60,60,40').split(',')]
 if SCN in (1,11):     # hook: a fist on the desk squeezes; the knuckles crack (burst at the middle knuckle)
     desk(); lights(); desk_props(skip=('book',))
     sq=eo((U-0.1)/0.25)
     f={k:(v[0]*(0.88+0.12*sq),v[1]*(0.9+0.1*sq),v[2]) for k,v in FIST.items()}
-    root,arm,me=hand("h",'right',(0.0,0.1,0.42),rot=FLAT,curl=f,thumb=(35,30,25))
+    root,arm,me=hand("h",'right',(0.0,0.1,0.42),rot=FLAT,curl=f,thumb=(THX,THY,THZ))
     lo,hi=bbox(me); root.location.z+=-lo.z+0.005; bpy.context.view_layer.update(); lo,hi=bbox(me); print("FISTBB",tuple(lo),tuple(hi))
     dg=bpy.context.evaluated_depsgraph_get(); ev=me.evaluated_get(dg); mw=me.matrix_world
     wv=[mw@v.co for v in ev.to_mesh().vertices]; ev.to_mesh_clear(); wv=[v for v in wv if v.y<lo.y+0.12]
@@ -396,10 +397,10 @@ elif SCN in (2,3,4,5):
         cutaway(sep=sep,bubble=b,flow=U,gas=1.0-0.7*b)
         if b>0.05:
             for k in range(2):
-                rr=0.2+0.9*eo((U-0.15-0.05*k)/0.5); aa=max(0,1-(U-0.15-0.05*k)/0.5)
+                rr=0.25+0.55*eo((U-0.15-0.05*k)/0.5); aa=max(0,1-(U-0.15-0.05*k)/0.35)
                 if aa>0: pop_ring((sep*0.5,0,0),rr,aa,axis=(1,0,0))
-        camera(lerp((sep*0.5+0.9,-2.0,0.6),(sep*0.5+0.5,-1.6,0.35),eo(U)),(sep*0.5,0,0),lens=42,fstop=4)
-elif SCN==6:   # mom's finger wags "no-no" (why does everyone say it's harmful?)
+        camera(lerp((sep*0.5+0.3,-3.4,0.4),(sep*0.5+0.15,-2.7,0.3),eo(U)),(sep*0.5,0,0),lens=38,fstop=5)
+elif SCN in (6,8):   # mom's finger wags (8: callback, 'to check if his mom was right', other side) "no-no" (why does everyone say it's harmful?)
     W.node_tree.nodes["Background"].inputs[1].default_value=0.35
     desk(); lights(1.0,0,1.5)
     root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK,nailm=RED)
@@ -407,9 +408,9 @@ elif SCN==6:   # mom's finger wags "no-no" (why does everyone say it's harmful?)
     setM(root,(0,1.0,0.9+0.25*eo(U*3)),Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
     arm_sleeve(arm,me,(0.22,0.02,0.05),name="momslv",L=4)
     for n_ in [o for o in bpy.data.objects if o.parent is root and o.name.startswith('nail')]: n_.scale=n_.scale*1.5
-    cp=lerp((-0.7,-2.7,2.5),(0.4,-2.4,2.3),eo(U)); camera(cp,(0,1.0,2.15),lens=40,fstop=5.0)
+    cp=lerp((-0.7,-2.7,2.5),(0.4,-2.4,2.3),eo(U)) if SCN==6 else lerp((1.4,-2.6,1.7),(0.8,-2.3,1.8),eo(U)); camera(cp,(0,1.0,2.15) if SCN==6 else (0,1.0,1.95),lens=40,fstop=5.0)
 elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
-    desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=0,cy=1.5)
+    desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=-0.8,cy=-4.6)
     beat=(U*7.0)%1.0; fl=eo(beat/0.35) if beat<0.35 else 1-eo((beat-0.35)/0.4)
     rl,al,ml=hand("dl",'left',(0,0,0),curl=wiggle(FIST,0.15+0.75*fl),thumb=(20*fl,20*fl,10),sk=OLDSK)
     setM(rl,(-1.35,-0.6,0.42),Matrix.Rotation(math.pi,4,'Y')@RFLAT)
@@ -420,14 +421,14 @@ elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly of
     pk=max(0,1-abs(beat-0.33)/0.1)
     # desk calendar with years flying off
     cal=mat("calp",(0.93,0.92,0.88),0.7); red=mat("calr",(0.7,0.05,0.05),0.4)
-    box("calb",(0,2.6,0.35),(1.5,0.5,0.7),mat("calbase",(0.15,0.15,0.17),0.4,coat=0.5),0.05,rot=(math.radians(-15),0,0))
+    box("calb",(0,-2.9,0.35),(1.5,0.5,0.7),mat("calbase",(0.15,0.15,0.17),0.4,coat=0.5),0.05,rot=(math.radians(15),0,0))
     yr=1950+int(U*60)
     for k in range(4):
         ph=(U*7.0+k*0.25)%1.0
         if k==0: ph=0.0
-        p=Vector((0,2.5,1.05)); 
-        if ph>0: p=p+Vector((ph*1.6*(1 if k%2 else -1),-ph*0.6,ph*2.2-ph*ph*1.0))
-        rot=(math.radians(-15)+ph*2.5,ph*1.5*(1 if k%2 else -1),ph*0.8)
+        p=Vector((0,-3.0,1.05)); 
+        if ph>0: p=p+Vector((ph*1.6*(1 if k%2 else -1),ph*0.6,ph*2.2-ph*ph*1.0))
+        rot=(math.radians(15)-ph*2.5,ph*1.5*(1 if k%2 else -1),math.pi+ph*0.8)
         pg=box("pg%d"%k,tuple(p),(1.3,0.02,0.9),cal,0.01,rot=rot)
         tb=box("pr%d"%k,(0,0.0,0.36),(1.3,0.03,0.18),red,0.005); tb.parent=pg
         t=bpy.data.curves.new("y%d"%k,'FONT'); t.body=str(yr-(0 if k==0 else int(ph*3)+1)); t.align_x='CENTER'; t.align_y='CENTER'; t.size=0.42; t.extrude=0.004
@@ -436,19 +437,7 @@ elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly of
     MW=al.matrix_world
     if pk>0: pop_burst(tuple(MW@al.pose.bones['middle-finger-phalanx-proximal'].head+Vector((0,0,0.25))),0.1+0.06*pk,pk,cam=(-1.35,-4.5,2.4))
     x=lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0]
-    camera((x*0.7,-4.4,4.4),(x*0.6,0.7,0.2),lens=34,fstop=7)
-elif SCN==8:   # "...to check if his mom was right": mom's wagging finger comes in over the doctor's hands
-    desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=0,cy=1.5)
-    for nm,sd,x,R in (("dl",'left',-1.1,Matrix.Rotation(math.pi,4,'Y')@RFLAT),("dr",'right',1.1,RFLAT)):
-        r_,a_,m_=hand(nm,sd,(0,0,0),curl=RELAX,thumb=(10,8,5),sk=OLDSK)
-        setM(r_,(x,-0.6,0.42),R); lo,hi=bbox(m_); r_.location.z+=-lo.z+0.004; bpy.context.view_layer.update()
-        arm_sleeve(a_,m_,(0.9,0.9,0.88),name="coat"+nm,L=5)
-    ent=eo(U/0.3); wag=math.radians(20)*math.sin(U*2*math.pi*2.4)
-    root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK,nailm=RED)
-    for n_ in [o for o in bpy.data.objects if o.parent is root and o.name.startswith('nail')]: n_.scale=n_.scale*1.5
-    setM(root,(lerp((3.6,),(1.3,),ent)[0],2.6,1.5),Matrix.Rotation(math.radians(-25),4,'Y')@Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
-    arm_sleeve(arm,me,(0.22,0.02,0.05),name="momslv",L=5)
-    cp=lerp((-0.6,-4.4,4.0),(0.2,-3.8,3.6),eo(U)); camera(cp,(0.2,0.6,1.1),lens=34,fstop=7)
+    camera((x*0.9,3.0,1.5),(x*0.85,-0.5,0.4),lens=36,fstop=6)
 elif SCN in (9,10):   # X-rays on a lightbox: both hands fine (9); then many people's X-rays all get checks (10)
     W.node_tree.nodes["Background"].inputs[1].default_value=0.3
     desk(); lights(0.8)
