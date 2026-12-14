@@ -52,6 +52,14 @@ Scores below (14.12.2026) were given by eye against what the real object looks l
 | Bread, mould, toaster, board, knife | v1 | 6* | not checked since; score again before use | bread/scenes.py |
 | Phone, toilet, jeans, bacteria | v1 | 5* | not checked since; score again before use | phone/scenes.py |
 | Bar magnet, filings, maglev train | v2 | 7* | not checked since; score again before use | maglev/scenes_t.py |
+| Kitchen floor (grey porcelain, 3 mm grout, veining, wear) + kitchen base cabinets, chair, bin | v1 | 7 | no skirting board, cabinets plain fronts | fivesec/scenes.py `floor_mat() kitchen_floor() cabinets()` |
+| Bread slice v2 (loaf outline, crust ring, crumb pores, chocolate layer) | v2 | 7 | crumb texture flat from far, crust edge too even | fivesec/scenes.py `bread_slice()` |
+| Bologna slice (flattened sphere, fat specks, red casing) | v1 | 7 | slightly glossy-plastic in close-up | fivesec/scenes.py `bologna()` |
+| Germs v2 (rods, cocci chains, wriggle) | v2 | 6 | stylised, read as sprinkles from far; add slime film and size variation | fivesec/scenes.py `germ_lawn()` |
+| Stopwatch with LCD digits | v1 | 6 | no buttons detail, no glass | fivesec/scenes.py `stopwatch()` |
+| Lab bench, gloved hand holding a pipette (pinch_at) | v1 | 7 | glove has no wrinkles at the knuckles | fivesec/scenes.py `lab_bench() pipette() glove_mat() pinch_at()` |
+| Carpet (hair particles) | v1 | 7 | one colour, no backing visible at the edge | fivesec/scenes.py `carpet()` |
+| Desk calendar with flying pages | v1 | 6 | pages too thick and plain | fivesec/scenes.py SCN 7 |
 | Cover image generator | v1 | 8 | no automatic best-frame pick | common/cover.py |
 
 Weekly upgrade candidates (most used and weakest): steam, joint cutaway, kitchen/shaker.
