@@ -294,12 +294,12 @@ def cutaway(sep=0.0,bubble=0.0,flow=0.0,gas=1.0,tilt=-32):
     if bubble>0:
         bub=bpy.data.materials.new("bub"); bub.use_nodes=True; nt=bub.node_tree
         for n in list(nt.nodes): nt.nodes.remove(n)
-        lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.25
+        lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.45
         em=nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value=(0.75,0.92,1.0,1); em.inputs[1].default_value=2.2
         gl=nt.nodes.new("ShaderNodeBsdfGlass"); gl.inputs["IOR"].default_value=1.0; gl.inputs["Roughness"].default_value=0.0
         mx=nt.nodes.new("ShaderNodeMixShader"); nt.links.new(lw.outputs["Facing"],mx.inputs[0]); nt.links.new(gl.outputs[0],mx.inputs[1]); nt.links.new(em.outputs[0],mx.inputs[2])
         out=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(mx.outputs[0],out.inputs[0])
-        sph((sep*0.5,0,0.0),(max(0.02,sep*0.42*bubble),0.38*bubble+0.02,0.38*bubble+0.02),bub,48)
+        sph((sep*0.5,0,0.0),(max(0.02,sep*0.46*bubble),0.27*bubble+0.02,0.27*bubble+0.02),bub,48)
     # skin + tissue around: lower half-tube (cut open toward camera) with fat and flesh layers
     lathe_m("sk",[(-6,1.22),(-1,1.25),(0,1.32),(sep+1,1.25),(sep+6,1.18)],skinO,ax='X',a0=-math.pi*0.47,a1=math.pi*0.47,seg=48)
     lathe_m("fat",[(-6,1.12),(-1,1.15),(0,1.22),(sep+1,1.15),(sep+6,1.08)],fatM,ax='X',a0=-math.pi*0.47,a1=math.pi*0.47,seg=48)
@@ -395,7 +395,7 @@ elif SCN in (2,3,4,5):
     else:        # the bubble snaps open
         sep=0.45; b=eo((U-0.15)/0.12)
         cutaway(sep=sep,bubble=b,flow=U,gas=1.0-0.7*b)
-        if b>0.05:
+        if False:
             for k in range(2):
                 rr=0.25+0.55*eo((U-0.15-0.05*k)/0.5); aa=max(0,1-(U-0.15-0.05*k)/0.35)
                 if aa>0: pop_ring((sep*0.5,0,0),rr,aa,axis=(1,0,0))
@@ -435,7 +435,7 @@ elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly of
         to=bpy.data.objects.new("yt%d"%k,t); bpy.context.collection.objects.link(to); to.data.materials.append(mat("ink%d"%k,(0.08,0.08,0.1),0.5))
         to.parent=pg; to.location=(0,-0.02,-0.08); to.rotation_euler=(math.pi/2,0,0)
     MW=al.matrix_world
-    if pk>0: pop_burst(tuple(MW@al.pose.bones['middle-finger-phalanx-proximal'].head+Vector((0,0,0.25))),0.1+0.06*pk,pk,cam=(-1.35,-4.5,2.4))
+    if pk>0: pop_burst(tuple(MW@al.pose.bones['middle-finger-phalanx-intermediate'].head+Vector((0,0,0.1))),0.1+0.06*pk,pk,cam=((lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0])*0.9,3.0,1.5))
     x=lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0]
     camera((x*0.9,3.0,1.5),(x*0.85,-0.5,0.4),lens=36,fstop=6)
 elif SCN in (9,10):   # X-rays on a lightbox: both hands fine (9); then many people's X-rays all get checks (10)
@@ -464,6 +464,11 @@ elif SCN==12:  # rule moment: a relaxed hand stretches its fingers, calm (rule c
     root,arm,me=hand("h",'right',(0,0,0),curl=wiggle(RELAX,0.3+1.6*o_),thumb=(5,5,5),spread=6*(1-o_))
     setM(root,(0,0.2,0.42),RFLAT); lo,hi=bbox(me); root.location.z+=-lo.z+0.004; bpy.context.view_layer.update()
     arm_sleeve(arm,me,(0.10,0.13,0.20),L=4)
+    sw=eo((U-0.45)/0.2)
+    if sw>0:
+        kn=arm.matrix_world@arm.pose.bones['middle-finger-phalanx-proximal'].head
+        pul=0.75+0.25*math.sin(U*2*math.pi*3)
+        sph(tuple(kn+Vector((0,0,0.05))),(0.16*sw,0.2*sw,0.1*sw),mat("swell",(0.75,0.12,0.08),0.5,emit=(1.0,0.12,0.05),es=2.5*sw*pul),24)
     cp=lerp((2.8,1.6,1.9),(2.2,2.3,1.6),eo(U)); camera(cp,(0,0.5,0.35),lens=40,fstop=6)
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
