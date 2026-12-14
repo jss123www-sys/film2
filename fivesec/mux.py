@@ -108,7 +108,7 @@ def push(im,name,u):
     big=im.resize((int(W*z),int(H*z)),Image.LANCZOS); x=int((W*z-W)/2); y=int((H*z-H)/2); return big.crop((x,y,x+W,y+H))
 # labels: (shot, from u, to u, text, colour, strike at u)
 LAB=[("grab",0.3,1.0,"חוק 5 השניות",YEL,None),("lab",0.1,1.0,"ניסוי במעבדה",(255,255,255),None),
-     ("land",0.05,1.0,"חיידקים",(255,255,255),None),("jump",0.3,1.0,"פחות משנייה",YEL,None),
+     ("jump",0.3,1.0,"פחות משנייה",YEL,None),
      ("days",0.1,1.0,"עד 4 שבועות",YEL,None),("carpet",0.35,1.0,"שטיח",(255,255,255),None)]
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):

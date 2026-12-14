@@ -10,11 +10,12 @@ _head=_c.split("\n# ---------------- scenes ----------------")[0].replace("CD=os
 exec(_head)
 _fin=_c[_c.index("GLOSS_OK="):_c.index("if SCN in (1,11,4,14,9,10): beans")]
 exec(_fin)
-GLOSS_OK=GLOSS_OK+("floorT","choc","bolo","germ","lcd","glassP","glove","bulb","drop","labtop","flask","dishg","grn")
+GLOSS_OK=GLOSS_OK+("micM","floorT","choc","bolo","germ","lcd","glassP","glove","bulb","drop","labtop","flask","dishg","grn")
 S.view_settings.exposure=-0.5
 random.seed(11)
 U=T
 # ---------------- helpers ----------------
+def ss_(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 _IC={}
 def _ico(sub):
     bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1.0)
@@ -262,12 +263,42 @@ elif SCN==3:   # lab: a gloved hand drips a green germ liquid onto a test tile
         sph((px,py,0.085),(r*min(1,U*1.5+0.3),r*min(1,U*1.5+0.3),0.012),pm("drop",(0.4,0.85,0.35),0.05,trans=0.8,ior=1.34),24)
     cp=lerp((2.2,-4.2,1.6),(1.7,-3.6,1.4),eo(U)); camera(cp,(0.15,-0.2,0.85),lens=34,fstop=4.0)
 elif SCN in (4,5,6):   # floor macro: germs on the tile, the bologna lands (4), germs jump (5), percentage fills (6)
-    floor(); cabinets(9.0); floor_lights(0.8)
-    germ_lawn(0,0.1,0.0,2.2,1.6,n=2000,seed=3,sc=0.45,phase=U)
+    if SCN!=4: floor()
+    cabinets(9.0); floor_lights(0.8)
+    if SCN!=4: germ_lawn(0,0.1,0.0,2.2,1.6,n=2000,seed=3,sc=0.45,phase=U)
     if SCN==4:
-        t=eo(min(1,max(0,(U-0.45)/0.4))); z=0.03+1.8*(1-t)
-        bologna((0.05,0.1,z),(math.radians(20*(1-t)),0,0.3))
-        cp=lerp((-0.5,-2.0,0.55),(-0.35,-1.6,0.45),eo(U)); camera(cp,(0,0.1,0.1+0.25*(1-t)),lens=42,fstop=2.6)
+        # "Powers of Ten" dive: the bologna lands, then one continuous camera move falls onto the tile down to real microscopic
+        # scale (1 unit = 10 cm, so 1 um = 1e-5). Cycles is unreliable below ~1e-4 units, so past D0 the world is scaled up by M
+        # around the target and the camera stays at D0: the picture is identical to a camera at dist, with no precision loss.
+        TG=Vector((0.0,0.05,0.0))
+        t=eo(min(1,U/0.3)); k=ss_((U-0.3)/0.68) if U>0.3 else 0.0
+        dist=2.2*(0.00045/2.2)**k; D0=0.2; M=max(1.0,D0/dist)
+        def W_(v): return TG+(Vector(v)-TG)*M
+        fl=box("floorM",tuple(W_((0,22,-0.05))),(80,60,0.1),floor_mat()); fl.scale=(M,M,M)
+        bologna(tuple(W_((-0.58,0.1,0.03+1.8*(1-t)))),(math.radians(20*(1-t)),0,0.3)).scale=(M,M,M)
+        rr=random.Random(8); grit=pm("grit",(0.13,0.11,0.09),0.9); grit2=pm("grit2",(0.42,0.38,0.33),0.9)
+        for q in range(520):
+            d_=10**rr.uniform(-3.3,-1.3); r_=min(10**rr.uniform(-4.2,-2.8),d_*0.25); a_=rr.uniform(0,6.28)
+            g_=sph(tuple(W_((TG.x+d_*math.cos(a_),TG.y+d_*math.sin(a_),r_*0.3))),(r_*M*rr.uniform(0.6,1.2),r_*M*rr.uniform(0.5,1.0),r_*0.45*M),grit if q%3 else grit2,12)
+            g_.rotation_euler=(rr.uniform(0,0.5),rr.uniform(0,0.5),rr.uniform(0,6.28))
+        me=bpy.data.meshes.new("micro"); bm=bmesh.new(); bmesh.ops.create_grid(bm,x_segments=220,y_segments=220,size=0.004*M)
+        bm.to_mesh(me); bm.free(); mo=bpy.data.objects.new("micro",me); bpy.context.collection.objects.link(mo); mo.location=tuple(W_((TG.x,TG.y,0.000001)))
+        for p_ in me.polygons: p_.use_smooth=True
+        tx=bpy.data.textures.new("mic",'CLOUDS'); tx.noise_scale=0.00006*M; tx.noise_depth=4; dm=mo.modifiers.new("d","DISPLACE"); dm.texture=tx; dm.strength=0.000003*M; dm.texture_coords='GLOBAL'
+        me.materials.append(pm("micM",(0.34,0.33,0.31),0.55))
+        rq=np.random.default_rng(12); n=650; R_=0.0006
+        P=np.stack([TG.x+(rq.random(n)-0.5)*R_*1.6,TG.y+(rq.random(n)-0.5)*R_*1.6,np.full(n,0.000009)],1)
+        P[:,0]+=0.0000015*np.sin(U*30+rq.random(n)*6.3); P[:,1]+=0.0000015*np.cos(U*27+rq.random(n)*6.3)
+        P=(P-np.array(TG,np.float32))*M+np.array(TG,np.float32)
+        blobs(P,np.full(n,0.0000028*M),GERM,sub=2,sq=(3.6,1,0.9),rot=_rz(rq.random(n)*6.283+0.3*np.sin(U*8+rq.random(n)*6.3)),name="microgerms")
+        m2=90; P2=np.stack([TG.x+(rq.random(m2)-0.5)*R_*1.6,TG.y+(rq.random(m2)-0.5)*R_*1.6,np.full(m2,0.0000085)],1)
+        P2=(P2-np.array(TG,np.float32))*M+np.array(TG,np.float32)
+        blobs(P2,np.full(m2,0.0000045*M),GERM2,sub=2,name="micrococci")
+        el=math.radians(22+60*k); az=math.radians(-15+25*k)
+        look=TG.lerp(Vector((-0.3,0.1,0.15)),(1-k)**3)
+        look=W_(look); off=Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))*dist*M
+        cam=camera(tuple(look+off),tuple(look+Vector((0,0,0.000009*k*M))),lens=40,fstop=2.8+6*k)
+        cam.data.clip_start=max(dist*M*0.01,1e-4); cam.data.clip_end=400*M
     elif SCN==5:
         bologna((0.05,0.1,0.03),(0,0,0.3)); j=eo(U/0.6)
         rr=np.random.default_rng(8); n=90; a=rr.random(n)*6.28; d=np.sqrt(rr.random(n))*0.45
