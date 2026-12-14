@@ -17,6 +17,45 @@ more detailed and better-looking (more parts, finer textures, better shape). Nev
 | Phone, toilet, jeans leg, bacteria | phone/scenes.py | |
 | Bar magnet, iron filings, maglev train + guideway | maglev/scenes_t.py | |
 
+
+## Library rules (Levi, 14.12.2026)
+1. Every part has a quality score 1-10 and a "what's missing" line, scored against real reference photos.
+2. The library is a starting point, never the result: every video that uses a part must improve it, and the improved part is saved back here as v2, v3...
+3. A part scored below 7 never goes into a video as is. Improve it first, then re-score.
+4. Every Friday before Shabbat: improve the 3 weakest parts among the most used ones.
+Scores below (14.12.2026) were given by eye against what the real object looks like; the ones marked * get a side-by-side check with reference photos before their next use.
+
+| Part | Version | Score | What's missing | Code |
+|---|---|---|---|---|
+| Signature desk + lights + pine backdrop | v3 | 8 | wood grain repeats on wide shots; no small wear marks or scratches | knuckles/scenes.py `backdrop() desk() lights()`, caffeine wrapper |
+| finish() anti-CG material pass | v1 | 8 | per-material presets (ceramic vs metal vs skin) instead of one pass | caffeine/scenes.py `finish()` |
+| Human hand (rigged, skin, nails) | v4 | 7* | fingers a bit thick and toy-like; no veins or tendons on the back; fingerprint/palm lines missing | knuckles/scenes.py `hand() skin() nail_mat()` + assets/left.glb right.glb |
+| X-ray hand | v1 | 7 | bones are simple tubes and spheres, no real carpal bones or bone shapes | knuckles SCN 13 |
+| Joint cutaway (cartilage, fluid, gas bubble) | v2 | 6* | flat textures, no capsule fibres, bubble too clean; improve before reuse | knuckles/scenes.py `cutaway()` |
+| Knit sleeve, ring, scratches | v1 | 6 | sleeve has no knit pattern up close; ring has no engraving | knuckles/scenes.py `sleeve() ring_on() scratches()` |
+| Coffee mug (+ instancing) | v2 | 8 | no chips, no coffee rings or drips, all mugs same shape | caffeine/scenes.py `mug()` |
+| Steam | v1 | 6 | thin and uniform; real steam curls and breaks up | caffeine/scenes.py `steam()` |
+| Teaspoon with powder | v2 | 7 | powder heap too smooth, no loose grains on the table | caffeine/scenes.py `spoon() grains()` |
+| Real heart (NIH CC0 mesh + region shader) | v3 | 8* | coronary vessels painted, not raised; no wet sheen variation; no pericardial fat volume | caffeine/scenes.py `heart_nih()`, assets/heart_nih_22787.stl |
+| Stylised heart (metaball) | v1 | 4 | do not use; NIH heart replaces it | caffeine/scenes.py `heart()` |
+| Heart monitor (ECG, BPM, flatline) | v2 | 7 | plain box, no buttons labels, cables or screen glare | caffeine/scenes.py `monitor()` |
+| Protein shaker + kitchen counter | v1 | 6 | shaker lid and scale too simple, kitchen is a bare corner (few props) | caffeine/scenes.py `shaker() kitchen()` |
+| Energy can (no brand) + bar gauge | v1 | 6 | can has no rim detail or condensation; gauge looks like a UI widget | caffeine/scenes.py `can()`, SCN 10 |
+| Beans, sugar cubes | v1 | 7 | beans lack the centre crease | caffeine/scenes.py `beans() sugar()` |
+| Gas hob, burner, knob, spark, flame | v3 | 7* | burner cap lacks soot and heat tint; flame lacks blue inner cone detail | igniter/scenes2.py |
+| Piezo lighter cutaway | v1 | 6* | internal hammer and crystal are simplified boxes | igniter/scenes2.py `lighter()` |
+| Solar heater (collector, tank, stand, pipes, roof) | v3 | 7* | static shots in the video; pipes lack insulation wrap and clamps | solar/scenes2.py |
+| City, houses, trees (solar) | v1 | 5 | trees blobby, houses plain boxes; improve before reuse | solar/scenes.py |
+| Escalator (steps, tracks, sprockets, drive, mall) | v3 | 7* | step cleats and comb plate simplified; mall background thin | escal/scenes2.py, escal/scenes.py |
+| Microwave and its parts | v2 | 7* | real hinges, latch hooks, door choke groove, printed labels | micro/scenes.py |
+| Fork, spoon (micro) | v1 | 6 | tine bend, tapered tips, engraving | micro/scenes.py |
+| Bread, mould, toaster, board, knife | v1 | 6* | not checked since; score again before use | bread/scenes.py |
+| Phone, toilet, jeans, bacteria | v1 | 5* | not checked since; score again before use | phone/scenes.py |
+| Bar magnet, filings, maglev train | v2 | 7* | not checked since; score again before use | maglev/scenes_t.py |
+| Cover image generator | v1 | 8 | no automatic best-frame pick | common/cover.py |
+
+Weekly upgrade candidates (most used and weakest): steam, joint cutaway, kitchen/shaker.
+
 ## Added 14.12.2026 (line B videos: igniter, solar heater, escalator, knuckles, caffeine)
 How to reuse: `exec` the source file up to its `# ---- scenes ----` marker (see caffeine/scenes.py line 1-10, which pulls in knuckles/scenes.py
 that way), then call the function. Every material already passes the "no shiny CG" finish() rule unless named in GLOSS_OK.
