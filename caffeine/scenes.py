@@ -360,8 +360,9 @@ if SCN in (1,11):     # hook: a steaming mug on the desk; 5 / 50 / 100 pop up on
     desk(); lights(); desk_props(skip=('mug',))
     mug((0,0,0),rz=0.5); steam((0,0,0.85),phase=U,dens=1.7)
     if SCN==1:
-        for i,(t,x) in enumerate(((0.12,-0.8),(0.32,-0.05),(0.52,0.82))):
-            a=eo((U-t)/0.1)
+        NT=[float(v) for v in os.environ.get('NUMT','0.12,0.32,0.52').split(',')]
+        for i,(t,x) in enumerate(((NT[0],-0.8),(NT[1],-0.05),(NT[2],0.82))):
+            a=eo((U-t+0.02)/0.08)
             if a>0: digits(("5","50","100")[i],(x,-0.3,2.05+0.12*math.sin(a*math.pi)+(0.18 if i==1 else 0)),0.34*a,rot=(math.radians(78),0,0))
         cp=lerp((0.0,-4.9,2.3),(0.0,-4.2,2.0),eo(U)); camera(cp,(0,0,1.15),lens=34,fstop=6)
     else:
@@ -387,7 +388,7 @@ elif SCN==3:          # the pyramid falls: mugs tumble through the air, some alr
             if z<0.4 and fall>0.6: z=0.0; ang=(math.pi/2 if rr.random()<0.5 else 0,0,rr.uniform(-3,3)); z=0.385 if ang[0] else 0.0
             mug((x,y,z),rot=ang)
     cp=lerp((3.5,-13.0,4.5),(2.0,-10.0,3.0),eo(U)); camera(cp,(0,0,2.8),lens=32,fstop=11)
-elif SCN in (4,14):   # a teaspoon of caffeine powder; it bursts into 28 mugs around it (14: half teaspoon)
+elif SCN in (4,14,12):   # a teaspoon of caffeine powder; it bursts into 28 mugs around it (14: half teaspoon, 12: the full spoon, slow mysterious push-in)
     desk(); lights(); desk_props(skip=('mug','book'))
     if SCN==4:
         sp_=spoon((-0.3,0.3,0),rz=0.2,fill=1.0); sp_.scale=(2.6,2.6,2.6)
@@ -397,6 +398,10 @@ elif SCN in (4,14):   # a teaspoon of caffeine powder; it bursts into 28 mugs ar
             if a>0.02: mug((rad*math.cos(ang),rad*math.sin(ang)+0.4,0),rz=ang+math.pi)
         if 0.1<a<0.9: grains((0,0,0.2),int(160*(1-a)),0.4+1.2*a,POWDER,seed=2,zr=(0,0.8),size=0.016)
         cp=lerp((0,-1.8,2.2),(0,-4.2,6.0),eo(U)); camera(cp,(0,0.45,0.1),lens=30,fstop=8)
+    elif SCN==12:
+        W.node_tree.nodes["Background"].inputs[1].default_value=0.2
+        spoon((0.0,0,0),rz=0.2,fill=1.0)
+        cp=lerp((-0.6,-1.9,1.3),(0.05,-1.3,0.8),eo(U)); camera(cp,(0.25,0,0.1),lens=46,fstop=3.0)
     else:
         spoon((0.0,0,0),rz=0.2,fill=0.45)
         cp=lerp((0.25,-1.7,0.95),(0.1,-1.35,0.75),eo(U)); camera(cp,(0.25,0,0.08),lens=44,fstop=3.5)
