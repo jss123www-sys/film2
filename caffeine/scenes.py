@@ -588,8 +588,8 @@ if SCN in (6,7):
 finish()
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
-S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=float(os.environ.get('AT','0.05'))
-if os.environ.get('LITE'):   # render-time test variant (not default): fewer light bounces, no caustics
+S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=float(os.environ.get('AT','0.08'))
+if os.environ.get('LITE','1')!='0':   # Levi approved 14.12: saving render by default (LITE=0, AT=0.05 for the old look)
     S.cycles.max_bounces=6; S.cycles.transmission_bounces=4; S.cycles.glossy_bounces=3; S.cycles.caustics_reflective=False; S.cycles.caustics_refractive=False
 if OUT.lower().endswith((".jpg",".jpeg")): S.render.image_settings.file_format="JPEG"; S.render.image_settings.quality=95; S.render.filepath=OUT
 if os.environ.get("NORENDER"): print("BUILD OK")
