@@ -600,7 +600,7 @@ elif SCN in (7,15):   # the doctor: left hand cracks over and over, years fly of
     MW=al.matrix_world
     if pk>0: pop_burst(tuple(MW@al.pose.bones['middle-finger-phalanx-intermediate'].head+Vector((0,0,0.1))),0.1+0.06*pk,pk,cam=((lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0])*0.9,3.0,1.5))
     x=lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0]
-    if SCN==15: camera(lerp((-0.4,1.7,1.0),(-0.75,1.4,0.85),eo(U)),(-1.3,-0.5,0.45),lens=52,fstop=3.5)
+    if SCN==15: camera(lerp((0.4,1.7,1.0),(0.75,1.4,0.85),eo(U)),(1.3,-0.5,0.45),lens=52,fstop=3.5)   # the RIGHT hand, still, while the narrator says 'בימין? אף פעם'
     else: camera((x*0.9,3.0,1.5),(x*0.85,-0.5,0.4),lens=36,fstop=6)
 elif SCN in (9,10):   # X-rays on a lightbox: both hands fine (9); then many people's X-rays all get checks (10)
     W.node_tree.nodes["Background"].inputs[1].default_value=0.3
