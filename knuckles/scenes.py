@@ -8,7 +8,7 @@ exec(src.split("# ---------- materials ----------")[0])
 exec(open(os.path.join(D,'..','common','fastprims.py')).read())
 st=open(os.path.join(D,'..','common','stage.py')).read()
 exec(st.split("def _box(")[0])          # palette + _wood
-T=CT; S.view_settings.exposure=0.0
+T=CT; S.view_settings.exposure=-0.55
 S.cycles.max_bounces=8; S.cycles.glossy_bounces=4; S.cycles.transmission_bounces=8; S.cycles.diffuse_bounces=3
 def lerp(a,b,t): return tuple(x+(y-x)*t for x,y in zip(a,b))
 def eo(t): t=max(0,min(1,t)); return 1-(1-t)**3
@@ -322,6 +322,46 @@ def bbox(o):
     vs=[mw@v.co for v in ev.to_mesh().vertices]; ev.to_mesh_clear()
     lo=Vector((min(v.x for v in vs),min(v.y for v in vs),min(v.z for v in vs))); hi=Vector((max(v.x for v in vs),max(v.y for v in vs),max(v.z for v in vs)))
     return lo,hi
+
+from mathutils import Euler
+RFLAT=Euler(FLAT).to_matrix().to_4x4()
+def setM(root,loc,R,scale=10.0):
+    root.matrix_world=Matrix.Translation(Vector(loc))@R@Matrix.Scale(scale,4); bpy.context.view_layer.update()
+def arm_sleeve(arm,me,col,name="slv",k=1.15,L=3.0,back=0.12):
+    MW=arm.matrix_world; pb=arm.pose.bones
+    w=MW@pb['wrist'].head; mid=MW@pb['middle-finger-phalanx-proximal'].head; d=(w-mid).normalized()
+    dg=bpy.context.evaluated_depsgraph_get(); ev=me.evaluated_get(dg); mw=me.matrix_world
+    vs=[mw@v.co for v in ev.to_mesh().vertices]; ev.to_mesh_clear()
+    near=[v for v in vs if (v-w).dot(d)>-0.12]
+    r=max(((v-w)-d*(v-w).dot(d)).length for v in near) if near else 0.35
+    rot=Vector((0,-1,0)).rotation_difference(d).to_euler()
+    return sleeve(tuple(w-d*back),tuple(rot),col=col,r=r*k,L=L,name=name)
+def img_mat(name,path,emit=0.0,rough=0.4):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    tx=nt.nodes.new("ShaderNodeTexImage"); tx.image=bpy.data.images.load(path); nt.links.new(tx.outputs["Color"],b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value=rough
+    if emit>0: nt.links.new(tx.outputs["Color"],b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value=emit
+    return m
+def plane_img(name,c,w,h,m,rot=(0,0,0)):
+    bm=bmesh.new(); vs=[bm.verts.new((x*w/2,0,z*h/2)) for x,z in ((-1,-1),(1,-1),(1,1),(-1,1))]; f=bm.faces.new(vs)
+    me_=bpy.data.meshes.new(name); bm.to_mesh(me_); bm.free()
+    uv=me_.uv_layers.new(); 
+    for i,l in enumerate(me_.loops): uv.data[i].uv=[(0,0),(1,0),(1,1),(0,1)][l.vertex_index]
+    o=bpy.data.objects.new(name,me_); bpy.context.collection.objects.link(o); me_.materials.append(m); o.location=c; o.rotation_euler=rot; return o
+def check3d(c,size,a,rot=(0,0,0)):
+    if a<=0: return None
+    cu=bpy.data.curves.new("chk",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('POLY'); pts=[(-0.5,0,0.05),(-0.15,0,-0.35),(0.55,0,0.45)]
+    sp.points.add(len(pts)-1)
+    for p,q in zip(sp.points,pts): p.co=(*q,1)
+    cu.bevel_depth=0.09; cu.bevel_resolution=4; cu.use_fill_caps=True
+    o=bpy.data.objects.new("chk",cu); bpy.context.collection.objects.link(o)
+    g=mat("chkm%d"%random.randint(0,99999),(0.15,0.85,0.3),0.25,coat=0.6,emit=(0.2,1.0,0.35),es=1.5)
+    o.data.materials.append(g); k=size*(1+0.25*math.sin(min(1,a)*math.pi)); o.scale=(k,k,k); o.location=c; o.rotation_euler=rot
+    return o
+def wiggle(base,amt):
+    return {k:(v[0]*amt,v[1]*amt,v[2]*amt) for k,v in base.items()}
+MOMSK=skin("momsk",(0.64,0.38,0.27)); RED=mat("rednail",(0.55,0.015,0.03),0.12,coat=1.0)
+OLDSK=skin("oldsk",(0.58,0.34,0.24),old=1.0)
 # ---------------- scenes ----------------
 random.seed(5)
 backdrop()
@@ -359,6 +399,83 @@ elif SCN in (2,3,4,5):
                 rr=0.2+0.9*eo((U-0.15-0.05*k)/0.5); aa=max(0,1-(U-0.15-0.05*k)/0.5)
                 if aa>0: pop_ring((sep*0.5,0,0),rr,aa,axis=(1,0,0))
         camera(lerp((sep*0.5+0.9,-2.0,0.6),(sep*0.5+0.5,-1.6,0.35),eo(U)),(sep*0.5,0,0),lens=42,fstop=4)
+elif SCN==6:   # mom's finger wags "no-no" (why does everyone say it's harmful?)
+    W.node_tree.nodes["Background"].inputs[1].default_value=0.35
+    desk(); lights(1.0,0,1.5)
+    root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK,nailm=RED)
+    wag=math.radians(20)*math.sin(U*2*math.pi*2.6)
+    setM(root,(0,1.0,0.9+0.25*eo(U*3)),Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
+    arm_sleeve(arm,me,(0.22,0.02,0.05),name="momslv",L=4)
+    for n_ in [o for o in bpy.data.objects if o.parent is root and o.name.startswith('nail')]: n_.scale=n_.scale*1.5
+    cp=lerp((-0.7,-2.7,2.5),(0.4,-2.4,2.3),eo(U)); camera(cp,(0,1.0,2.15),lens=40,fstop=5.0)
+elif SCN in (7,71):   # the doctor: left hand cracks over and over, years fly off the calendar; the right hand stays still
+    desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=0,cy=1.5)
+    beat=(U*7.0)%1.0; fl=eo(beat/0.35) if beat<0.35 else 1-eo((beat-0.35)/0.4)
+    rl,al,ml=hand("dl",'left',(0,0,0),curl=wiggle(FIST,0.15+0.75*fl),thumb=(20*fl,20*fl,10),sk=OLDSK)
+    setM(rl,(-1.35,-0.6,0.42),Matrix.Rotation(math.pi,4,'Y')@RFLAT)
+    lo,hi=bbox(ml); rl.location.z+=-lo.z+0.004; bpy.context.view_layer.update()
+    rr_,ar,mr=hand("dr",'right',(0,0,0),curl=RELAX,thumb=(10,8,5),sk=OLDSK)
+    setM(rr_,(1.35,-0.6,0.42),RFLAT); lo,hi=bbox(mr); rr_.location.z+=-lo.z+0.004; bpy.context.view_layer.update()
+    arm_sleeve(al,ml,(0.9,0.9,0.88),name="coatL",L=5); arm_sleeve(ar,mr,(0.9,0.9,0.88),name="coatR",L=5)
+    pk=max(0,1-abs(beat-0.33)/0.1)
+    # desk calendar with years flying off
+    cal=mat("calp",(0.93,0.92,0.88),0.7); red=mat("calr",(0.7,0.05,0.05),0.4)
+    box("calb",(0,2.6,0.35),(1.5,0.5,0.7),mat("calbase",(0.15,0.15,0.17),0.4,coat=0.5),0.05,rot=(math.radians(-15),0,0))
+    yr=1950+int(U*60)
+    for k in range(4):
+        ph=(U*7.0+k*0.25)%1.0
+        if k==0: ph=0.0
+        p=Vector((0,2.5,1.05)); 
+        if ph>0: p=p+Vector((ph*1.6*(1 if k%2 else -1),-ph*0.6,ph*2.2-ph*ph*1.0))
+        rot=(math.radians(-15)+ph*2.5,ph*1.5*(1 if k%2 else -1),ph*0.8)
+        pg=box("pg%d"%k,tuple(p),(1.3,0.02,0.9),cal,0.01,rot=rot)
+        tb=box("pr%d"%k,(0,0.0,0.36),(1.3,0.03,0.18),red,0.005); tb.parent=pg
+        t=bpy.data.curves.new("y%d"%k,'FONT'); t.body=str(yr-(0 if k==0 else int(ph*3)+1)); t.align_x='CENTER'; t.align_y='CENTER'; t.size=0.42; t.extrude=0.004
+        to=bpy.data.objects.new("yt%d"%k,t); bpy.context.collection.objects.link(to); to.data.materials.append(mat("ink%d"%k,(0.08,0.08,0.1),0.5))
+        to.parent=pg; to.location=(0,-0.02,-0.08); to.rotation_euler=(math.pi/2,0,0)
+    MW=al.matrix_world
+    if pk>0: pop_burst(tuple(MW@al.pose.bones['middle-finger-phalanx-proximal'].head+Vector((0,0,0.25))),0.1+0.06*pk,pk,cam=(-1.35,-4.5,2.4))
+    x=lerp((-1.5,),(1.5,),eo((U-0.35)/0.5))[0]
+    camera((x*0.7,-4.4,4.4),(x*0.6,0.7,0.2),lens=34,fstop=7)
+elif SCN==8:   # "...to check if his mom was right": mom's wagging finger comes in over the doctor's hands
+    desk(); lights(1.1); desk_props(skip=('book','plant','phone','pencil'),cx=0,cy=1.5)
+    for nm,sd,x,R in (("dl",'left',-1.1,Matrix.Rotation(math.pi,4,'Y')@RFLAT),("dr",'right',1.1,RFLAT)):
+        r_,a_,m_=hand(nm,sd,(0,0,0),curl=RELAX,thumb=(10,8,5),sk=OLDSK)
+        setM(r_,(x,-0.6,0.42),R); lo,hi=bbox(m_); r_.location.z+=-lo.z+0.004; bpy.context.view_layer.update()
+        arm_sleeve(a_,m_,(0.9,0.9,0.88),name="coat"+nm,L=5)
+    ent=eo(U/0.3); wag=math.radians(20)*math.sin(U*2*math.pi*2.4)
+    root,arm,me=hand("mom",'right',(0,0,0),curl=dict(FIST,index=(0,4,2)),thumb=(55,45,30),sk=MOMSK,nailm=RED)
+    for n_ in [o for o in bpy.data.objects if o.parent is root and o.name.startswith('nail')]: n_.scale=n_.scale*1.5
+    setM(root,(lerp((3.6,),(1.3,),ent)[0],2.6,1.5),Matrix.Rotation(math.radians(-25),4,'Y')@Matrix.Rotation(wag,4,'Y')@Matrix.Rotation(math.radians(90),4,'X')@RFLAT)
+    arm_sleeve(arm,me,(0.22,0.02,0.05),name="momslv",L=5)
+    cp=lerp((-0.6,-4.4,4.0),(0.2,-3.8,3.6),eo(U)); camera(cp,(0.2,0.6,1.1),lens=34,fstop=7)
+elif SCN in (9,10):   # X-rays on a lightbox: both hands fine (9); then many people's X-rays all get checks (10)
+    W.node_tree.nodes["Background"].inputs[1].default_value=0.3
+    desk(); lights(0.8)
+    lb=mat("lbox",(0.2,0.2,0.22),0.35,coat=0.5)
+    if SCN==9:
+        box("lb",(0,1.2,1.5),(4.4,0.3,3.0),lb,0.06); box("lbs",(0,1.35,0.2),(1.2,0.6,0.4),lb,0.05)
+        plane_img("xl",(-1.05,1.04,1.5),1.9,2.4,img_mat("xlm",os.path.join(D,'assets','xray_L.png'),2.2,0.2))
+        plane_img("xr",(1.05,1.04,1.5),1.9,2.4,img_mat("xrm",os.path.join(D,'assets','xray_R.png'),2.2,0.2))
+        for i,(x,t0) in enumerate(((-1.05,0.3),(1.05,0.5))):
+            a=eo((U-t0)/0.15); check3d((x+0.55,0.9,0.75),0.55*a,a)
+        cp=lerp((-1.0,-6.4,1.7),(0.3,-5.6,1.6),eo(U)); camera(cp,(0,1.0,1.45),lens=36,fstop=8)
+    else:
+        n=0
+        for row in range(4):
+            for col in range(6):
+                x=(col-2.5)*1.7; z=0.9+row*2.2; y=1.5+abs(col-2.5)*0.25
+                plane_img("xg%d"%n,(x,y,z),1.5,1.9,img_mat("xgm%d"%n,os.path.join(D,'assets','xray_%02d.png'%(n%12)),1.8,0.2),rot=(0,0,-(col-2.5)*0.08))
+                t0=0.15+0.03*n; a=eo((U-t0)/0.12); check3d((x+0.45,y-0.15,z-0.55),0.42*a,a)
+                n+=1
+        cp=lerp((0,-3.2,3.6),(0,-9.5,4.4),eo(U)); camera(cp,(0,1.5,4.0),lens=32,fstop=9)
+elif SCN==12:  # rule moment: a relaxed hand stretches its fingers, calm (rule card is drawn in compose)
+    desk(); lights(); desk_props(skip=('book',))
+    o_=0.5+0.5*math.sin(U*2*math.pi*1.5)
+    root,arm,me=hand("h",'right',(0,0,0),curl=wiggle(RELAX,0.3+1.6*o_),thumb=(5,5,5),spread=6*(1-o_))
+    setM(root,(0,0.2,0.42),RFLAT); lo,hi=bbox(me); root.location.z+=-lo.z+0.004; bpy.context.view_layer.update()
+    arm_sleeve(arm,me,(0.10,0.13,0.20),L=4)
+    cp=lerp((2.8,1.6,1.9),(2.2,2.3,1.6),eo(U)); camera(cp,(0,0.5,0.35),lens=40,fstop=6)
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
 S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_threshold=0.05
