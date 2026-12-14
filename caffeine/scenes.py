@@ -393,7 +393,7 @@ def monitor(loc,u):
     for k,(c,dx) in enumerate((((0.9,0.2,0.1),-0.9),((0.2,0.8,0.3),-0.6),((0.95,0.75,0.1),-0.3))):
         cyl((loc[0]+dx,loc[1]-0.52,loc[2]+0.3),0.07,0.04,mat("knb%d"%k,c,0.3,emit=c,es=1.5),rot=(math.pi/2,0,0))
     # ECG trace: fast beats, then flat (u>0.62)
-    pts=[]; N=140; flat=eo((u-0.6)/0.12)
+    pts=[]; N=140; flat=eo((u-0.745)/0.08)   # flat from "והוא", red 0 on "לא שרד" (Levi: in sync with the words)
     for i in range(N):
         x=-1.1+2.2*i/N; ph=(i/N*6+u*8)%1.0
         y=0
@@ -406,8 +406,8 @@ def monitor(loc,u):
     cu.bevel_depth=0.014; col=(0.15,1.0,0.35) if flat<0.5 else (1.0,0.25,0.2)
     o=bpy.data.objects.new("ecg",cu); bpy.context.collection.objects.link(o); o.data.materials.append(mat("ecgm",col,0.3,emit=col,es=6))
     bpm="0" if flat>0.5 else str(int(120+90*min(1,u/0.55)))
-    digits(bpm,(loc[0]+0.75,loc[1]-0.54,loc[2]+0.85),0.42,col=col,rot=(math.pi/2,0,0),es=5,name="bpm")
-    digits("♥" if False else "BPM",(loc[0]+0.75,loc[1]-0.54,loc[2]+0.58),0.14,col=col,rot=(math.pi/2,0,0),es=3,name="bpml")
+    digits(bpm,(loc[0]+0.55,loc[1]-0.54,loc[2]+0.85),0.36,col=col,rot=(math.pi/2,0,0),es=5,name="bpm")
+    digits("♥" if False else "BPM",(loc[0]+0.55,loc[1]-0.54,loc[2]+0.58),0.14,col=col,rot=(math.pi/2,0,0),es=3,name="bpml")
     cu=bpy.data.curves.new("cab",'CURVE'); cu.dimensions='3D'; sp=cu.splines.new('BEZIER'); sp.bezier_points.add(2)
     for bp_,q in zip(sp.bezier_points,[(loc[0]+1.4,loc[1]+0.2,loc[2]+0.5),(loc[0]+2.4,loc[1]-0.5,0.03),(loc[0]+3.5,loc[1]-1.8,0.03)]):
         bp_.co=q; bp_.handle_left_type=bp_.handle_right_type='AUTO'
@@ -517,7 +517,7 @@ elif SCN==7:          # behind the shaker, shelves fill with 200 mugs
     cp=lerp((0.4,-6.0,1.4),(0.0,-11.0,4.2),eo(U)); camera(cp,lerp((0,-2.5,1.0),(0,2.0,5.2),eo(U)),lens=34,fstop=6)
 elif SCN==8:          # heart-rate monitor: the line races, then goes flat
     desk(); lights(0.9); monitor((0,0.6,0),U)
-    cp=lerp((-1.0,-4.2,1.9),(-0.3,-3.4,1.6),eo(U)); camera(cp,(0,0.1,1.4),lens=38,fstop=6)
+    cp=lerp((-0.8,-4.4,1.9),(-0.1,-3.6,1.6),eo(U)); camera(cp,(0.12,0.1,1.4),lens=38,fstop=6)
 elif SCN==9:          # 4 mugs in a row, each gets a green check
     desk(); lights(); desk_props(skip=('mug','book'))
     for i in range(4):
