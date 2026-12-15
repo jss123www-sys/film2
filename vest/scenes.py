@@ -45,7 +45,7 @@ def fabric(name,col,scale=60.0,strength=0.5):
 NAVY=fabric("navy",(0.02,0.035,0.075),scale=40)
 KEV=fabric("kev",(0.85,0.55,0.07),scale=80,strength=0.6)
 UHM=pm("uhm",(0.90,0.90,0.87),0.45,sss=0.2,sss_rad=(1,1,1),bumps=(('wave',30,0.15,'X'),('noise',120,0.1,None)))
-YARN=pm("kevY",(0.85,0.57,0.08),0.55,sss=0.15,bumps=(('wave',260,0.5,'X'),))
+YARN=pm("kevY",(0.70,0.38,0.035),0.55,sss=0.15,bumps=(('wave',260,0.5,'X'),))
 # ---------------- objects ----------------
 def bullet(loc,rot=(0,math.pi/2,0),s=1.0,mush=0.0,name="bul"):
     """9 mm round-nose bullet (copper jacket over lead); mush 0..1 flattens it into a mushroom with petals"""
