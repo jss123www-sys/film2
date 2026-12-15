@@ -144,7 +144,7 @@ if SCN==1:     # hook: the bullet flies down the range in slow motion toward the
 elif SCN==2:   # the bullet hangs in the air just before the vest; the camera circles it
     range_hall(); target_stand(0,60); vest_panel((0,60,3.6)); target_light()
     b=bullet((0.0,58.6,3.6),rot=(-math.pi/2,0,0)); shock_rings((0.0,58.57,3.6),(math.pi/2,0,0),r0=0.06,phase=0.3)
-    a=math.radians(195+80*eo(U)); cp=(0.62*math.cos(a),58.65+0.62*math.sin(a),3.72); camera(cp,(0.0,58.68,3.6),lens=50,fstop=4.0)
+    a=math.radians(150+80*eo(U)); cp=(0.62*math.cos(a),58.68+0.62*math.sin(a),3.72); camera(cp,(0.0,58.68,3.6),lens=50,fstop=4.0)
 elif SCN==3:   # the navy cover peels off and the layers inside fan out like pages
     range_hall(); target_stand(0,60)
     k=eo(U/0.6); f=eo((U-0.3)/0.55)
