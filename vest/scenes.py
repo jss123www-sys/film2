@@ -43,9 +43,9 @@ def fabric(name,col,scale=60.0,strength=0.5):
     cb=nt.nodes.new("ShaderNodeCombineXYZ"); [nt.links.new(mr.outputs[0],cb.inputs[k]) for k in range(3)]; nt.links.new(cb.outputs[0],mc.inputs[7]); nt.links.new(mc.outputs[2],b.inputs["Base Color"])
     b.inputs["Roughness"].default_value=0.8; b.inputs["Sheen Weight"].default_value=0.15; return m
 NAVY=fabric("navy",(0.02,0.035,0.075),scale=40)
-KEV=fabric("kev",(0.85,0.62,0.12),scale=80,strength=0.6)
+KEV=fabric("kev",(0.85,0.55,0.07),scale=80,strength=0.6)
 UHM=pm("uhm",(0.90,0.90,0.87),0.45,sss=0.2,sss_rad=(1,1,1),bumps=(('wave',30,0.15,'X'),('noise',120,0.1,None)))
-YARN=pm("kevY",(0.86,0.63,0.13),0.55,sss=0.15,bumps=(('wave',260,0.5,'X'),))
+YARN=pm("kevY",(0.85,0.57,0.08),0.55,sss=0.15,bumps=(('wave',260,0.5,'X'),))
 # ---------------- objects ----------------
 def bullet(loc,rot=(0,math.pi/2,0),s=1.0,mush=0.0,name="bul"):
     """9 mm round-nose bullet (copper jacket over lead); mush 0..1 flattens it into a mushroom with petals"""
@@ -149,14 +149,32 @@ elif SCN==3:   # the navy cover peels off and the layers inside fan out like pag
     range_hall(); target_stand(0,60)
     k=eo(U/0.6); f=eo((U-0.3)/0.55)
     root=bpy.data.objects.new("v",None); bpy.context.collection.objects.link(root); root.location=(0,60,3.6)
-    cov=box("cover",(0,-0.25,0),(4.5,0.06,5.5),NAVY,0.05); cov.parent=root
-    piv=bpy.data.objects.new("piv",None); bpy.context.collection.objects.link(piv); piv.parent=root; piv.location=(0,-0.25,2.75); cov.parent=piv; cov.location=(0,0,-2.75)
-    piv.rotation_euler=(math.radians(-150*k),0,0)
+    piv=bpy.data.objects.new("piv",None); bpy.context.collection.objects.link(piv); piv.parent=root; piv.location=(2.25,-0.3,0)
+    cov=box("cover",(0,0,0),(4.5,0.14,5.5),NAVY,0.06); cov.parent=piv; cov.location=(-2.25,0,0)
+    sb=cov.modifiers.new("s","SUBSURF"); sb.levels=4; sb.render_levels=4; sb.subdivision_type='SIMPLE'
+    tx=bpy.data.textures.new("folds",'CLOUDS'); tx.noise_scale=1.1
+    dp=cov.modifiers.new("d","DISPLACE"); dp.texture=tx; dp.strength=0.09; dp.direction='Y'
+    bnd=pm("binding",(0.012,0.02,0.04),0.85,bumps=(('wave',300,0.4,'Z'),('noise',200,0.2,None)))
+    def rect(hx,hz,y,n=12):
+        c=[(-hx,hz),(hx,hz),(hx,-hz),(-hx,-hz),(-hx,hz)]; out=[]
+        for (x0,z0),(x1,z1) in zip(c[:-1],c[1:]): out+=[(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n)]
+        return out+[(c[0][0],y,c[0][1])]
+    edge=rect(2.25,2.75,0.0)
+    o=tube("bind",[(x-2.25,y,z) for x,y,z in edge],0.09,bnd); o.parent=piv
+    thr=pm("thread",(0.50,0.53,0.58),0.6,bumps=(('wave',900,0.6,'X'),))
+    for d_ in (0.18,0.32):
+        for yy_ in (-0.11,0.11):
+            st=rect(2.25-d_,2.75-d_,yy_)
+            o=tube("stitch",[(x-2.25,y,z) for x,y,z in st],0.014,thr); o.parent=piv
+    for s_ in (-1,1):
+        o=box("velc",(s_*1.6-2.25,0.1,-0.6),(0.7,0.05,1.2),pm("velcroI",(0.06,0.06,0.07),0.95,bumps=(('noise',400,0.6,None),)),0.04); o.parent=piv
+    piv.rotation_euler=(0,0,math.radians(100*k))
+    l=light('AREA',(-4,50,3),700,(1,0.95,0.9),size=3); aim(l,(3,56,3.4))
     for i in range(7):
         o=box("lay%d"%i,(0,-0.18+i*(0.05+0.32*f),0),(4.3,0.04,5.3),KEV,0.02); o.parent=root; o.rotation_euler=(math.radians(-4*i*f),0,math.radians(3*i*f))
     pl=box("uhmP",(0,0.25+7*0.32*f,0),(4.3,0.3,5.3),UHM,0.04); pl.parent=root
     back=box("backc",(0,0.45+7*0.32*f,0),(4.5,0.06,5.5),NAVY,0.05); back.parent=root
-    cp=lerp((-6.5,52.0,6.4),(-7.0,54.0,4.6),eo(U)); camera(cp,(0,60.6,3.4),lens=32,fstop=6.0)
+    cp=lerp((-7.5,49.5,6.6),(-8.2,51.5,4.8),eo(U)); camera(cp,(1.2,59.6,3.4),lens=28,fstop=6.0)
 elif SCN==4:   # the aramid weave close up; the bullet comes in and touches it
     nodome(); studio_world()
     weave()
