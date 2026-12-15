@@ -205,7 +205,7 @@ def mouse(loc,fur=0.0,rz=0.0,breathe=0.0,seed=5):
     p(tube("tail",[(-0.6,0,0.30),(-1.0,0.1,0.12),(-1.4,0.35,0.05),(-1.7,0.3,0.1)],0.03,pink,taper=[1,0.8,0.5,0.2]))
     # fur: strands over the back; length grows with `fur`
     cu=bpy.data.curves.new("fur",'CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.0022; cu.bevel_resolution=1
-    Lf=0.03+0.06*fur
+    Lf=0.012+0.085*fur
     for (cx,cz,ax,ay,az,N) in ((0,0.42,0.62,0.42,0.40,9000),(0.62,0.52,0.30,0.26,0.25,2500)):
         for k in range(N):
             u=rng.uniform(0,2*math.pi); v=math.acos(rng.uniform(-0.6,1.0))
@@ -258,11 +258,17 @@ elif SCN==5:   # surface macro: the skin round each hair is pulled into a bump
     cp=lerp((-0.9,-0.9,1.45),(-0.45,-0.55,1.25),eo(U)); camera(cp,(0.25,0.15,0.95),lens=50,fstop=7.0)
 elif SCN==6:   # researchers at Harvard: microscope, samples, notes
     lab_bench(); microscope(0.5,1.0); lights(0.85)
-    for nm,c in (("lw",(0.30,0.38,0.45)),("labtop",(0.50,0.53,0.56))):
-        m=bpy.data.materials.get(nm)
-        if m: m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(*c,1)
+    for on_,c in (("labwall",(0.26,0.34,0.42)),("labtop",(0.20,0.22,0.25))):
+        o_=bpy.data.objects.get(on_)
+        if o_: o_.active_material=pm(on_+"M2",c,0.55,bumps=(('noise',60,0.1,None),))
+    for k in range(3):   # wall shelf with reagent bottles
+        box("shelf%d"%k,(-2+0.0,8.1,3.2+2.2*k),(16,0.9,0.12),pm("shelfM",(0.85,0.86,0.85),0.5),0.03)
+        for j in range(9):
+            c=[(0.55,0.25,0.08),(0.2,0.35,0.6),(0.85,0.85,0.8)][(j+k)%3]
+            lathe_m("bot%d%d"%(k,j),[(0,0.0),(0,0.35),(0.9,0.35),(1.1,0.18),(1.3,0.18),(1.32,0.0)],pm("botM",c,0.15,trans=0.6,ior=1.45),loc=(-8.5+1.9*j,8.1,3.26+2.2*k),seg=24)
+    pass
     l=light('AREA',(-6,-5,9),900,(1,0.95,0.9),size=5); aim(l,(0,1,1.5))
-    cp=lerp((-5.5,-7.5,4.2),(-2.6,-4.8,3.0),eo(U)); camera(cp,(0.4,0.8,1.9),lens=35,fstop=5.0)
+    cp=lerp((-3.2,-6.6,3.9),(-1.5,-4.6,3.0),eo(U)); camera(cp,(0.3,1.2,1.9),lens=30,fstop=6.0)
 elif SCN==7:   # long cold: the same nerve wakes the sleeping cells at the base of each hair
     k=eo((U-0.45)/0.4); section_lights(c=(0,0,-0.7)); section_scene(contract=0.7,bump=0.6,sig_u=(U*1.6 if U<0.62 else None),cells=k)
     snowflakes(25,((-3.5,3.5),(-1.5,-0.5),(0.3,1.8)),U,size=0.03)
