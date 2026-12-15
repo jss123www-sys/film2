@@ -24,7 +24,7 @@ def key3(c,k=1.0,warm=(1,0.93,0.84),cool=(0.72,0.84,1.0),d=6.0):
     l=light('AREA',c+Vector((0.9*d,-0.4*d,0.2*d)),280*k*(d/6)**2,cool,size=0.5*d); aim(l,c)
     l=light('AREA',c+Vector((0.2*d,0.9*d,0.6*d)),420*k*(d/6)**2,(1,0.85,0.7),size=0.4*d); aim(l,c)
 # ---------------- materials ----------------
-HAIRM=pm("hairM",(0.11,0.07,0.045),0.4)
+HAIRM=pm("hairM",(0.06,0.04,0.028),0.38)
 NEWH=pm("hairN",(0.10,0.07,0.045),0.4)
 EPI=pm("epi",(0.78,0.56,0.44),0.6,sss=0.2,sss_rad=(1,0.5,0.3),bumps=(('voro',60,0.35,None),('noise',300,0.15,None)))
 DERM=pm("derm",(0.80,0.42,0.40),0.55,sss=0.25,sss_rad=(1,0.4,0.3),bumps=(('wave',18,0.3,'X'),('noise',90,0.2,None)))
@@ -37,7 +37,7 @@ CELL0=(0.42,0.48,0.62); CELL1=(1.0,0.55,0.18)
 SNOW=pm("snow",(0.92,0.94,0.98),0.6,sss=0.3,sss_rad=(0.6,0.8,1.0),bumps=(('noise',40,0.3,None),('voro',140,0.2,None)))
 ARMSK=skin("armsk",(0.60,0.36,0.25)); ARMSK.node_tree.nodes["Principled BSDF"].inputs["Subsurface Scale"].default_value=0.06
 # ---------------- forearm with goosebumps ----------------
-def forearm(gb=0.0,stand=0.0,x0=-4.0,x1=4.0,a0=0.15,a1=math.pi-0.15,R=1.0,nu=700,nv=280,seed=3,nh=520):
+def forearm(gb=0.0,stand=0.0,x0=-4.0,x1=4.0,a0=0.15,a1=math.pi-0.15,R=1.0,nu=700,nv=280,seed=3,nh=520,taper=False,ZF=1.0):
     """top half of a forearm (axis X), a grid wrapped round a cylinder; every follicle raises a soft bump scaled by gb;
     body hairs lie along the arm and stand up with `stand`."""
     rng=np.random.default_rng(seed)
@@ -51,7 +51,7 @@ def forearm(gb=0.0,stand=0.0,x0=-4.0,x1=4.0,a0=0.15,a1=math.pi-0.15,R=1.0,nu=700
             i0,i1=max(0,i-r),min(nu,i+r+1); j0,j1=max(0,j-ra),min(nv,j+ra+1)
             ddx=X[i0:i1,j0:j1]-bx[k]; dda=(A[i0:i1,j0:j1]-ba[k])*R
             H[i0:i1,j0:j1]+=amp[k]*np.exp(-(ddx*ddx+dda*dda)/(sig*sig))
-    Rr=R+H; P=np.stack([X,Rr*np.cos(A),Rr*np.sin(A)],-1).reshape(-1,3)
+    TP=(1.1-0.25*(X-x0)/(x1-x0)) if taper else np.ones_like(X); Rr=(R+H)*TP; P=np.stack([X,Rr*np.cos(A),Rr*np.sin(A)*ZF],-1).reshape(-1,3)
     me=bpy.data.meshes.new("arm"); faces=[]
     idx=np.arange(nu*nv).reshape(nu,nv)
     q=np.stack([idx[:-1,:-1],idx[1:,:-1],idx[1:,1:],idx[:-1,1:]],-1).reshape(-1,4)
@@ -59,19 +59,33 @@ def forearm(gb=0.0,stand=0.0,x0=-4.0,x1=4.0,a0=0.15,a1=math.pi-0.15,R=1.0,nu=700
     for pg in me.polygons: pg.use_smooth=True
     o=bpy.data.objects.new("arm",me); bpy.context.collection.objects.link(o); me.materials.append(ARMSK)
     # inner half so the silhouette stays round from low cameras
-    lathe_m("armback",[(x0-0.01,R*0.995),(x1+0.01,R*0.995)],ARMSK,ax='X',a0=a1-0.02,a1=a0+2*math.pi+0.02,close=False)
+    ab=lathe_m("armback",[(x0-0.01,R*0.995*(1.1 if taper else 1)),(x1+0.01,R*0.995*(0.85 if taper else 1))],ARMSK,ax='X',a0=a1-0.02,a1=a0+2*math.pi+0.02,close=False); ab.scale=(1,1,ZF)
     # hairs: the first nh follicles carry a visible hair, the rest are fine down
     cu=bpy.data.curves.new("hairs",'CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.0034; cu.bevel_resolution=2
     for k in range(min(nh,nb)):
         x,a=bx[k],ba[k]; n=Vector((0,math.cos(a),math.sin(a))); t=Vector((1,0,0)).lerp(Vector((0,-math.sin(a),math.cos(a))),0.15*rng.uniform(-1,1)).normalized()
         L=rng.uniform(0.18,0.34); dlie=(t*0.96+n*0.16).normalized(); dup=(n*0.88+t*0.35).normalized(); d=dlie.lerp(dup,stand).normalized()
-        base=Vector((x,(R-0.006)*math.cos(a),(R-0.006)*math.sin(a)))
+        tp=(1.1-0.25*(x-x0)/(x1-x0)) if taper else 1.0; base=Vector((x,(R-0.006)*tp*math.cos(a),(R-0.006)*tp*math.sin(a)*ZF))
         sp=cu.splines.new('POLY'); sp.points.add(4)
         for m_ in range(5):
             f=m_/4; p=base+d*L*f+n*(-0.03*f*f*(1-0.6*stand))+t*0.03*f*f
             sp.points[m_].co=(p.x,p.y,p.z,1); sp.points[m_].radius=1.0-0.75*f
     ho=bpy.data.objects.new("hairs",cu); bpy.context.collection.objects.link(ho); cu.materials.append(HAIRM)
     return o
+def arm_ends(x0,x1,R=1.0,ZF=0.88):
+    root,arm,me=hand("h",'right',(0,0,0),rot=(0,0,0),scale=24.0,curl={'index':(12,18,8),'middle':(14,20,8),'ring':(16,22,10),'pinky':(18,24,12)},thumb=(10,10,5),sk=ARMSK)
+    bpy.context.view_layer.update(); pb=arm.pose.bones; MW=arm.matrix_world
+    w=MW@pb['wrist'].head; m=MW@pb['middle-finger-phalanx-proximal'].head; d=(m-w).normalized()
+    q=d.rotation_difference(Vector((1,0,0))); root.rotation_euler=q.to_euler(); bpy.context.view_layer.update()
+    # roll so the back of the hand faces up (+z): index on -y side for a right hand seen from above
+    ii=MW@pb['index-finger-phalanx-proximal'].head; pp=MW@pb['pinky-finger-phalanx-proximal'].head
+    side=(ii-pp); side.x=0
+    if side.length>1e-6:
+        ang=math.atan2(side.z,side.y); root.rotation_euler=(Euler((ang+math.pi,0,0),'XYZ').to_quaternion()@q).to_euler()
+    bpy.context.view_layer.update(); w=arm.matrix_world@pb['wrist'].head
+    root.location=Vector(root.location)+(Vector((x1-0.25,0,0))-w)
+    knit=pm("knit",(0.20,0.26,0.36),0.85,bumps=(('wave',60,0.6,'X'),('noise',200,0.3,None)))
+    cf=lathe_m("cuff",[(x0-3.0,R*1.42),(x0-0.4,R*1.40),(x0,R*1.30),(x0+0.12,R*1.18),(x0+0.12,R*1.05)],knit,ax='X',seg=64); cf.scale=(1,1,ZF)
 def snowflakes(n,box_,U,seed=4,size=0.02,speed=(1.5,0,-0.6)):
     rng=random.Random(seed); m=SNOW
     for k in range(n):
@@ -80,7 +94,7 @@ def snowflakes(n,box_,U,seed=4,size=0.02,speed=(1.5,0,-0.6)):
 def cold_set():
     nodome(); studio_world(cam=(0.06,0.09,0.14),refl=(0.40,0.45,0.52))
 # ---------------- skin cross-section ----------------
-def follicle(name,exit_pt,ang,L=1.55,r=0.10,hair_out=0.9,hair_r=0.034,mat_h=HAIRM,grow=1.0):
+def follicle(name,exit_pt,ang,L=1.55,r=0.10,hair_out=0.9,hair_r=0.016,mat_h=HAIRM,grow=1.0):
     """follicle + hair under an empty at the skin exit point; ang = angle from the surface (deg); tilt toward -x"""
     e=bpy.data.objects.new(name,None); bpy.context.collection.objects.link(e); e.location=exit_pt; e.rotation_euler=(0,math.radians(-(90-ang)),0)
     f=lathe_m(name+"f",[(-L,0.0),(-L,r*1.25),(-L+0.25,r*1.35),(-L+0.45,r*0.9),(-0.1,r),(0.0,r*0.8)],FOLL,seg=32,a0=0.0,a1=math.pi,close=False); f.parent=e
@@ -92,7 +106,9 @@ def follicle(name,exit_pt,ang,L=1.55,r=0.10,hair_out=0.9,hair_r=0.034,mat_h=HAIR
         t_=bpy.data.objects.get(tn)
         if t_: bo=t_.modifiers.new("g"+name,"BOOLEAN"); bo.operation='DIFFERENCE'; bo.object=cut; bo.solver='EXACT'
     hl=(L-0.12+hair_out)*grow
-    h=lathe_m(name+"h",[(-L+0.12,0.0),(-L+0.14,hair_r),(-L+0.12+hl*0.9,hair_r*0.9),(-L+0.12+hl,0.0)],mat_h,seg=16); h.parent=e
+    z0=-L+0.12; pts=[(0.012*math.sin(k*0.9)+0.03*(k/6)**2*(1 if hl>L else 0),0,z0+hl*k/6) for k in range(7)]
+    h=tube(name+"h",pts,hair_r,mat_h,taper=[1.0,0.95,0.9,0.85,0.75,0.55,0.15]); h.parent=e
+    bb=lathe_m(name+"bulb",[(-L+0.02,0.0),(-L+0.05,r*0.75),(-L+0.2,r*0.8),(-L+0.34,hair_r*1.1),(-L+0.36,0.0)],mat_h,seg=24); bb.parent=e
     return e
 def section_block(bump_x=(),bump=0.0,w=7.0):
     """skin block cut at y=0 seen from -y: epidermis, dermis, fat; top at z=0 with bumps around hair exits"""
@@ -157,7 +173,7 @@ def section_scene(contract=0.0,bump=0.0,sig_u=None,cells=None,newgrow=None):
                 sph((p.x,-0.02,p.z),(s,s,s),pm("cell%d%d"%(i,j),c,0.4,sss=0.3,sss_rad=(1,0.6,0.4)),14)
     if newgrow is not None:
         for i,x in enumerate(HX):
-            follicle("nf%d"%i,(x+0.45,0.0,0.02),52,L=1.1,r=0.07,hair_out=0.7,hair_r=0.016,mat_h=NEWH,grow=max(0.05,newgrow))
+            follicle("nf%d"%i,(x+0.45,0.0,0.02),52,L=1.1,r=0.07,hair_out=0.7,hair_r=0.011,mat_h=NEWH,grow=max(0.05,newgrow))
     return es
 # ---------------- alarm panel ----------------
 def alarm_panel(press=0.0,spin=0.0,on=0.0):
@@ -247,15 +263,16 @@ def mouse(loc,fur=0.0,rz=0.0,breathe=0.0,seed=5):
     p(tube("tail",[(-0.62,0,0.30),(-1.0,0.1,0.12),(-1.4,0.35,0.05),(-1.7,0.3,0.1)],0.03,pink,taper=[1,0.8,0.5,0.2]))
     polys=[(Vector(pg.center),Vector(pg.normal),pg.area) for pg in me_.polygons]
     cu=bpy.data.curves.new("fur",'CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.0022; cu.bevel_resolution=1
-    Lf=0.012+0.085*fur
-    ar=np.array([q[2] for q in polys]); ar=ar/ar.sum(); pick=rng.choice(len(polys),size=12000,p=ar)
+    Lf=0.004+0.11*fur; cu.bevel_depth=0.0018+0.0016*fur
+    ar=np.array([q[2] for q in polys]); ar=ar/ar.sum(); pick=rng.choice(len(polys),size=int(8000+10000*fur),p=ar)
     for k in pick:
         c_,n,_a=polys[k]
+        if n.dot(c_-Vector((0.25,0,0.45)))<0: n=-n
         if c_.z<0.1 or c_.x>0.93: continue
-        base=c_-n*0.004; d=(n*0.4+Vector((-1.0,0,0.06))).normalized(); sp=cu.splines.new('POLY'); sp.points.add(2)
+        base=c_-n*0.004; d=(n*(0.35+0.55*fur)+Vector((-1.0,0,0.06))).normalized(); sp=cu.splines.new('POLY'); sp.points.add(2)
         Lk=Lf*rng.uniform(0.6,1.3)*(0.55 if c_.x>0.5 else 1.0)
         for m_ in range(3):
-            q=base+d*Lk*m_/2-n*0.004*m_*m_; sp.points[m_].co=(q.x,q.y,q.z,1); sp.points[m_].radius=1.0-0.45*m_
+            q=base+d*Lk*m_/2-n*0.004*m_*m_*(1-0.7*fur)+Vector((0,0,0.01*fur*rng.uniform(-1,1)))*m_; sp.points[m_].co=(q.x,q.y,q.z,1); sp.points[m_].radius=1.0-0.45*m_
     fo=bpy.data.objects.new("fur",cu); bpy.context.collection.objects.link(fo); fo.parent=root
     fm=pm("furM",(0.42,0.34,0.27),0.6,sss=0.2); cu.materials.append(fm)
     return root
@@ -284,7 +301,7 @@ elif SCN==2:   # the body's emergency button: a fist comes down, the beacon star
     press=eo((U-0.55)/0.12)*(1-eo((U-0.85)/0.15)*0.6); on=eo((U-0.6)/0.08)
     alarm_panel(press,spin=U*2.5,on=on)
     root,arm,me=hand("h",'right',(0,0,0),rot=(math.radians(90),math.radians(0),math.radians(90)),curl=FIST,thumb=(40,40,30))
-    root.location=(0.1,-0.2+0.9*eo((U-0.35)/0.3)-0.2*press,2.5); arm_sleeve(arm,me,(0.06,0.08,0.14),L=2.2)
+    root.location=(0.1,-0.2+0.9*eo((U-0.35)/0.3)-0.2*press,2.5); arm_sleeve(arm,me,(0.06,0.08,0.14),k=1.04,L=1.3,back=0.05)
     l=light('AREA',(-5,-6,6),1500,(1,0.94,0.86),size=4); aim(l,(0,2,2.5)); l=light('AREA',(5,-4,2),400,(0.75,0.85,1.0),size=4); aim(l,(0,2,2.5))
     if U<0.5: cp=lerp((-3.0,-7.5,4.6),(-2.0,-6.5,4.0),eo(U/0.5)); camera(cp,(0,2.3,3.2),lens=32,fstop=6.0)
     else: cp=lerp((2.2,-4.2,4.6),(1.6,-3.6,4.2),eo((U-0.5)/0.5)); camera(cp,(0,2.3,3.6),lens=35,fstop=5.0)
