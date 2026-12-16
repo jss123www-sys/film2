@@ -71,7 +71,7 @@ def drinker(u,can_big=True):
     c=Vector((0.2,0.2,0.0+2.0*lift)); rot=(0,math.radians(-70*tip),0)
     ecan("bigc",tuple(c),big=can_big,rot=rot,open_=True)
     bpy.context.view_layer.update(); can_=bpy.data.objects["bigc"]
-    grip=can_.matrix_world@Vector((0.40,0,0.85))
+    grip=can_.matrix_world@Vector((0.10,0.40,0.85))
     FISTC={'index':(55,60,35),'middle':(60,62,35),'ring':(62,62,35),'pinky':(64,60,32)}
     root,arm,me=hand("h",'right',(0,0,0),rot=FLAT,curl=FISTC,thumb=(45,35,20))
     root.location=(0,0,0); pinch_at(root,arm,tuple(grip)); arm_sleeve(arm,me,(0.75,0.14,0.10),L=4)
@@ -106,8 +106,8 @@ def clock(loc,u,s=1.0):
     child(cyl((0,0,0.14),0.05,0.03,pm("hub",(0.8,0.2,0.1),0.4)))
 def bath_scale(loc,txt):
     g=pm("scaleG",(0.85,0.88,0.9),0.08,trans=0.4,coat=1.0); box("scl",(loc[0],loc[1],loc[2]+0.06),(2.4,2.4,0.12),g,0.15)
-    box("scll",(loc[0],loc[1]-0.6,loc[2]+0.125),(0.9,0.4,0.01),pm("lcdS",(0.05,0.07,0.09),0.2),0.02)
-    digits(txt,(loc[0],loc[1]-0.6,loc[2]+0.14),0.34,col=(0.4,0.9,1.0),rot=(0,0,0),es=3.0,name="sclnum")
+    box("scll",(loc[0],loc[1]-0.6,loc[2]+0.125),(1.2,0.55,0.01),pm("lcdS",(0.05,0.07,0.09),0.2),0.02)
+    digits(txt,(loc[0],loc[1]-0.6,loc[2]+0.14),0.5,col=(0.4,0.9,1.0),rot=(0,0,0),es=3.0,name="sclnum")
 def tower(n_on,cx=0,cy=0,s=1.0):
     """pyramid of small cans, up to 125 (rows 14..1 would be 105; 15 rows = 120, plus 5 on top of the side = 125)"""
     k=0; rows=15
@@ -125,10 +125,10 @@ if SCN in (1,13):     # hook: the friend at the gym lifts a big can; 5 / 20 / 10
     if SCN==1:
         for t,x,txt in ((2.16,-1.5,"5"),(2.96,-0.2,"20"),(3.92,1.2,"100")):
             a=eo((TV-t+0.05)/0.2) if TV>=0 else 0
-            if a>0: digits(txt,(x*0.8,-0.9,3.05+0.1*math.sin(a*math.pi)),0.42*a,rot=(math.radians(84),0,0),es=1.2)
-        cp=lerp((-0.6,-4.9,2.5),(-0.3,-4.2,2.4),eo(U)); camera(cp,(0.2,0.3,2.2),lens=32,fstop=5)
+            if a>0: digits(txt,(-0.9+0.8*["5","20","100"].index(txt),-1.4,3.85+0.1*math.sin(a*math.pi)),0.34*a,rot=(math.radians(84),0,0),es=1.2)
+        cp=lerp((-0.4,-6.2,2.9),(-0.2,-5.5,2.8),eo(U)); camera(cp,(0.0,0.3,2.75),lens=30,fstop=5)
     else:
-        cp=lerp((0.9,-3.6,2.5),(0.6,-3.1,2.4),eo(U)); camera(cp,(0.2,0.2,2.2),lens=38,fstop=3.5)
+        cp=lerp((0.9,-4.4,2.5),(0.6,-3.9,2.4),eo(U)); camera(cp,(0.1,0.2,2.2),lens=36,fstop=3.5)
 elif SCN==2:          # 125 small cans build a pyramid, the camera rises with it
     desk(w=48,dd=30); lights(1.2); n=int(125*min(1,0.1+1.05*U)); tower(n,s=0.9)
     cp=lerp((0.0,-9.5,2.0),(0.0,-14.5,9.5),eo(U)); camera(cp,lerp((0,0,1.5),(0,0,6.5),eo(U)),lens=30,fstop=8)
@@ -156,7 +156,7 @@ elif SCN==6:          # a school desk: coffee, a big soda and an energy drink, a
     for i,(t,f) in enumerate(((26.64,lambda p:latte(p)),(27.56,lambda p:soda(p)),(28.88,lambda p:ecan("sc",p,big=True)))):
         if TV<0 or TV>=t-0.2: f((-1.4+1.4*i,0.4,0))
     clock((2.2,8.7,3.3),ss2(U),s=1.1)
-    cp=lerp((-0.3,-6.4,2.6),(0.1,-5.6,2.3),eo(U)); camera(cp,(0.1,0.6,0.95),lens=30,fstop=6)
+    cp=lerp((-0.3,-7.2,2.7),(0.1,-6.4,2.5),eo(U)); camera(cp,(0.0,0.5,1.25),lens=28,fstop=6)
 elif SCN==7:          # the same caffeine as three big cans
     school_desk(); lights(1.0)
     for i in range(3):
@@ -189,18 +189,16 @@ elif SCN==11:         # safe: five small cans a day (checks), no more than two a
     for i in range(5):
         x=(i-2)*0.85; ecan("sf%d"%i,(x,0,0))
         a=eo((tv-44.5-0.25*i)/0.2); check3d((x,-0.1,1.55),0.32*a,a)
-    if tv>46.6:   # the first two and a half are lifted forward
-        k=eo((tv-46.6)/0.4)
-        for i in range(3):
-            o=bpy.data.objects["sf%d"%i]; o.location.y-=0.9*k; o.location.z+=0.08*k
-        cut=bpy.data.objects["sf2"]; cut.scale=(1,1,1-0.5*k)
-    cp=lerp((0.3,-6.0,2.0),(0.0,-5.2,1.8),eo(U)); camera(cp,(0,-0.3,0.8),lens=30,fstop=8)
+    if tv>46.6:   # "no more than two and a half at once": an orange bar slides under the first two and a half cans
+        k=eo((tv-46.6)/0.5); w=2.5*0.85*k
+        box("onceb",(-2*0.85-0.42+w/2,-0.55,0.03),(max(0.01,w),0.18,0.06),mat("onceM",(1.0,0.45,0.05),0.35,emit=(1.0,0.45,0.05),es=1.5),0.02)
+    cp=lerp((0.2,-7.4,2.2),(0.0,-6.8,2.0),eo(U)); camera(cp,(0,-0.2,0.85),lens=30,fstop=8)
 elif SCN==12:         # a 50 kg teen: almost two small cans is the whole day
     desk(); lights(); desk_props(skip=('mug','book','phone'))
-    bath_scale((-1.2,0.6,0),"50")
-    ecan("tn1",(0.9,0.2,0)); a=eo((U-0.35)/0.2)
-    if a>0: ecan("tn2",(1.6,0.2,0),s=max(0.05,a)*0.92)
-    cp=lerp((-0.3,-4.4,3.4),(0.0,-3.8,3.0),eo(U)); camera(cp,(0.2,0.4,0.4),lens=32,fstop=6)
+    bath_scale((-0.55,0.4,0),"50")
+    ecan("tn1",(1.05,0.5,0)); a=eo((U-0.35)/0.2)
+    if a>0: ecan("tn2",(1.75,0.5,0),s=max(0.05,a)*0.92)
+    cp=lerp((0.3,-5.4,3.6),(0.5,-4.8,3.2),eo(U)); camera(cp,(0.55,0.4,0.45),lens=30,fstop=6)
 finish()
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
