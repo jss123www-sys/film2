@@ -131,7 +131,7 @@ if SCN in (1,13):     # hook: the friend at the gym lifts a big can; 5 / 20 / 10
     if SCN==1:
         for t,x,txt in ((2.16,-1.5,"5"),(2.96,-0.2,"20"),(3.92,1.2,"100")):
             a=eo((TV-t+0.05)/0.2) if TV>=0 else 0
-            if a>0: digits(txt,(0.95,-0.9,2.85-0.42*["5","20","100"].index(txt)+0.06*math.sin(a*math.pi)),0.30*a,rot=(math.radians(84),0,0),es=1.2)
+            if a>0: digits(txt,(0.62,-0.9,2.85-0.42*["5","20","100"].index(txt)+0.06*math.sin(a*math.pi)),0.30*a,rot=(math.radians(84),0,0),es=1.2)
         cp=lerp((-0.6,-4.9,2.5),(-0.3,-4.2,2.4),eo(U)); camera(cp,(0.2,0.3,2.2),lens=32,fstop=5)
     else:
         cp=lerp((1.6,-4.0,2.6),(1.1,-3.4,2.4),eo(U)); camera(cp,(0.2,0.3,2.1),lens=38,fstop=3.5)
