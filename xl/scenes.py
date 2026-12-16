@@ -13,28 +13,34 @@ TV=float(os.environ.get("TV","-1"))
 def ss2(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 # ---------------- cans ----------------
 AL=pm("canAl",(0.86,0.87,0.89),0.18,bumps=(('noise',300,0.02,None),)); AL.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
-def sleeve_mat(name,c1=(0.05,0.22,0.70),c2=(1.0,0.45,0.05)):
-    """blue sleeve with an orange swoosh band and a silver strip (XL colours, no logo)"""
+def sleeve_mat(name):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
-    b.inputs["Metallic"].default_value=0.55; b.inputs["Roughness"].default_value=0.22; b.inputs["Coat Weight"].default_value=0.6
+    b.inputs["Metallic"].default_value=0.7; b.inputs["Roughness"].default_value=0.24; b.inputs["Coat Weight"].default_value=0.5
     tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["Object"],sp.inputs[0])
+    # diagonal coordinate: height + a little of the angle round the can, so the red band slants
     at=nt.nodes.new("ShaderNodeMath"); at.operation='ARCTAN2'; L(sp.outputs["Y"],at.inputs[0]); L(sp.outputs["X"],at.inputs[1])
-    sw=nt.nodes.new("ShaderNodeMath"); sw.operation='MULTIPLY_ADD'; sw.inputs[1].default_value=0.12; L(at.outputs[0],sw.inputs[0]); L(sp.outputs["Z"],sw.inputs[2])
-    sn=nt.nodes.new("ShaderNodeMath"); sn.operation='SINE'; L(sw.outputs[0],sn.inputs[0])
-    w2=nt.nodes.new("ShaderNodeMath"); w2.operation='MULTIPLY_ADD'; w2.inputs[1].default_value=0.12; w2.inputs[2].default_value=0.0; L(sn.outputs[0],w2.inputs[0])
-    z=nt.nodes.new("ShaderNodeMath"); z.operation='SUBTRACT'; L(sp.outputs["Z"],z.inputs[0]); L(w2.outputs[0],z.inputs[1])
-    cr=nt.nodes.new("ShaderNodeValToRGB"); e=cr.color_ramp.elements; cr.color_ramp.interpolation='CONSTANT'
-    e[0].position=0.0; e[0].color=(*c1,1); e[1].position=0.50; e[1].color=(*c2,1)
-    for p,c in ((0.62,(0.85,0.86,0.9)),(0.68,c1)): ee=e.new(p); ee.color=(*c,1)
-    mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=0.2; mr.inputs["From Max"].default_value=1.45; L(z.outputs[0],mr.inputs[0])
-    L(mr.outputs[0],cr.inputs[0]); L(cr.outputs[0],b.inputs["Base Color"]); return m
+    dg=nt.nodes.new("ShaderNodeMath"); dg.operation='MULTIPLY_ADD'; dg.inputs[1].default_value=0.05; L(at.outputs[0],dg.inputs[0]); L(sp.outputs["Z"],dg.inputs[2])
+    hz=nt.nodes.new("ShaderNodeMath"); hz.operation='DIVIDE'; L(dg.outputs[0],hz.inputs[0]); hz.inputs[1].default_value=1.0
+    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.interpolation='CONSTANT'; e=cr.color_ramp.elements
+    BL=(0.26,0.38,0.88); BL2=(0.45,0.58,0.95); RD=(0.85,0.06,0.07); WH=(0.95,0.95,0.97)
+    e[0].position=0.0; e[0].color=(*BL,1); e[1].position=0.62; e[1].color=(*WH,1)
+    for p,c in ((0.635,RD),(0.75,WH),(0.765,BL2)): ee=e.new(p); ee.color=(*c,1)
+    mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=0.0; mr.inputs["From Max"].default_value=1.0; L(dg.outputs[0],mr.inputs[0])
+    nt.links.new(mr.outputs[0],cr.inputs[0])
+    # soft vertical shading on the blue (lighter at the top), like the real can
+    g=nt.nodes.new("ShaderNodeMix"); g.data_type='RGBA'; g.blend_type='MULTIPLY'; g.inputs[0].default_value=1.0
+    gr=nt.nodes.new("ShaderNodeMapRange"); gr.inputs["To Min"].default_value=0.8; gr.inputs["To Max"].default_value=1.12; L(sp.outputs["Z"],gr.inputs[0])
+    cb=nt.nodes.new("ShaderNodeCombineXYZ"); [L(gr.outputs[0],cb.inputs[k]) for k in range(3)]
+    L(cr.outputs[0],g.inputs[6]); L(cb.outputs[0],g.inputs[7]); L(g.outputs[2],b.inputs["Base Color"])
+    return m
 SLV=sleeve_mat("canS")
 def ecan(name,loc,big=False,rot=(0,0,0),open_=False,s=1.0):
     """250 ml (0.33 wide, 1.12 high: real 53x134 mm) or 500 ml (0.33 wide, 1.68 high: real 66x168 mm, scaled)."""
     root=bpy.data.objects.new(name,None); bpy.context.collection.objects.link(root); root.location=loc; root.rotation_euler=rot
-    r=0.30 if not big else 0.36; h=1.12 if not big else 1.68; root.scale=(s,s,s)
+    r=0.27 if not big else 0.33; h=1.34 if not big else 1.68; root.scale=(s,s,s)
     b=lathe_m(name+"b",[(0,0.0),(0,r*0.78),(0.04,r*0.95),(0.09,r),(h-0.1,r),(h-0.03,r*0.86),(h,r*0.84),(h+0.01,r*0.76),(h-0.02,r*0.72)],AL,seg=48); b.parent=root
-    sl=lathe_m(name+"s",[(0.14,r+0.003),(h-0.14,r+0.003)],SLV,seg=48,close=False); sl.parent=root
+    sl=lathe_m(name+"s",[(0.14,r+0.003),(h-0.14,r+0.003)],SLV,seg=48,close=False); sl.parent=root; sl.scale=(1,1,1)
+    sl.data.transform(Matrix.Diagonal((1,1,1/h,1))); sl.scale=(1,1,h)
     t=box(name+"tab",(0.06,0,h+0.012),(0.24,0.11,0.012),AL,0.004); t.parent=root
     if open_:
         o=box(name+"hole",(-0.10,0,h-0.005),(0.13,0.10,0.02),pm(name+"hm",(0.02,0.02,0.02),0.5),0.02); o.parent=root
@@ -71,7 +77,7 @@ def drinker(u,can_big=True):
     c=Vector((0.2,0.2,0.0+2.0*lift)); rot=(0,math.radians(-70*tip),0)
     ecan("bigc",tuple(c),big=can_big,rot=rot,open_=True)
     bpy.context.view_layer.update(); can_=bpy.data.objects["bigc"]
-    grip=can_.matrix_world@Vector((0.10,0.40,0.85))
+    grip=can_.matrix_world@Vector((0.40,0,0.85))
     FISTC={'index':(55,60,35),'middle':(60,62,35),'ring':(62,62,35),'pinky':(64,60,32)}
     root,arm,me=hand("h",'right',(0,0,0),rot=FLAT,curl=FISTC,thumb=(45,35,20))
     root.location=(0,0,0); pinch_at(root,arm,tuple(grip)); arm_sleeve(arm,me,(0.75,0.14,0.10),L=4)
@@ -106,8 +112,8 @@ def clock(loc,u,s=1.0):
     child(cyl((0,0,0.14),0.05,0.03,pm("hub",(0.8,0.2,0.1),0.4)))
 def bath_scale(loc,txt):
     g=pm("scaleG",(0.85,0.88,0.9),0.08,trans=0.4,coat=1.0); box("scl",(loc[0],loc[1],loc[2]+0.06),(2.4,2.4,0.12),g,0.15)
-    box("scll",(loc[0],loc[1]-0.6,loc[2]+0.125),(1.2,0.55,0.01),pm("lcdS",(0.05,0.07,0.09),0.2),0.02)
-    digits(txt,(loc[0],loc[1]-0.6,loc[2]+0.14),0.5,col=(0.4,0.9,1.0),rot=(0,0,0),es=3.0,name="sclnum")
+    box("scll",(loc[0],loc[1]-0.6,loc[2]+0.125),(1.2,0.55,0.01),pm("lcdS",(0.62,0.72,0.66),0.3,emit=(0.62,0.74,0.64),es=0.25),0.02)
+    digits(txt,(loc[0],loc[1]-0.6,loc[2]+0.14),0.56,col=(0.03,0.03,0.04),rot=(0,0,0),es=0.0,name="sclnum")
 def tower(n_on,cx=0,cy=0,s=1.0):
     """pyramid of small cans, up to 125 (rows 14..1 would be 105; 15 rows = 120, plus 5 on top of the side = 125)"""
     k=0; rows=15
@@ -125,10 +131,10 @@ if SCN in (1,13):     # hook: the friend at the gym lifts a big can; 5 / 20 / 10
     if SCN==1:
         for t,x,txt in ((2.16,-1.5,"5"),(2.96,-0.2,"20"),(3.92,1.2,"100")):
             a=eo((TV-t+0.05)/0.2) if TV>=0 else 0
-            if a>0: digits(txt,(-0.9+0.8*["5","20","100"].index(txt),-1.4,3.85+0.1*math.sin(a*math.pi)),0.34*a,rot=(math.radians(84),0,0),es=1.2)
-        cp=lerp((-0.4,-6.2,2.9),(-0.2,-5.5,2.8),eo(U)); camera(cp,(0.0,0.3,2.75),lens=30,fstop=5)
+            if a>0: digits(txt,(0.95,-0.9,2.85-0.42*["5","20","100"].index(txt)+0.06*math.sin(a*math.pi)),0.30*a,rot=(math.radians(84),0,0),es=1.2)
+        cp=lerp((-0.6,-4.9,2.5),(-0.3,-4.2,2.4),eo(U)); camera(cp,(0.2,0.3,2.2),lens=32,fstop=5)
     else:
-        cp=lerp((0.9,-4.4,2.5),(0.6,-3.9,2.4),eo(U)); camera(cp,(0.1,0.2,2.2),lens=36,fstop=3.5)
+        cp=lerp((1.6,-4.0,2.6),(1.1,-3.4,2.4),eo(U)); camera(cp,(0.2,0.3,2.1),lens=38,fstop=3.5)
 elif SCN==2:          # 125 small cans build a pyramid, the camera rises with it
     desk(w=48,dd=30); lights(1.2); n=int(125*min(1,0.1+1.05*U)); tower(n,s=0.9)
     cp=lerp((0.0,-9.5,2.0),(0.0,-14.5,9.5),eo(U)); camera(cp,lerp((0,0,1.5),(0,0,6.5),eo(U)),lens=30,fstop=8)
