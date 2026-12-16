@@ -7,31 +7,25 @@ XD=os.path.dirname(os.path.abspath(__file__)); FD=os.path.join(XD,'..','fivesec'
 _f=open(os.path.join(FD,'scenes.py')).read()
 _h=_f.split("\n# ---------------- scenes ----------------")[0].replace("FD=os.path.dirname(os.path.abspath(__file__))","FD=%r"%FD)
 exec(_h)
-GLOSS_OK=GLOSS_OK+("canAl","canS","fizz","mirr","rubber","soda","ice","straw","scaleG","lcdS")
+GLOSS_OK=GLOSS_OK+("canAl","canS","canS","fizz","mirr","rubber","soda","ice","straw","scaleG","lcdS")
 random.seed(9)
 TV=float(os.environ.get("TV","-1"))
 def ss2(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 # ---------------- cans ----------------
 AL=pm("canAl",(0.86,0.87,0.89),0.18,bumps=(('noise',300,0.02,None),)); AL.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value=1.0
 def sleeve_mat(name):
+    """XL-style label (assets/label.png, drawn in PIL: periwinkle metal, red XI wordmark, white lettering) wrapped round the can.
+    Cylindrical mapping from Generated coords, so it fits every can height; the front (u=0.25) faces -y."""
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
-    b.inputs["Metallic"].default_value=0.7; b.inputs["Roughness"].default_value=0.24; b.inputs["Coat Weight"].default_value=0.5
-    tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["Object"],sp.inputs[0])
-    # diagonal coordinate: height + a little of the angle round the can, so the red band slants
-    at=nt.nodes.new("ShaderNodeMath"); at.operation='ARCTAN2'; L(sp.outputs["Y"],at.inputs[0]); L(sp.outputs["X"],at.inputs[1])
-    dg=nt.nodes.new("ShaderNodeMath"); dg.operation='MULTIPLY_ADD'; dg.inputs[1].default_value=0.05; L(at.outputs[0],dg.inputs[0]); L(sp.outputs["Z"],dg.inputs[2])
-    hz=nt.nodes.new("ShaderNodeMath"); hz.operation='DIVIDE'; L(dg.outputs[0],hz.inputs[0]); hz.inputs[1].default_value=1.0
-    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.interpolation='CONSTANT'; e=cr.color_ramp.elements
-    BL=(0.26,0.38,0.88); BL2=(0.45,0.58,0.95); RD=(0.85,0.06,0.07); WH=(0.95,0.95,0.97)
-    e[0].position=0.0; e[0].color=(*BL,1); e[1].position=0.62; e[1].color=(*WH,1)
-    for p,c in ((0.635,RD),(0.75,WH),(0.765,BL2)): ee=e.new(p); ee.color=(*c,1)
-    mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value=0.0; mr.inputs["From Max"].default_value=1.0; L(dg.outputs[0],mr.inputs[0])
-    nt.links.new(mr.outputs[0],cr.inputs[0])
-    # soft vertical shading on the blue (lighter at the top), like the real can
-    g=nt.nodes.new("ShaderNodeMix"); g.data_type='RGBA'; g.blend_type='MULTIPLY'; g.inputs[0].default_value=1.0
-    gr=nt.nodes.new("ShaderNodeMapRange"); gr.inputs["To Min"].default_value=0.8; gr.inputs["To Max"].default_value=1.12; L(sp.outputs["Z"],gr.inputs[0])
-    cb=nt.nodes.new("ShaderNodeCombineXYZ"); [L(gr.outputs[0],cb.inputs[k]) for k in range(3)]
-    L(cr.outputs[0],g.inputs[6]); L(cb.outputs[0],g.inputs[7]); L(g.outputs[2],b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value=0.75; b.inputs["Roughness"].default_value=0.22; b.inputs["Coat Weight"].default_value=0.5
+    tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["Generated"],sp.inputs[0])
+    sx=nt.nodes.new("ShaderNodeMath"); sx.operation='SUBTRACT'; sx.inputs[1].default_value=0.5; L(sp.outputs["X"],sx.inputs[0])
+    sy=nt.nodes.new("ShaderNodeMath"); sy.operation='SUBTRACT'; sy.inputs[1].default_value=0.5; L(sp.outputs["Y"],sy.inputs[0])
+    at=nt.nodes.new("ShaderNodeMath"); at.operation='ARCTAN2'; L(sy.outputs[0],at.inputs[0]); L(sx.outputs[0],at.inputs[1])
+    u=nt.nodes.new("ShaderNodeMath"); u.operation='MULTIPLY_ADD'; u.inputs[1].default_value=1/(2*math.pi); u.inputs[2].default_value=0.5; L(at.outputs[0],u.inputs[0])
+    cb=nt.nodes.new("ShaderNodeCombineXYZ"); L(u.outputs[0],cb.inputs[0]); L(sp.outputs["Z"],cb.inputs[1])
+    tx=nt.nodes.new("ShaderNodeTexImage"); tx.image=bpy.data.images.load(os.path.join(XD,"assets","label.png")); tx.extension='EXTEND'
+    L(cb.outputs[0],tx.inputs[0]); L(tx.outputs["Color"],b.inputs["Base Color"])
     return m
 SLV=sleeve_mat("canS")
 def ecan(name,loc,big=False,rot=(0,0,0),open_=False,s=1.0):
