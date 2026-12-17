@@ -61,8 +61,8 @@ CO2=pm("co2G",(0.42,0.42,0.45),0.4,coat=0.3)
 BUB=pm("bubM",(0.97,0.99,1.0),0.0,trans=1.0,ior=1.33)
 GOLD=ramp_mat("fishS",[(0.0,(1.0,0.72,0.40)),(0.30,(0.95,0.34,0.02)),(0.7,(0.85,0.20,0.0)),(1.0,(0.60,0.08,0.0))],rough=0.35,coat=0.35,sss=0.06,scales=26,lo=-0.19,hi=0.19)
 GFIN=fin_mat("finM",(1.0,0.45,0.10))
-DOLS=ramp_mat("dolS",[(0.0,(0.88,0.88,0.88)),(0.40,(0.70,0.73,0.77)),(0.55,(0.30,0.34,0.40)),(1.0,(0.17,0.20,0.25))],rough=0.28,coat=0.8,sss=0.05,lo=-0.16,hi=0.16)
-SHKS=ramp_mat("shkS",[(0.0,(0.90,0.90,0.88)),(0.42,(0.84,0.84,0.82)),(0.50,(0.36,0.40,0.46)),(1.0,(0.22,0.25,0.31))],rough=0.45,coat=0.3,sss=0.05,lo=-0.15,hi=0.15,spots=0.06)
+DOLS=ramp_mat("dolS",[(0.0,(0.82,0.82,0.82)),(0.40,(0.55,0.58,0.62)),(0.52,(0.20,0.23,0.28)),(1.0,(0.10,0.12,0.15))],rough=0.3,coat=0.35,sss=0.05,lo=-0.16,hi=0.16)
+SHKS=ramp_mat("shkS",[(0.0,(0.86,0.86,0.84)),(0.42,(0.78,0.78,0.76)),(0.50,(0.26,0.29,0.34)),(1.0,(0.14,0.16,0.20))],rough=0.45,coat=0.2,sss=0.05,lo=-0.15,hi=0.15,spots=0.06)
 # ---------------- swimmer bodies ----------------
 def interp(tab,t):
     for (a,va),(b,vb) in zip(tab[:-1],tab[1:]):
@@ -130,7 +130,8 @@ def goldfish(name,loc,rz=0.0,s=1.0,mouth=0.0,gill=0.0,look=(0,0),bend=0.0,cut=0.
             fin(name+"pel%d"%sd,[(0,0),(-0.04,-0.10),(-0.12,-0.09),(-0.08,0.0)],GFIN,th=0.008,root=root,loc=(-0.02,sd*0.05,-0.14),rot=(sd*0.3,0,0))
         fin(name+"anal",[(0,0),(-0.05,-0.09),(-0.13,-0.07),(-0.14,0.0)],GFIN,th=0.008,root=root,loc=(-0.20,0,-0.10))
     # eyes
-    for sd in (-1,1): eye(root,(0.33,sd*0.068,0.055),0.042,look=look,side=sd)
+    for sd in (-1,1):
+        if not (cut>0 and sd<0): eye(root,(0.33,sd*0.058,0.055),0.04,look=look,side=sd)
     # mouth: lip ring at the nose that opens into a dark hole
     mo=0.012+0.035*mouth
     lip=lathe_m(name+"lip",[(0.0,mo),(0.01,mo+0.018),(0.03,mo+0.02),(0.04,mo+0.008)],GOLD,ax='X',seg=32); lip.parent=root; lip.location=(0.49,0,0.0); lip.scale=(1,1.0,0.8)
@@ -170,7 +171,7 @@ def goldfish(name,loc,rz=0.0,s=1.0,mouth=0.0,gill=0.0,look=(0,0),bend=0.0,cut=0.
         for ob in [b]+[o for o in root.children_recursive if o.name.startswith(name+"op-1") or o.name.startswith(name+"lip")]:
             bo=ob.modifiers.new("cut","BOOLEAN"); bo.operation='DIFFERENCE'; bo.object=c; bo.solver='EXACT'; ob.modifiers.move(len(ob.modifiers)-1,0)
         # inside: mouth channel (dark) running back to the gill chamber, flesh around it
-        tube(name+"chan",[(0.47,-0.002,0.0),(0.36,-0.002,0.0),(0.24,-0.002,-0.01),(0.17,-0.002,0.0)],0.05,CAV,parent=root)
+        tube(name+"chan",[(0.46,0.045,0.0),(0.36,0.045,0.0),(0.24,0.045,-0.01),(0.17,0.045,0.0)],0.042,CAV,parent=root)
         gills(root,(0.17,-0.02,0.0),k=0.12)
     return root
 def gills(root,c,k=0.12,n=4,fil=16):
@@ -244,7 +245,7 @@ def aquarium(c=(0,0,0),w=6.0,d=3.0,h=3.6,lvl=0.9):
             a=j*0.9; hgt=1.4+0.6*rr.random(); pts=[(cx+px+0.08*math.cos(a)+0.12*math.sin(q*1.7+a)*q,cy+py+0.08*math.sin(a),cz+0.15+hgt*q) for q in (0,0.25,0.5,0.75,1.0)]
             tube("leaf%d%d"%(k,j),pts,0.045,PL,taper=[1,0.9,0.75,0.5,0.15])
     return wl
-def underwater(k=1.0,deep=False):
+def underwater(k=1.0,deep=False,floor=True):
     """close-ups happen inside the aquarium: sand floor, plants and stones behind (out of focus), blue-green water light"""
     d=bpy.data.objects.get('dome')
     if d: d.hide_render=True
@@ -253,6 +254,7 @@ def underwater(k=1.0,deep=False):
     l=light('AREA',(-2.0,-1.5,4.5),340*k,(1.0,0.96,0.86),size=2.5); aim(l,(0,0,0))      # sun from above through the water
     l=light('AREA',(2.6,-2.4,0.6),150*k,(0.6,0.85,1.0),size=2.0); aim(l,(0,0,0))        # cool fill
     l=light('AREA',(0.5,3.0,1.6),320*k,(0.75,0.95,1.0),size=1.5); aim(l,(0,0,0))        # rim
+    if not floor: return
     SAND=pm("sandU",(0.50,0.40,0.26),0.9,bumps=(('noise',60,0.4,None),))
     sbm=bmesh.new(); bmesh.ops.create_grid(sbm,x_segments=80,y_segments=60,size=1.0)
     for v in sbm.verts: v.co.x*=7; v.co.y=v.co.y*5+2.5; v.co.z=-1.0+0.05*math.sin(v.co.x*1.7)*math.cos(v.co.y*2.2)+0.02*random.random()
@@ -288,11 +290,13 @@ def arrow3(p0,p1,m=FLOWB,r=0.02):
     cone=lathe_m("arh",[(0,r*2.6),(L_*0.3,0.0)],m,seg=24); cone.location=tuple(p0+dn*L_*0.7)
     cone.rotation_euler=Vector((0,0,1)).rotation_difference(dn).to_euler()
 def jar(name,loc,fill,col=(0.25,0.55,1.0),h=1.4,r=0.42):
-    G=pm("jarG",(0.95,0.98,1.0),0.03,trans=1.0,ior=1.04)
-    lathe_m(name+"g",[(0,0.0),(0,r*0.9),(0.04,r),(h,r)],G,loc=loc,seg=48,close=False).modifiers.new("t","SOLIDIFY").thickness=0.025
+    G=bpy.data.materials.get("jarG") or pm("jarG",(0.96,0.99,1.0),0.02,trans=1.0,ior=1.45)
+    jg=lathe_m(name+"g",[(0,0.0),(0,r),(h,r),(h,r-0.025),(0.035,r-0.025),(0.035,0.0)],G,loc=loc,seg=64)   # one closed glass solid: wall + base
+    jg.modifiers.new("e","EDGE_SPLIT").split_angle=math.radians(30)
     if fill>0.01:
         L=pm("liqB",col,0.25)
-        lathe_m(name+"l",[(0.03,0.0),(0.03,r-0.03),(0.03+(h-0.1)*fill,r-0.03),(0.03+(h-0.1)*fill,0.0)],L,loc=loc,seg=48)
+        jl=lathe_m(name+"l",[(0.04,0.0),(0.04,r-0.03),(0.04+(h-0.1)*fill,r-0.03),(0.04+(h-0.1)*fill,0.0)],L,loc=loc,seg=48)
+        jl.modifiers.new("e","EDGE_SPLIT").split_angle=math.radians(30)
 def toy_person(loc,s=1.0,mouth=0.4):
     """small cute toy figure (wooden peg doll style): body, head, face, breathing out a little air puff"""
     SK=pm("toySk",(0.92,0.70,0.55),0.4,sss=0.3); SH=pm("toyB",(0.20,0.45,0.85),0.45,coat=0.3)
@@ -337,7 +341,7 @@ elif SCN==6:    # the pump, cut open: water in at the mouth, through the gills, 
     flow_dots(path,U*3.0,n=22,r=0.02)
     cp=lerp((0.35,-1.35,0.45),(0.25,-1.05,0.28),eo(U)); camera(cp,(0.22,0,0.0),lens=42,fstop=4.0)
 elif SCN in (7,8):    # macro on one gill arch: a comb of red filaments full of thin blood tubes, like a sieve; oxygen caught, waste out
-    underwater(0.9,deep=True)
+    underwater(0.9,deep=True,floor=False)
     root=bpy.data.objects.new("gr",None); bpy.context.collection.objects.link(root)
     k=1.0; ARCH=pm("archP",(0.92,0.72,0.70),0.4,sss=0.3)
     pts=[(0.0,0,0.9*math.sin(math.radians(v))) for v in (-70,-45,-20,0,20,45,70)]
@@ -406,6 +410,8 @@ def clear_shadows():
         lp=nt.nodes.new("ShaderNodeLightPath"); tr=nt.nodes.new("ShaderNodeBsdfTransparent"); mx=nt.nodes.new("ShaderNodeMixShader")
         nt.links.new(lp.outputs["Is Shadow Ray"],mx.inputs[0]); nt.links.new(src,mx.inputs[1]); nt.links.new(tr.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],out.inputs["Surface"])
 finish(); clear_shadows()
+_d=bpy.data.objects.get('dome')
+if _d: _d.visible_transmission=True   # glass and water see the backdrop behind them, not the black world
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)
 S.camera.data.clip_start=0.01
