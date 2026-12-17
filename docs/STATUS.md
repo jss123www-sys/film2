@@ -37,7 +37,12 @@ Line B of Levi's channel the.dan.studio: Blender-from-Python 3D explainer shorts
 - Settings: render 15 fps, compose 30 fps. Stills/samples RES 60 smp 16; finals RES 70 smp 20 (LITE). ~30 s/frame at sample settings for acne.
 - Voice: ElevenLabs "EILAI - FRIENDLY" (5ZuCTWWvxNUUVgzchR0n), eleven_v4, one take; signed URLs expire ~2 h -> fetch-voice the same hour; STT-check every take.
   Flows: acne ZXABel7BmaFIgX0Ca6Hc, fish CoFf7zknufTZPOckM1tc.
-- Follow card: no arrow, "כל יום משהו חדש / תעקבו" + red pill pressed on the spoken "תעקבו"; voice reused from escal/voice_v3.mp3.
+- FOLLOW POP-UP (Levi approved 17.12 night; REPLACES the old follow card in ALL videos incl. fish + the queue): common/follow_pop.py (PIL+raqm, Rubik Bold in common/fonts/Rubik.ttf).
+  Once per video at ~55-65% in, at a sentence gap; narration keeps playing (no pause/freeze/blur, no inserted voice line), overlay on the running video. 1.5 s, centre (540,1080) on 1080x1920.
+  Pill 400x112 (r=56), shadow black a100, 8 px down, blur 10, drawn at 3x + LANCZOS. Red #FE2C55, white "תעקבו" Rubik Bold 58, white plus 34 px stroke 9 LEFT of text, gap 22.
+  From t=0.62: grey #3A3A3E, white "עוקב" + tick on the left. Scale 0->1 ease-out-back c=1.70158 over 0-0.30; tap 0.56-0.82 scale*=1-0.10*sin(k*pi); last 0.28 s smoothstep fade + shrink to 65%.
+  No finger/confetti/house/avatar/arrow. SFX pop vol .55 at 0.00 and soft click vol .70 at 0.62 (follow_pop.SFX; ffmpeg adelay+amix normalize=0). Use: FP=FollowPop(); im=FP.apply(im,t-F0).
+  Fish wired (fish/film.py POP_RAW=31.6 -> out 27.65 s; follow line removed from EDL, video 49.3 s). Vest/acne are already delivered: not changed.
 - Artifacts can't be downloaded in the sandbox: still runs push branches; compose pushes the output branch; fetch with git fetch +refs/heads/B.
 - Every finished video: cover שער.jpg, texts file (pinned comment + TikTok/IG/YT), copy to /mnt/project-files/<topic>/, report to Levi via the thread.
 
