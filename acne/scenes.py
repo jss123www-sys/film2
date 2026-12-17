@@ -162,9 +162,9 @@ def patch(name,on_kind,loc,land=1.0,op=0.0,absorb=0.0,k=1.0):
         pr.append((z+0.025,rr))
     pr=[(zz,rr) for zz,rr in reversed(pr)]
     m=bpy.data.materials.new("patchM"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
-    c=tuple(a+(bb-a)*absorb for a,bb in zip((0.93,0.86,0.72),(0.98,0.97,0.93)))
-    b.inputs["Base Color"].default_value=(*c,1); b.inputs["Roughness"].default_value=0.35; b.inputs["Transmission Weight"].default_value=0.8-0.4*absorb
-    b.inputs["Subsurface Weight"].default_value=0.3; b.inputs["Coat Weight"].default_value=0.3
+    c=tuple(a+(bb-a)*absorb for a,bb in zip((0.95,0.82,0.68),(0.99,0.96,0.90)))
+    b.inputs["Base Color"].default_value=(*c,1); b.inputs["Roughness"].default_value=0.35; b.inputs["Transmission Weight"].default_value=0.25-0.15*absorb
+    b.inputs["Subsurface Weight"].default_value=0.5; b.inputs["Subsurface Radius"].default_value=(1.0,0.7,0.5); b.inputs["Coat Weight"].default_value=0.5
     cap=lathe_m(name+"c",pr,m,seg=64); cap.parent=root; cap.modifiers.new("t","SOLIDIFY").thickness=0.02
     # the patch's own little face sits on its front, above the pimple's face
     ezp=Hh*0.88; re=rf(ezp)+0.03
@@ -287,8 +287,8 @@ elif SCN==4:   # "go on, squeeze me" -- two big fingertips creep in; "no." -- th
     no=next(c for c in CAST if c["id"]=="N2"); after=max(0.0,TV-no["t0"]) if TV>=0 else 0.0
     pimple("pw","white",(0,0,0),op=talk("white"),mood="smug",look=(0,0.4))
     gap=0.85-0.28*ss2(U/0.7)+2.0*ss2(after/0.5)
-    fingertip("fl",(-gap,0,0.5),-1,lift=10); fingertip("fr",(gap,0,0.5),1,lift=10)
-    cp=lerp((0.3,-3.0,1.0),(0.1,-2.4,0.8),eo(U)); camera(cp,(0,0,0.38),lens=32,fstop=3.2)
+    fingertip("fl",(-gap,0,0.36),-1,lift=4); fingertip("fr",(gap,0,0.36),1,lift=4)
+    cp=lerp((0.3,-4.4,1.3),(0.1,-3.8,1.1),eo(U)); camera(cp,(0,0,0.4),lens=30,fstop=3.6)
 elif SCN==5:   # the pimple patch flies in and lands: "I suck you dry overnight." "hey, that's my juice!"
     cheek(); set_lights(c=(0,0,0.3),d=5.0)
     land=ss2((U-0.05)/0.45); ab=ss2((U-0.55)/0.4)
@@ -311,7 +311,7 @@ elif SCN==7:   # salicylic acid: "you again? dissolved." -- drops fall, the whit
         if 0<f<1: q=neck.lerp(top,f)+Vector((0,0,0.25*math.sin(math.pi*f))); drop("d%d"%j,tuple(q),s=0.04)
     if melt>0.05:   # the drops spread on the pimple as a wet sheen
         sph((0,0,0.62*(1-0.35*melt)*(1-0.45*melt)*0.92),(0.30,0.30,0.05),pm("dropS2",(0.95,0.85,0.55),0.03,trans=0.8,ior=1.33),20)
-    cp=lerp((0.9,-3.2,1.3),(0.5,-2.6,1.0),eo(U)); camera(cp,(0.35,0,0.5),lens=40,fstop=3.6)
+    cp=lerp((1.0,-3.9,1.4),(0.75,-3.4,1.15),eo(U)); camera(cp,(0.6,0,0.55),lens=38,fstop=4.0)
 elif SCN==8:   # benzoyl peroxide: "I'm red, swollen and full of bacteria." -- one dot, bacteria gone
     cheek(); set_lights(c=(0,0,0.4),d=5.5)
     z_=next(c for c in CAST if c["id"]=="Z"); n5=next(c for c in CAST if c["id"]=="N5")
@@ -331,7 +331,7 @@ elif SCN==9:   # "where are the tiny bumps?" -- stuck under the skin; retinol pu
     tiny_cluster("pt",(0,0.1,0),k=1.8,ops=(talk("tiny"),)*3,rise=rise,mood="sad")
     arrive=0.0 if TV<0 else ss2((TV-t2["t0"]+0.8)/0.8)
     serum("rs",(1.7-0.5*arrive,0.25,0.0),op=talk("ret"),mood="happy",press=ss2((TV-t2["t0"]-0.6)/0.2)*(1-ss2((TV-t2["t0"]-1.0)/0.2)) if TV>=0 else 0.0,rz=math.radians(-25))
-    cp=lerp((-0.5,-2.4,1.1),(0.2,-1.9,0.75),eo(U)); camera(cp,(0.25,0.1,0.22),lens=42,fstop=3.0)
+    cp=lerp((-0.3,-3.6,1.3),(0.45,-3.1,1.0),eo(U)); camera(cp,(0.5,0.1,0.32),lens=38,fstop=3.6)
 elif SCN==10:  # the deep one: "no cream reaches me." -- cream bounces off; the dermatologist steps in
     cheek(); set_lights(c=(0,0,0.3),d=6.0)
     n8=next(c for c in CAST if c["id"]=="N8"); tn=(TV-n8["t0"]) if TV>=0 else 99
@@ -349,7 +349,7 @@ elif SCN==11:  # every pimple has its own fix: all of them with their products
     dropper("ds",(X5[0]+0.4,1.3,0),op=0,mood="happy",rz=math.radians(-10)); cream_tube("bt",(X5[2]+0.5,1.4,0),mood="happy",rz=math.radians(-10))
     serum("rs",(X5[3]+0.4,1.4,0),mood="happy"); doctor("doc",(X5[4]+0.6,1.5,0),wave=0.5)
     patch("pp","white",(X5[1]-0.1,1.5,0.02),land=1.0,k=0.5)
-    x=-2.6+5.4*ss2(U); camera((x*0.9,-3.9,1.5),(x,0.7,0.45),lens=30,fstop=4.0)
+    x=-2.6+5.4*ss2(U); camera((x*0.9,-4.8,2.1),(x,0.7,0.7),lens=30,fstop=4.5)
 elif SCN==12:  # the whisper: "one little squeeze won't hurt..." -- the fingertips creep back in (loops to the start)
     cheek(); set_lights(c=(0,0,0.3),d=4.5)
     pimple("pw","white",(0,0,0),op=0.6*talk("white"),mood="smug",look=(0,0.4))
