@@ -9,7 +9,7 @@ AD=os.path.dirname(os.path.abspath(__file__)); GDIR=os.path.join(AD,'..','goose'
 _g=open(os.path.join(GDIR,'scenes.py')).read()
 _gh=_g.rsplit("\n# ---------------- scenes ----------------",1)[0].replace("GD=os.path.dirname(os.path.abspath(__file__))","GD=%r"%GDIR)
 exec(_gh)
-GLOSS_OK=GLOSS_OK+("inflam","defC","defN","pusM","germD","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
+GLOSS_OK=GLOSS_OK+("soapM","foamM","dropW","pillowC","phoneB","phoneS","inflam","defC","defN","pusM","germD","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
 random.seed(5)
 TV=float(os.environ.get("TV","-1"))           # time in the voice track (s), -1 during the follow card
 CAST=json.load(open(os.path.join(AD,'cast.json')))
@@ -352,6 +352,49 @@ elif SCN in (13,14):  # bacteria live on everyone's skin, also in the pores; the
             sph((x,-0.04,z),(0.05,0.035,0.045),col,18); sph((x+0.012,-0.06,z+0.01),(0.018,0.012,0.016),pm("defN",(0.48,0.30,0.62),0.4),10)
     if SCN==13: cp=lerp((-0.2,-4.4,0.6),(0.05,-2.6,-0.1),eo(U)); camera(cp,lerp((0,0.4,-0.2),(0,0.4,-0.5),eo(U)),lens=40,fstop=6.0)
     else: cp=lerp((0.15,-2.5,0.0),(0.05,-2.0,-0.05),eo(U)); camera(cp,(0.0,0.4,-0.45),lens=40,fstop=6.0)
+elif SCN==15:  # what helps: mostly hormones in the teen years, but habits help -- wash gently, fresh pillowcase, wipe the phone, hands off
+    cheek(); set_lights(c=(0,0,0.3),d=6.0)
+    nb=next(c for c in CAST if c["id"]=="N8b"); tz=(TV-nb["t0"]) if TV>=0 else U*12.0
+    if tz<5.3:      # the whole gang listens: hormones (a slow pulse of pink on all of them), then 'habits help' and they cheer up
+        o=ops_now(); happy=ss2((tz-4.2)/0.6)
+        lineup([0]*5,["happy" if happy>0.5 else m for m in ["sad","sad","angry","sad","sleepy"]],look=(0,0.3))
+        x=-1.6+3.2*ss2(tz/5.3); camera((x*0.9,-4.6,1.6),(x,0.2,0.4),lens=30,fstop=4.0)
+    elif tz<7.75:   # wash gently: a soap bar glides over, foam and bubbles cover the cheek, water drops roll
+        f=ss2((tz-5.3)/2.3)
+        pimple("pw","white",(0,0,0),k=1.0-0.15*f,op=0,mood="happy",look=(0.3,0.5))
+        SO=pm("soapM",(0.95,0.80,0.88),0.25,sss=0.6,sss_rad=(1,0.8,0.9),coat=0.4)
+        sb=box("soap",(wv(1.6,-1.2,f),-0.1,0.18),(0.9,0.55,0.32),SO,0.14,rot=(0,0,0.2)); 
+        FO=pm("foamM",(0.98,0.98,1.0),0.35,sss=0.6,sss_rad=(1,1,1))
+        rr=random.Random(4)
+        for i in range(int(60*f)):
+            a_=rr.uniform(0,2*math.pi); r_=rr.uniform(0.3,1.6); sz=rr.uniform(0.04,0.12)
+            sph((r_*math.cos(a_),r_*math.sin(a_)*0.8,0.03+sz*0.6),(sz,sz,sz*0.8),FO,12)
+        for i in range(10):
+            g=((tz*0.8+i/10)%1.0); sph((-0.8+0.18*i,-0.6,0.9-0.85*g),(0.03,0.03,0.045),pm("dropW",(0.9,0.95,1.0),0.02,trans=1.0,ior=1.33),12)
+        camera(lerp((0.6,-2.8,1.3),(0.2,-2.3,1.0),eo(f)),(0,0,0.35),lens=38,fstop=3.6)
+    elif tz<9.1:    # change the pillowcase: a fresh striped pillow lands softly next to them
+        f=ss2((tz-7.75)/0.9)
+        pimple("pw","white",(-0.9,0.3,0),op=0,mood="happy",look=(0.5,0.4)); pimple("pr","red",(0.9,0.5,0),k=0.85,op=0,mood="happy",look=(-0.4,0.4),tint=(0.86,0.45,0.38))
+        PC=bpy.data.materials.new("pillowC"); PC.use_nodes=True; nt=PC.node_tree; bb=nt.nodes["Principled BSDF"]
+        tc=nt.nodes.new("ShaderNodeTexCoord"); wv_=nt.nodes.new("ShaderNodeTexWave"); wv_.bands_direction='X'; wv_.inputs["Scale"].default_value=3.0; nt.links.new(tc.outputs["Object"],wv_.inputs["Vector"])
+        cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.interpolation='CONSTANT'; cr.color_ramp.elements[0].color=(0.95,0.95,0.97,1); cr.color_ramp.elements[1].position=0.75; cr.color_ramp.elements[1].color=(0.35,0.55,0.85,1)
+        nt.links.new(wv_.outputs["Fac"],cr.inputs[0]); nt.links.new(cr.outputs[0],bb.inputs["Base Color"]); bb.inputs["Roughness"].default_value=0.85; bb.inputs["Sheen Weight"].default_value=0.6
+        nzp=nt.nodes.new("ShaderNodeTexNoise"); nzp.inputs["Scale"].default_value=60; nt.links.new(tc.outputs["Object"],nzp.inputs[0]); bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.2; nt.links.new(nzp.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs[0],bb.inputs["Normal"])
+        pl=sph((0,1.2,0.35+1.6*(1-f)**2),(1.0,0.6,0.32*(0.85+0.15*f)),PC,40)
+        camera(lerp((0.3,-3.0,1.5),(0.1,-2.6,1.3),eo(f)),(0,0.6,0.4),lens=34,fstop=4.0)
+    elif tz<10.5:   # wipe the phone: a cloth sweeps across a small phone screen, a sparkle where it passed
+        f=ss2((tz-9.1)/1.2)
+        pimple("pt","black",(-1.1,0.4,0),op=0,mood="happy",look=(0.6,0.3))
+        PH=pm("phoneB",(0.03,0.03,0.035),0.3,coat=0.6); SC=pm("phoneS",(0.10,0.18,0.28),0.15,coat=0.8)
+        box("phone",(0.5,0.3,0.06),(0.9,1.8,0.1),PH,0.12,rot=(0,0,0.25)); box("phoneScr",(0.5,0.3,0.115),(0.8,1.66,0.01),SC,0.08,rot=(0,0,0.25))
+        CL=pm("clothM",(0.35,0.75,0.85),0.9,bumps=(('noise',80,0.5,None),))
+        box("cloth",(wv(1.4,-0.3,f),wv(0.9,-0.2,f),0.16),(0.7,0.55,0.08),CL,0.05,rot=(0.1,0.05,0.4))
+        camera(lerp((0.9,-2.2,2.3),(0.6,-1.8,2.0),eo(f)),(0.4,0.3,0.1),lens=34,fstop=4.0)
+    else:           # hands off the face: the fingertip comes close, stops, and pulls back; the pimple smiles
+        f=ss2((tz-10.5)/0.6); back=ss2((tz-11.3)/0.6)
+        pimple("pw","white",(0,0,0),op=0,mood=("happy" if back>0.5 else "sad"),look=(0.5,0.5))
+        gap=1.6-0.85*f+1.2*back; fingertip("fr",(gap,0,0.5),1,lift=10)
+        camera(lerp((0.2,-2.9,1.0),(0.1,-2.5,0.85),eo(U)),(0.2,0,0.38),lens=32,fstop=3.4)
 elif SCN==4:   # "go on, squeeze me" -- two big fingertips creep in; "no." -- they pull back
     cheek(); set_lights(c=(0,0,0.3),d=5.0)
     no=next(c for c in CAST if c["id"]=="N2"); after=max(0.0,TV-no["t0"]) if TV>=0 else 0.0
