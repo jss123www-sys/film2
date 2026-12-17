@@ -273,18 +273,22 @@ elif SCN==8:   # from behind: the white back plate only bulges a little; nothing
 elif SCN==10:  # "and doesn't let it go on": back on the range -- the squashed bullet sits in the bullseye, the dummy is untouched
     range_hall(); dummy_vest(60,hit=1.0); target_light()
     cp=lerp((3.6,49.0,5.6),(1.8,52.6,4.6),eo(U)); camera(cp,(0.0,59.2,4.1),lens=38,fstop=5.6)
-elif SCN==9:   # payoff: a hand folds a sheet of the same fabric in two, like a napkin
+elif SCN==9:   # payoff: "this is not steel armour" (a steel plate), "it is cloth" (a hand folds the fabric in two), "and still the bullet stops in it"
     desk(); lights(0.75); desk_props(0,0,skip=('phone',))
-    th=math.radians(165*eo(U/0.85))
+    STEEL=metal(pm("steelP",(0.50,0.52,0.55),0.42,bumps=(('noise',260,0.25,None),)),1.0)
+    plate=box("steelplate",(-0.2,-2.6,0.09),(2.7,1.5,0.18),STEEL,0.05)
+    th=math.radians(165*eo((U-0.34)/0.34))
     box("ksA",(-0.75,0,0.015),(1.5,2.4,0.03),KEV,0.0)
     hinge=bpy.data.objects.new("hinge",None); bpy.context.collection.objects.link(hinge); hinge.location=(0,0,0.015); hinge.rotation_euler=(0,-th,0)
     sB=box("ksB",(0.75,0,0),(1.5,2.4,0.03),KEV,0.0); sB.parent=hinge; sB.location=(0.75,0,0)
     tip=Vector((1.5*math.cos(th),0.9,0.015+1.5*math.sin(th)))
     FISTL={'index':(40,50,30),'middle':(42,52,30),'ring':(44,52,30),'pinky':(46,50,28)}
     root,arm,me=hand("h",'right',(0.6,-0.4,0),rot=FLAT,curl=FISTL,thumb=(40,30,20))
-    root.location=tuple(tip+Vector((0,0,1.6))); pinch_at(root,arm,tuple(tip+Vector((0,0,0.04)))); arm_sleeve(arm,me,(0.12,0.16,0.26),L=4)
-    bullet((-2.4,-1.2,0.12),rot=(0,math.radians(90),0.4),s=4.0,mush=1.0)
-    cp=lerp((0.3,6.6,4.8),(-0.1,5.8,4.0),eo(U)); camera(cp,(-0.6,0.0,0.5),lens=40,fstop=5.0)
+    hz=1.6+3.2*(1-eo(min(1,U/0.34)))*(1 if U<0.34 else 0)   # the hand waits out of frame while the plate is shown
+    root.location=tuple(tip+Vector((0,0,hz))); pinch_at(root,arm,tuple(tip+Vector((0,0,0.04)))); arm_sleeve(arm,me,(0.12,0.16,0.26),L=4)
+    if U>0.56:   # the mushroomed bullet drops onto the folded cloth and stays
+        fz=0.12+1.6*(1-eo((U-0.56)/0.12)); bullet((-0.25,0.2,fz),rot=(0,math.radians(90),0.4),s=4.0,mush=1.0)
+    cp=lerp((0.3,6.2,4.6),(-0.1,5.6,4.0),eo(U)); camera(cp,(-0.4,-0.6,0.5),lens=36,fstop=5.0)
 finish()
 if os.environ.get("DBGCAM"):
     v=[float(t) for t in os.environ["DBGCAM"].split(",")]; camera(Vector(v[0:3]),Vector(v[3:6]),lens=v[6] if len(v)>6 else 35,fstop=8)

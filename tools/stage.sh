@@ -9,7 +9,7 @@ set -euo pipefail
 REPO=jss123www-sys/film2; OUT=${OUT:-/mnt/project-files}; W=repos/$REPO/actions/workflows
 inputs(){ for kv in "$@"; do printf -- "-f\ninputs[%s]=%s\n" "${kv%%=*}" "${kv#*=}"; done; }
 dispatch(){ local wf=$1; shift; local before; before=$(gh api "$W/$wf/runs?per_page=1" -q '.workflow_runs[0].id // 0')
-  mapfile -t A < <(inputs "$@"); gh api -X POST "$W/$wf/dispatches" -f ref=main "${A[@]}" >/dev/null
+  mapfile -t A < <(inputs "$@"); gh api -X POST "$W/$wf/dispatches" -f ref="${REF:-main}" "${A[@]}" >/dev/null
   for i in $(seq 1 30); do sleep 4; local id; id=$(gh api "$W/$wf/runs?per_page=1" -q '.workflow_runs[0].id'); [ "$id" != "$before" ] && { echo "$id"; return; }; done; echo "no run started" >&2; exit 1; }
 waitrun(){ while :; do local s; s=$(gh api repos/$REPO/actions/runs/$1 -q '.status+" "+(.conclusion // "")'); [[ $s == completed* ]] && { echo "$1 $s"; return; }; sleep 30; done; }
 fetchb(){ local b=$1 dst=$2; local g=${GITDIR:-/home/claude/film2}; git -C "$g" fetch -q --depth 1 origin "+refs/heads/$b:refs/remotes/origin/$b"; mkdir -p "$dst"; git -C "$g" archive "origin/$b" | tar -x -C "$dst"; echo "$dst"; }

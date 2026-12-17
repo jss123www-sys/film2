@@ -2,7 +2,7 @@
 # the follow line from escal/voice_v3 inserted after "חזקים מפלדה."). Voice sped up by SP in compose.
 import os, json, runpy
 HERE=os.path.dirname(os.path.abspath(__file__))
-RFPS=15; SP=1.15; FOLLOW=(21.15,24.3); FAT=17.05; END=36.8; GAPMAX=0.26; KEEP=0.11
+RFPS=15; SP=1.15; FOLLOW=(21.15,24.3); FAT=17.29; END=37.64; GAPMAX=0.26; KEEP=0.11
 W=json.load(open(os.path.join(HERE,'words_v1.json')))
 def _voice(a,b):
     ws=[w for w in W if w[1]>=a-1e-6 and w[2]<=b+1e-6]; iv=[]; cur=a
@@ -23,9 +23,9 @@ def R(tr):
         if tr<a: return o
     return TOTAL_RAW
 FE=FOLLOW_AT+FOLLOW[1]-FOLLOW[0]
-RAW=[("shot",0,R(4.4),1,0,1),("freeze",R(4.4),R(6.9),2,0,1),("peel",R(6.9),R(11.2),3,0,1),("weave",R(11.2),FE+0.15,4,0,1),
-     ("stretch",FE+0.15,R(21.8),5,0,1),("mush",R(21.8),R(24.8),6,0,1),("stack",R(24.8),R(28.6),7,0,1),("plate",R(28.6),R(30.75),8,0,1),("hit",R(30.75),R(32.4),10,0,1),
-     ("fold",R(32.4),TOTAL_RAW,9,0,1)]
+RAW=[("shot",0,R(4.56),1,0,1),("freeze",R(4.56),R(7.05),2,0,1),("peel",R(7.05),R(11.36),3,0,1),("weave",R(11.36),FE+0.15,4,0,1),
+     ("stretch",FE+0.15,R(22.1),5,0,1),("mush",R(22.1),R(25.04),6,0,1),("stack",R(25.04),R(28.82),7,0,1),("plate",R(28.82),R(31.07),8,0,1),("hit",R(31.07),R(32.72),10,0,1),
+     ("fold",R(32.72),TOTAL_RAW,9,0,1)]
 SHOTS=[(n,(b-a)/SP,s) for n,a,b,s,_,_ in RAW]; UR=[(u0,u1) for *_,u0,u1 in RAW]
 SHOTS[-1]=(SHOTS[-1][0],SHOTS[-1][1]+0.3,SHOTS[-1][2])
 NFR=[int(round(d*RFPS)) for _,d,_ in SHOTS]; START=[sum(NFR[:i]) for i in range(len(SHOTS))]; TOTAL=sum(NFR)

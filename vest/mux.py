@@ -100,7 +100,7 @@ def push(im,name,u):
     big=im.resize((int(W*z),int(H*z)),Image.LANCZOS); x=int((W*z-W)/2); y=int((H*z-H)/2); return big.crop((x,y,x+W,y+H))
 # labels: (shot, from u, to u, text, colour, strike at u)
 LAB=[("shot",0.56,1.0,"300 מטר בשנייה",YEL,None),("peel",0.4,1.0,"שכבות",(255,255,255),None),("weave",0.12,0.55,"קבלר",YEL,None),
-     ("stack",0.3,1.0,"פלסטיק דחוס",(235,235,235),None),("fold",0.05,0.55,"בד",(255,255,255),None)]
+     ("stack",0.3,1.0,"פלסטיק דחוס",(235,235,235),None),("fold",0.1,0.33,"שריון מתכת",(255,255,255),0.26),("fold",0.37,0.57,"בד",YEL,None)]
 _t0,_t1=shot_t("weave"); LAB=[l if l[0]!="weave" else (l[0],l[1],min(l[2],(F0-_t0)/(_t1-_t0)-0.02),*l[3:]) for l in LAB]
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):
