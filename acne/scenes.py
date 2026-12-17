@@ -268,19 +268,33 @@ elif SCN==2:   # the white one, close: "and you treat us all the same? cute."
     o=ops_now(); lineup(o,["smug","smug","angry","sad","sleepy"])
     cp=lerp((-2.55,-2.2,0.75),(-2.85,-1.7,0.62),eo(U)); camera(cp,(-3.2,0.0,0.34),lens=45,fstop=2.4)
 elif SCN==3:   # how every pimple starts: a pore clogs with oil and dead skin
-    section_lights(c=(0,0,-0.5))
-    k=ss2(U/0.85); section_block(bump_x=(0.0,),bump=0.0,w=7.0)
-    # bump at the pore (own mesh): the epidermis is raised by a soft dome as the plug grows
+    section_lights(c=(0,0,-0.5)); studio_world(cam=(0.025,0.07,0.085),refl=(0.30,0.27,0.25))   # same teal backdrop as the cheek shots
+    k=ss2(U/0.85); cap_=ss2((U-0.6)/0.3)
+    section_block(bump_x=(0.0,),bump=0.55*cap_,w=7.0)          # the skin itself rises over the plug (one surface, no separate ball)
     e=follicle("pore",(0.0,0.0,0.02),90,L=1.5,r=0.12,hair_out=0.55,hair_r=0.014)
-    OIL=pm("oilM",(0.95,0.78,0.22),0.2,sss=0.4,sss_rad=(1,0.8,0.3),coat=0.4); FL_M=pm("flake",(0.90,0.87,0.78),0.65,sss=0.2)
+    OIL=pm("oilM",(0.93,0.74,0.20),0.12,sss=0.5,sss_rad=(1,0.8,0.3),coat=0.6)
+    GLAND=pm("glandM",(0.93,0.70,0.30),0.3,sss=0.5,sss_rad=(1,0.7,0.3),coat=0.3)
+    # the oil gland: soft lobes hugging the follicle wall on both sides, where the oil comes from
+    for sx in (-1,1):
+        for j,(dz,rr) in enumerate(((-0.62,0.13),(-0.78,0.15),(-0.94,0.12))):
+            sph((sx*(0.15+0.42*rr),0.03,dz),(0.82*rr,0.07,0.9*rr),GLAND,20)
+        sph((sx*0.11,0.025,-0.70),(0.05,0.04,0.12),GLAND,14)            # short duct into the follicle
+    # the oil fills the pore from the bottom up as ONE glossy plug that hugs the walls
+    top=-1.25+1.22*k
+    prof=[(-1.25,0.0),(-1.25,0.06),(-1.18,0.088)]
+    zz=-1.1
+    while zz<top-0.04: prof.append((zz,0.092+0.006*math.sin(zz*31.0))); zz+=0.06
+    prof+= [(top-0.02,0.08),(top+0.015,0.04),(top+0.025,0.0)]
+    pl=lathe_m("plug",prof,OIL,seg=40,a0=0.0,a1=math.pi,close=False); pl.location=(0,0.012,0)
+    pl.modifiers.new("t","SOLIDIFY").thickness=0.02
+    FL_M=pm("flake",(0.92,0.89,0.80),0.6,sss=0.25)
     rng=random.Random(4)
-    for j in range(int(5+30*k)):
-        z=-0.15-1.1*rng.random()*min(1,k*1.2); x=rng.uniform(-0.07,0.07); s=0.035+0.03*rng.random()
-        sph((x,-0.02,z),(s,s*0.8,s),OIL,12)
-    for j in range(int(2+6*k)):
-        z=-0.05-0.5*rng.random()*k; box("fl%d"%j,(rng.uniform(-0.04,0.04),-0.02,z),(0.21,0.06,0.03),FL_M,0.01,rot=(0,rng.uniform(-0.25,0.25),0))
-    cap_=ss2((U-0.6)/0.3)
-    if cap_>0: sph((0,0.0,0.03+0.10*cap_),(0.16*cap_+0.01,0.12*cap_+0.01,0.10*cap_+0.01),pm("capW",(0.96,0.92,0.78),0.4,sss=0.3),24)
+    for j in range(int(2+7*k)):   # dead-skin flakes: thin curled sheets stuck INSIDE the plug, never wider than the pore
+        z=-0.08-0.55*rng.random()*k
+        if z>top-0.03: continue
+        box("fl%d"%j,(rng.uniform(-0.03,0.03),0.005,z),(0.12,0.05,0.014),FL_M,0.006,rot=(0,rng.uniform(-0.35,0.35),0))
+    if cap_>0:   # the white head: the plug's top bulging into the raised skin, half inside the pore opening
+        sph((0,0.01,0.03+0.05*cap_),(0.13*cap_+0.01,0.10*cap_+0.01,0.075*cap_+0.005),pm("capW",(0.97,0.94,0.84),0.3,sss=0.45,coat=0.3),28)
     cp=lerp((-0.6,-3.6,0.9),(0.15,-2.5,0.35),eo(U)); camera(cp,(0.0,0.4,-0.5),lens=40,fstop=6.0)
 elif SCN==4:   # "go on, squeeze me" -- two big fingertips creep in; "no." -- they pull back
     cheek(); set_lights(c=(0,0,0.3),d=5.0)
@@ -336,11 +350,18 @@ elif SCN==10:  # the deep one: "no cream reaches me." -- cream bounces off; the 
     cheek(); set_lights(c=(0,0,0.3),d=6.0)
     n8=next(c for c in CAST if c["id"]=="N8"); tn=(TV-n8["t0"]) if TV>=0 else 99
     pimple("pd","deep",(0,0.2,0),op=talk("deep"),mood="sleepy",look=(0.5*ss2(tn/0.6),0.1))
-    for j in range(4):     # cream blobs drop and bounce away off the deep one
-        f=(U*1.6-0.12*j)
-        if 0<f<1:
-            x=-0.6+0.4*j+0.9*f*(1 if j%2 else -1); z=0.36+1.2*(1-f)*(1-f)+0.5*abs(math.sin(math.pi*f*2))*f
-            sph((x,-0.1,z),(0.07,0.07,0.06),pm("creamM2",(0.97,0.96,0.93),0.35,sss=0.2),16)
+    Pd=KIND["deep"]; _,rfd=dome_prof(Pd["H"],Pd["R"],F=0.35)
+    def zon(rr):
+        z=0.0
+        for _ in range(40):
+            if rfd(z)>rr: z+=Pd["H"]/40
+        return z
+    for j in range(3):     # cream dollops land on top and slide down the sides: always touching, never floating
+        f=max(0.0,min(1.0,U*1.4-0.25*j))
+        if f<=0: continue
+        sd=(-1,1,-1)[j]; rr=0.05+(Pd["R"]*1.05)*ss2(f); ang=sd*(0.5+0.3*j)
+        x,y=rr*math.cos(ang)*sd,0.2-0.25+rr*math.sin(abs(ang))*-0.6
+        sph((x,0.2-0.18*j*ss2(f),zon(rr)+0.03),(0.09,0.08,0.045+0.02*(1-f)),pm("creamM2",(0.97,0.96,0.93),0.35,sss=0.2),18)
     come=ss2(tn/0.8); doctor("doc",(2.9-1.0*come,0.3,0.0),op=talk("nar") if tn>0 else 0.0,wave=ss2((tn-0.8)/0.4),rz=math.radians(-30))
     cp=lerp((-0.2,-3.9,1.4),(0.6,-3.6,1.3),eo(U)); camera(cp,(0.35+0.5*come,0.2,0.45),lens=32,fstop=3.6)
 elif SCN==11:  # every pimple has its own fix: all of them with their products
