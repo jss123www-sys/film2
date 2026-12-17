@@ -47,7 +47,8 @@ Line B of Levi's channel the.dan.studio: Blender-from-Python 3D explainer shorts
 - PART 2 DONE: frames run 50006985517 (815/815), compose 50021726922 branch acne-p2-final: 54.4 s, 1630 out frames, 0 missing, -15.9 LUFS, TP -1.7.
   Saved /mnt/project-files/acne/פצעונים-חלק-ב.mp4 + שער-חלק-ב.jpg. Texts: /mnt/project-files/acne/תיאורים-ותגובה-נעוצה.md.
 - Both reported to Levi in the line B thread (17.12 ~11:45 Israel); uploads thread posts part 2 first, then part 1. ACNE IS FINISHED on this line.
-- NEXT for the new session: VEST full render (Levi pre-approved after the dummy fix; dummy stills approved 17.12 08:59). Fish stays parked until vest renders.
+- VEST DONE (17.12): frames run 50024819907 (51/51 ok), compose 50031874133 branch vest-final: 33.9 s, 1016 out frames, 0 missing, -16.2 LUFS, TP -1.7. Files in vest/delivery/ (mp4, שער.jpg, texts). Waiting for Levi's OK to hand to uploads thread. FISH is next in prep (parked until now).
+- (old) NEXT for the new session: VEST full render (Levi pre-approved after the dummy fix; dummy stills approved 17.12 08:59). Fish stays parked until vest renders.
 - Then report both to Levi (thread) and hand to the uploads thread: part 2 first, part 1 a few minutes later.
 
 
