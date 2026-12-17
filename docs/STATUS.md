@@ -25,7 +25,7 @@ Line B of Levi's channel the.dan.studio: Blender-from-Python 3D explainer shorts
 2. VEST (vest/, "איך בד עוצר כדור?", 34 s): script, hook, sample approved earlier; Levi 17.12: must read as a bulletproof vest on a range-style target dummy
    with target rings and show the hit; after that fix he approves full render + upload. Dummy stills approved 17.12 08:59. NEXT: full render
    (vest-frames res 70 smp 20, starts 0..500 step 10; vest-compose dur=60 branch vest-final), cover (common/cover.py), texts, hand to uploads thread.
-3. FISH breathing (fish/): PARKED by the 2-videos rule. Script approved (adapted from Professor Of How, 69M), hook 2. Round 4 stills sent and approved 17.12
+3. FISH breathing (fish/): ACTIVE 17.12 evening (Levi: wants it up Fri 18.12 early afternoon, he keeps Shabbat; schedule on Metricool myself after final approval: IG reel + IG TRIAL_REEL + TikTok + YT short). Stills round 5 approved 17.12 ('מקובל ככה'). fish/mux.py rebuilt from vest template (labels, SFX, title 'דג יכול לטבוע?'). NEXT: 10 s sample, then full. (old note:) PARKED by the 2-videos rule. Script approved (adapted from Professor Of How, 69M), hook 2. Round 4 stills sent and approved 17.12
    (real overlapping scales, scale_tex()). Known weak: wide tank shots fish pale through glass, dolphin/shark skin smooth, gill macro plain red comb.
    fish/mux.py is still the XL copy: needs fish labels, SFX, hook title before the 10 s sample. Voice fish/voice_v1.mp3 (56.16 s).
 4. Done and handed to uploads: XL energy drink (xl/), caffeine, 5sec, dig, fingerprint, goosebumps and older.
