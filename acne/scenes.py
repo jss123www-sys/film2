@@ -9,7 +9,7 @@ AD=os.path.dirname(os.path.abspath(__file__)); GDIR=os.path.join(AD,'..','goose'
 _g=open(os.path.join(GDIR,'scenes.py')).read()
 _gh=_g.rsplit("\n# ---------------- scenes ----------------",1)[0].replace("GD=os.path.dirname(os.path.abspath(__file__))","GD=%r"%GDIR)
 exec(_gh)
-GLOSS_OK=GLOSS_OK+("inflam","defC","defN","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
+GLOSS_OK=GLOSS_OK+("inflam","defC","defN","pusM","germD","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
 random.seed(5)
 TV=float(os.environ.get("TV","-1"))           # time in the voice track (s), -1 during the follow card
 CAST=json.load(open(os.path.join(AD,'cast.json')))
@@ -297,44 +297,60 @@ elif SCN==3:   # how every pimple starts: a pore clogs with oil and dead skin
     if cap_>0:   # the white head: the plug's top bulging into the raised skin, half inside the pore opening
         sph((0,0.01,0.03+0.05*cap_),(0.13*cap_+0.01,0.10*cap_+0.01,0.075*cap_+0.005),pm("capW",(0.97,0.94,0.84),0.3,sss=0.45,coat=0.3),28)
     cp=lerp((-0.6,-3.6,0.9),(0.15,-2.5,0.35),eo(U)); camera(cp,(0.0,0.4,-0.5),lens=40,fstop=6.0)
-elif SCN==13:  # the plug traps bacteria inside: they multiply, the body's defenders rush in, the skin swells red
+elif SCN in (13,14):  # bacteria live on everyone's skin, also in the pores; the plug locks them in, they multiply;
+                      # the body sends soldiers, it all swells, and the white pus is dead bacteria and soldiers
     section_lights(c=(0,0,-0.5)); studio_world(cam=(0.025,0.07,0.085),refl=(0.30,0.27,0.25))
-    grow=ss2((U-0.15)/0.45); fight=ss2((U-0.45)/0.3); swell=ss2((U-0.6)/0.35)
-    section_block(bump_x=(0.0,),bump=0.55+0.9*swell,w=7.0)
-    # redness spreading in the skin around the pore (painted on the cut face, part of the skin)
-    if swell>0.02:
-        RD=pm("inflam",(0.85,0.12,0.12),0.5,sss=0.5,sss_rad=(1,0.2,0.2))
-        r_=sph((0,0.002,-0.35),(0.55*swell+0.05,0.004,0.45*swell+0.05),RD,32)
+    if SCN==13: close=ss2((U-0.52)/0.2); grow=ss2((U-0.72)/0.28); fight=0.0; swell=0.0; pus=0.0
+    else: close=1.0; grow=1.0; fight=ss2(U/0.35); swell=ss2((U-0.3)/0.35); pus=ss2((U-0.62)/0.33)
+    section_block(bump_x=(0.0,),bump=0.15+0.4*close+0.9*swell,w=7.0)
+    if swell>0.02:   # soft redness in the skin round the pore: a glow that fades out, painted just in front of the cut face
+        RD=bpy.data.materials.new("inflam"); RD.use_nodes=True; nt=RD.node_tree; bb=nt.nodes["Principled BSDF"]; Lk=nt.links.new
+        bb.inputs["Base Color"].default_value=(0.85,0.10,0.10,1); bb.inputs["Roughness"].default_value=0.5
+        tc=nt.nodes.new("ShaderNodeTexCoord"); vl=nt.nodes.new("ShaderNodeVectorMath"); vl.operation='LENGTH'; Lk(tc.outputs["Object"],vl.inputs[0])
+        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value=0.3; mr.inputs[2].default_value=1.0; mr.inputs[3].default_value=0.75*swell; mr.inputs[4].default_value=0.0
+        Lk(vl.outputs["Value"],mr.inputs[0]); Lk(mr.outputs[0],bb.inputs["Alpha"])
+        sph((0,-0.003,-0.3),(0.75,0.004,0.6),RD,48)
     e=follicle("pore",(0.0,0.0,0.02),90,L=1.5,r=0.12,hair_out=0.55,hair_r=0.014)
     OIL=pm("oilM",(0.93,0.74,0.20),0.12,sss=0.5,sss_rad=(1,0.8,0.3),coat=0.6)
     GLAND=pm("glandM",(0.93,0.70,0.30),0.3,sss=0.5,sss_rad=(1,0.7,0.3),coat=0.3)
     for sx in (-1,1):
         for j,(dz,rr) in enumerate(((-0.62,0.13),(-0.78,0.15),(-0.94,0.12))):
             sph((sx*(0.15+0.42*rr),0.03,dz),(0.82*rr,0.07,0.9*rr),GLAND,20)
+    top=-0.55+0.5*close
     prof=[(-1.25,0.0),(-1.25,0.06),(-1.18,0.088)]
     zz=-1.1
-    while zz<-0.07: prof.append((zz,0.092+0.006*math.sin(zz*31.0))); zz+=0.06
-    prof+=[(-0.05,0.08),(-0.02,0.04),(-0.01,0.0)]
+    while zz<top-0.04: prof.append((zz,0.092+0.006*math.sin(zz*31.0))); zz+=0.06
+    prof+=[(top-0.02,0.08),(top+0.015,0.04),(top+0.025,0.0)]
     pl=lathe_m("plug",prof,OIL,seg=40,a0=0.0,a1=math.pi,close=False); pl.location=(0,0.012,0); pl.modifiers.new("t","SOLIDIFY").thickness=0.02
-    sph((0,0.01,0.08),(0.14,0.11,0.08+0.05*swell),pm("capW",(0.97,0.94,0.84),0.3,sss=0.45,coat=0.3),28)   # the lid: the plug seals the pore
-    # bacteria: few at first, then many, packed inside the plug (cute green rods with bumps, wobbling)
-    rng=random.Random(8); G=pm("germ",(0.25,0.62,0.22),0.4,sss=0.3,sss_rad=(0.5,1,0.4))
-    n=int(3+30*grow); dead=fight
-    for i in range(n):
-        z=-0.15-1.0*rng.random(); x=rng.uniform(-0.06,0.06); s_=0.026*(0.8+0.4*rng.random())*(1-0.55*dead*(i%3==0))
-        w=0.01*math.sin(U*40+i)
-        o=sph((x+w,-0.035,z),(s_*1.5,s_,s_),G,14); o.rotation_euler=(0,rng.uniform(-0.6,0.6),0)
-        for j in range(4): sph((x+w+s_*1.2*math.cos(j*1.6),-0.035-s_*0.6,z+s_*0.8*math.sin(j*1.6)),(s_*0.3,)*3,G,8)
-    # defender cells: pale purple blobs leave the red vessel and climb the follicle toward the bacteria
-    if fight>0:
+    if close>0.02:   # the lid: the plug seals the pore; later it fills white with pus
+        PUS=pm("capW",(0.97,0.94,0.84),0.3,sss=0.45,coat=0.3)
+        sph((0,0.01,0.05+0.03*close),(0.13*close+0.01,0.10*close+0.01,0.06*close+0.03*swell+0.04*pus),PUS,28)
+        if pus>0: sph((0,-0.02,-0.18),(0.075,0.04,0.2*pus+0.01),pm("pusM",(0.96,0.93,0.80),0.35,sss=0.4),20)   # pus filling the top of the pore
+    rng=random.Random(8); G=pm("germ",(0.25,0.62,0.22),0.4,sss=0.3,sss_rad=(0.5,1,0.4)); GD=pm("germD",(0.55,0.58,0.50),0.6)
+    def germ(p,s_,m,rot=0.0):
+        o=sph(p,(s_*1.5,s_,s_),m,14); o.rotation_euler=(0,rot,0)
+        for j in range(4): sph((p[0]+s_*1.2*math.cos(j*1.6),p[1]-s_*0.6,p[2]+s_*0.8*math.sin(j*1.6)),(s_*0.3,)*3,m,8)
+    if SCN==13:   # calm bacteria living on the skin surface, wobbling (they are normal)
+        for i in range(10):
+            x=-2.2+0.48*i+0.05*math.sin(U*6+i)
+            if abs(x)<0.2: continue
+            germ((x,-0.06,0.05+0.035),0.03,G,0.3*math.sin(i))
+    n=int(3+30*grow)
+    for i in range(n):   # inside the pore: few, then many
+        z=-0.15-1.0*rng.random(); x=rng.uniform(-0.06,0.06); w=0.01*math.sin(U*40+i)
+        deadi=pus>0.2 and i%2==0
+        if pus>0.6 and i%3==0: continue
+        germ((x+w,-0.035,z),0.026*(0.8+0.4*rng.random())*(0.8 if deadi else 1.0),GD if deadi else G,rng.uniform(-0.6,0.6))
+    if fight>0:   # the body's soldiers: pale purple cells leave the vessel and climb toward the bacteria
         DF=pm("defC",(0.82,0.70,0.92),0.35,sss=0.5,sss_rad=(0.8,0.6,1.0))
         for i in range(8):
             f=min(1.0,fight*1.3-0.08*i)
             if f<=0: continue
-            x0=-0.6+0.17*i; z0=-1.2
-            x=wv(x0,0.09*(1 if i%2 else -1),f); z=wv(z0,-0.25-0.12*i,f)
-            sph((x,-0.04,z),(0.05,0.035,0.045),DF,18); sph((x+0.012,-0.06,z+0.01),(0.018,0.012,0.016),pm("defN",(0.48,0.30,0.62),0.4),10)
-    cp=lerp((0.1,-2.7,0.25),(0.05,-2.2,-0.15),eo(U)); camera(cp,(0.0,0.4,-0.55),lens=40,fstop=6.0)
+            x=wv(-0.6+0.17*i,0.09*(1 if i%2 else -1),f); z=wv(-1.2,-0.25-0.12*i,f)
+            col=DF if pus<0.5 or i%2 else GD
+            sph((x,-0.04,z),(0.05,0.035,0.045),col,18); sph((x+0.012,-0.06,z+0.01),(0.018,0.012,0.016),pm("defN",(0.48,0.30,0.62),0.4),10)
+    if SCN==13: cp=lerp((-0.2,-4.4,0.6),(0.05,-2.6,-0.1),eo(U)); camera(cp,lerp((0,0.4,-0.2),(0,0.4,-0.5),eo(U)),lens=40,fstop=6.0)
+    else: cp=lerp((0.15,-2.5,0.0),(0.05,-2.0,-0.05),eo(U)); camera(cp,(0.0,0.4,-0.45),lens=40,fstop=6.0)
 elif SCN==4:   # "go on, squeeze me" -- two big fingertips creep in; "no." -- they pull back
     cheek(); set_lights(c=(0,0,0.3),d=5.0)
     no=next(c for c in CAST if c["id"]=="N2"); after=max(0.0,TV-no["t0"]) if TV>=0 else 0.0
