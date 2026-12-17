@@ -29,7 +29,7 @@ def V(te):          # edited time -> voice-track time (-1 inside the follow line
     return END
 FE=FOLLOW_AT+FOLLOW[1]-FOLLOW[0]
 def s(i): return R(C[i]["t0"]-0.12)
-RAW=[("lineup",0,s("W2"),1),("white",s("W2"),s("N1"),2),("pore",s("N1"),s("W3"),3),("squeeze",s("W3"),s("P"),4),
+RAW=[("lineup",0,s("W2"),1),("white",s("W2"),s("N1"),2),("pore",s("N1"),s("N1b"),3),("bact",s("N1b"),s("N1c"),13),("fight",s("N1c"),s("W3"),14),("squeeze",s("W3"),s("P"),4),
      ("patch",s("P"),s("N3"),5),("famous",s("N3"),s("N4"),6),("sal",s("N4"),FE+0.15,7),("benz",FE+0.15,s("N6"),8),
      ("ret",s("N6"),s("D2"),9),("deep",s("D2"),s("N9"),10),("end",s("N9"),s("W6"),11),("whisper",s("W6"),TOTAL_RAW,12)]
 SHOTS=[(n,(b-a)/SP,sc) for n,a,b,sc in RAW]; RA=[a for _,a,_,_ in RAW]
