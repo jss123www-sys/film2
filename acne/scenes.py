@@ -306,10 +306,11 @@ elif SCN in (13,14):  # bacteria live on everyone's skin, also in the pores; the
     if swell>0.02:   # soft redness in the skin round the pore: a glow that fades out, painted just in front of the cut face
         RD=bpy.data.materials.new("inflam"); RD.use_nodes=True; nt=RD.node_tree; bb=nt.nodes["Principled BSDF"]; Lk=nt.links.new
         bb.inputs["Base Color"].default_value=(0.85,0.10,0.10,1); bb.inputs["Roughness"].default_value=0.5
-        tc=nt.nodes.new("ShaderNodeTexCoord"); vl=nt.nodes.new("ShaderNodeVectorMath"); vl.operation='LENGTH'; Lk(tc.outputs["Object"],vl.inputs[0])
-        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value=0.3; mr.inputs[2].default_value=1.0; mr.inputs[3].default_value=0.75*swell; mr.inputs[4].default_value=0.0
+        tc=nt.nodes.new("ShaderNodeTexCoord"); vm=nt.nodes.new("ShaderNodeVectorMath"); vm.operation='MULTIPLY'; vm.inputs[1].default_value=(1,0,1); Lk(tc.outputs["Object"],vm.inputs[0])
+        vl=nt.nodes.new("ShaderNodeVectorMath"); vl.operation='LENGTH'; Lk(vm.outputs[0],vl.inputs[0])
+        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value=0.15; mr.inputs[2].default_value=1.0; mr.inputs[3].default_value=0.55*swell; mr.inputs[4].default_value=0.0
         Lk(vl.outputs["Value"],mr.inputs[0]); Lk(mr.outputs[0],bb.inputs["Alpha"])
-        sph((0,-0.003,-0.3),(0.75,0.004,0.6),RD,48)
+        sph((0,-0.003,-0.42),(0.7,0.004,0.42),RD,48)
     e=follicle("pore",(0.0,0.0,0.02),90,L=1.5,r=0.12,hair_out=0.55,hair_r=0.014)
     OIL=pm("oilM",(0.93,0.74,0.20),0.12,sss=0.5,sss_rad=(1,0.8,0.3),coat=0.6)
     GLAND=pm("glandM",(0.93,0.70,0.30),0.3,sss=0.5,sss_rad=(1,0.7,0.3),coat=0.3)
