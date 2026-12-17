@@ -291,7 +291,7 @@ elif SCN==9:   # payoff: "this is not steel armour" (a thick steel plate), "it i
     hz=1.6+9.0*(1-eo((U-0.32)/0.08))
     root.location=tuple(tip+Vector((0,0,hz))); pinch_at(root,arm,tuple(tip+Vector((0,0,0.04)))); arm_sleeve(arm,me,(0.12,0.16,0.26),L=4)
     if U>0.58:   # the mushroomed bullet drops onto the folded cloth and stays
-        fz=0.10+1.6*(1-eo((U-0.58)/0.1)); bullet((-1.0,0.55,fz),rot=(0,math.radians(90),0.4),s=4.0,mush=1.0)
+        fz=0.10+1.6*(1-eo((U-0.58)/0.1)); bullet((-1.05,1.0,fz),rot=(0,math.radians(90),0.4),s=4.0,mush=1.0)
     cp=lerp((0.3,6.2,4.6),(-0.1,5.6,4.0),eo(U)); camera(cp,(-0.4,-0.4,0.5),lens=36,fstop=5.0)
 finish()
 if os.environ.get("DBGCAM"):
