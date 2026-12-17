@@ -24,7 +24,7 @@ def R(tr):
     return TOTAL_RAW
 FE=FOLLOW_AT+FOLLOW[1]-FOLLOW[0]
 RAW=[("shot",0,R(4.4),1,0,1),("freeze",R(4.4),R(6.9),2,0,1),("peel",R(6.9),R(11.2),3,0,1),("weave",R(11.2),FE+0.15,4,0,1),
-     ("stretch",FE+0.15,R(21.8),5,0,1),("mush",R(21.8),R(24.8),6,0,1),("stack",R(24.8),R(28.6),7,0,1),("plate",R(28.6),R(32.4),8,0,1),
+     ("stretch",FE+0.15,R(21.8),5,0,1),("mush",R(21.8),R(24.8),6,0,1),("stack",R(24.8),R(28.6),7,0,1),("plate",R(28.6),R(30.75),8,0,1),("hit",R(30.75),R(32.4),10,0,1),
      ("fold",R(32.4),TOTAL_RAW,9,0,1)]
 SHOTS=[(n,(b-a)/SP,s) for n,a,b,s,_,_ in RAW]; UR=[(u0,u1) for *_,u0,u1 in RAW]
 SHOTS[-1]=(SHOTS[-1][0],SHOTS[-1][1]+0.3,SHOTS[-1][2])

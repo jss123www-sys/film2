@@ -1,7 +1,7 @@
 # Bulletproof vest ("איך אפוד מגן עוצר כדור"), line B, 15.12.2026. Units: 1 = 10 cm.
 # Adapted from Professor Of How's 3D short (~190M views): bullet in slow motion, the cover peels off, the layers inside,
 # the aramid weave stretches like a net, the bullet mushrooms, the dense plastic back layer stops it.
-# Content safety: the vest hangs on a steel target stand in an indoor range. No person, no body.
+# Content safety: the vest is worn by a rubber range target dummy (Levi 17.12) in an indoor range. No real person, no injury.
 # Library: tapwater set (sky, materials, ribbed cladding, text3d, lathe vessels) on fivesec/caffeine/knuckles.
 # Lighting rule (Levi 15.12): nothing self-lit except real light sources and the muzzle flash.
 import bpy, bmesh, math, os, random
@@ -135,18 +135,77 @@ def stack(depth=0.0,sep=0.15,n=7,plate_bulge=0.0,half=True):
     yf=0.12+n*sep+0.05; o=box("uhmP",(cx,yf+0.2,0),(w,0.4,6),UHM,0.0); _bulge(o,"bp",yf,plate_bulge,rad=1.2)
     return yf
 # ---------------- scenes ----------------
+def ring_fabric(name,col,cz,R=1.1,band=0.22):
+    """vest fabric with a shooting-target print on the chest: black and white rings round a red centre, only on the front"""
+    m=fabric(name,col,scale=40); nt=m.node_tree; L=nt.links.new; b=nt.nodes["Principled BSDF"]
+    base=b.inputs["Base Color"].links[0].from_socket
+    tc=[n for n in nt.nodes if n.type=='TEX_COORD'][0]
+    sub=nt.nodes.new("ShaderNodeVectorMath"); sub.operation='SUBTRACT'; sub.inputs[1].default_value=(0,0,cz); L(tc.outputs["Object"],sub.inputs[0])
+    mul=nt.nodes.new("ShaderNodeVectorMath"); mul.operation='MULTIPLY'; mul.inputs[1].default_value=(1,0,1); L(sub.outputs[0],mul.inputs[0])
+    ln=nt.nodes.new("ShaderNodeVectorMath"); ln.operation='LENGTH'; L(mul.outputs[0],ln.inputs[0])
+    sp=nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["Object"],sp.inputs[0])
+    def math_(op,a,b_=None,v=None):
+        n=nt.nodes.new("ShaderNodeMath"); n.operation=op; L(a,n.inputs[0])
+        if b_ is not None: L(b_,n.inputs[1])
+        if v is not None: n.inputs[1].default_value=v
+        return n.outputs[0]
+    bandv=math_('GREATER_THAN',math_('FRACT',math_('DIVIDE',ln.outputs["Value"],v=band)),v=0.5)
+    inside=math_('MULTIPLY',math_('LESS_THAN',ln.outputs["Value"],v=R),math_('LESS_THAN',sp.outputs["Y"],v=-0.3))
+    centre=math_('LESS_THAN',ln.outputs["Value"],v=0.13)
+    m1=nt.nodes.new("ShaderNodeMix"); m1.data_type='RGBA'; m1.inputs[6].default_value=(0.03,0.03,0.035,1); m1.inputs[7].default_value=(0.80,0.79,0.74,1); L(bandv,m1.inputs[0])
+    m2=nt.nodes.new("ShaderNodeMix"); m2.data_type='RGBA'; L(m1.outputs[2],m2.inputs[6]); m2.inputs[7].default_value=(0.75,0.06,0.04,1); L(centre,m2.inputs[0])
+    m3=nt.nodes.new("ShaderNodeMix"); m3.data_type='RGBA'; L(base,m3.inputs[6]); L(m2.outputs[2],m3.inputs[7]); L(math_('MULTIPLY',inside,v=0.93),m3.inputs[0])
+    L(m3.outputs[2],b.inputs["Base Color"]); return m
+DUMMY=pm("dummyM",(0.55,0.44,0.31),0.62,sss=0.08,bumps=(('noise',40,0.25,None),('voro',260,0.12,None),('noise',900,0.15,None)))
+def dummy_vest(y,cz=3.6,vest=True,hit=0.0):
+    """a range target dummy: rubber torso, shoulders, neck and a blank head on a steel post, wearing a real soft-armour vest
+    (wraps round the body, padded shoulder straps, side straps, webbing rows) with target rings printed on the chest;
+    hit>0: the squashed bullet sits in the bullseye with a small dent round it"""
+    z0=cz-3.3; SQ=0.55
+    st=STEELP
+    box("dbase",(0,y,0.08),(2.8,2.2,0.16),st,0.05); cyl((0,y,(z0+0.16)/2),0.16,z0,st,seg=20)
+    prof=[(0.0,0.0),(0.0,1.15),(0.06,1.42),(0.4,1.58),(1.3,1.42),(2.4,1.66),(3.3,1.80),(4.2,1.94),(4.6,1.90),(4.95,1.55),(5.12,1.0),(5.2,0.55),(5.22,0.0)]
+    t=lathe_m("torso",prof,DUMMY,loc=(0,y,z0),seg=72); t.scale=(1,SQ,1); t.modifiers.new("s","SUBSURF").levels=1
+    for sx in (-1,1): sph((sx*1.92,y,z0+4.35),(0.55,0.5*1.0,0.62),DUMMY,32)            # shoulder stubs
+    cyl((0,y,z0+5.45),0.46,0.75,DUMMY,seg=32)
+    sph((0,y,z0+6.35),(0.78,0.86,0.98),DUMMY,48)
+    tube("headseam",[(0.79*math.cos(a),y+0.87*math.sin(a),z0+6.35) for a in np.linspace(0,2*math.pi,49)],0.018,pm("seam",(0.36,0.28,0.2),0.7))
+    if not vest: return
+    VR=ring_fabric("vestR",(0.02,0.035,0.075),cz=3.3)
+    vp=[(1.0,1.62),(1.3,1.56),(2.4,1.82),(3.3,1.97),(4.2,2.1),(4.62,2.04),(4.78,1.85)]
+    v=lathe_m("vestBody",vp,VR,loc=(0,y,z0),seg=96,close=False); v.scale=(1,SQ,1)
+    so=v.modifiers.new("t","SOLIDIFY"); so.thickness=0.14; so.offset=1.0; v.modifiers.new("s","SUBSURF").levels=1
+    bnd=pm("binding",(0.012,0.02,0.04),0.85,bumps=(('wave',300,0.4,'Z'),('noise',200,0.2,None)))
+    for hh,rr in ((1.0,1.70),(4.78,1.93)):   # bound edges top and bottom
+        tube("vb",[(rr*math.cos(a),y+SQ*rr*math.sin(a),z0+hh) for a in np.linspace(0,2*math.pi,97)],0.07,bnd)
+    for sx in (-1,1):   # padded shoulder straps over the top
+        pts=[(sx*0.98,y-SQ*2.08,z0+4.45),(sx*0.98,y-0.62,z0+4.92),(sx*0.98,y,z0+5.12),(sx*0.98,y+0.62,z0+4.92),(sx*0.98,y+SQ*2.08,z0+4.45)]
+        o=tube("strap",pts,0.2,NAVY); o.scale=(1.0,1.0,1.0)
+    WEB=pm("webbing",(0.03,0.045,0.08),0.85,bumps=(('wave',220,0.5,'Z'),('noise',300,0.3,None)))
+    for hh in (1.35,1.68,2.01):   # rows of sewn webbing low on the front
+        r_=1.55+0.27*(hh-1.3)/1.1+0.2
+        o=lathe_m("web",[(hh-0.06,r_),(hh+0.06,r_)],WEB,loc=(0,y,z0),seg=40,a0=math.radians(215),a1=math.radians(325),close=False); o.scale=(1,SQ,1)
+        o.modifiers.new("t","SOLIDIFY").thickness=0.03
+    VEL=pm("velcro",(0.07,0.07,0.08),0.95,bumps=(('noise',300,0.6,None),))
+    for a0,a1 in ((325,395),(145,215)):   # wide side straps
+        o=lathe_m("side",[(1.25,1.80),(2.25,1.98)],VEL,loc=(0,y,z0),seg=24,a0=math.radians(a0),a1=math.radians(a1),close=False); o.scale=(1,SQ,1)
+        o.modifiers.new("t","SOLIDIFY").thickness=0.05
+    if hit>0:
+        fy=y-SQ*(1.97+0.14)-0.02
+        bullet((0.0,fy-0.04,cz),rot=(-math.pi/2,0,0),s=1.6,mush=1.0)
+        tube("dent",[(0.16*math.cos(a),fy+0.01,cz+0.16*math.sin(a)) for a in np.linspace(0,2*math.pi,33)],0.035,pm("dentM",(0.01,0.015,0.03),0.9))
 if SCN==1:     # hook: the bullet flies down the range in slow motion toward the vest on its stand
-    range_hall(); target_stand(0,60); vest_panel((0,60,3.6)); target_light()
+    range_hall(); dummy_vest(60); target_light()
     y=2+38*eo(U); b=bullet((0.0,y,3.6),rot=(-math.pi/2,0,0)); shock_rings((0.0,y-0.03,3.6),(math.pi/2,0,0),r0=0.06,phase=U*3)
     if U<0.12:   # muzzle flash: a real light source, the one self-lit thing on screen
         l=light('POINT',(0,0.5,3.6),400*(1-U/0.12),(1,0.7,0.35),size=0.2)
     cp=lerp((0.05,y-0.48,3.76),(0.03,y-0.40,3.74),eo(U)); camera(cp,(0.0,y+3,3.56),lens=40,fstop=2.8,focus=0.5)
 elif SCN==2:   # the bullet hangs in the air just before the vest; the camera circles it
-    range_hall(); target_stand(0,60); vest_panel((0,60,3.6)); target_light()
+    range_hall(); dummy_vest(60); target_light()
     b=bullet((0.0,58.6,3.6),rot=(-math.pi/2,0,0)); shock_rings((0.0,58.57,3.6),(math.pi/2,0,0),r0=0.06,phase=0.3)
     a=math.radians(150+80*eo(U)); cp=(0.62*math.cos(a),58.68+0.62*math.sin(a),3.72); camera(cp,(0.0,58.68,3.6),lens=50,fstop=4.0)
 elif SCN==3:   # the navy cover peels off and the layers inside fan out like pages
-    range_hall(); target_stand(0,60)
+    range_hall(); dummy_vest(64.5); target_light(64.5)
     k=eo(U/0.6); f=eo((U-0.3)/0.55)
     root=bpy.data.objects.new("v",None); bpy.context.collection.objects.link(root); root.location=(0,60,3.6)
     piv=bpy.data.objects.new("piv",None); bpy.context.collection.objects.link(piv); piv.parent=root; piv.location=(2.25,-0.3,0)
@@ -211,6 +270,9 @@ elif SCN==8:   # from behind: the white back plate only bulges a little; nothing
     l=light('AREA',(-5,yf+1.5,2),900,(1,0.92,0.8),size=3); aim(l,(0,yf+0.2,0))
     l=light('AREA',(-2,yf+5,4),700,(0.75,0.85,1.0),size=4); aim(l,(0,yf,0)); l=light('AREA',(-6,-2,4),900,(1,0.9,0.75),size=4); aim(l,(0,0.8,0))
     cp=lerp((-4.8,yf-1.8,1.3),(-4.0,yf-1.3,0.7),eo(U)); camera(cp,(0.0,yf-0.25,0.0),lens=40,fstop=6.0)
+elif SCN==10:  # "and doesn't let it go on": back on the range -- the squashed bullet sits in the bullseye, the dummy is untouched
+    range_hall(); dummy_vest(60,hit=1.0); target_light()
+    cp=lerp((3.6,49.0,5.6),(1.8,52.6,4.6),eo(U)); camera(cp,(0.0,59.2,4.1),lens=38,fstop=5.6)
 elif SCN==9:   # payoff: a hand folds a sheet of the same fabric in two, like a napkin
     desk(); lights(0.75); desk_props(0,0,skip=('phone',))
     th=math.radians(165*eo(U/0.85))
