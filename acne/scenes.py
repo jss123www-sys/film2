@@ -523,7 +523,7 @@ elif SCN==16:  # the split point (Levi 17.12, two parts): the white one has just
     lineup([0]*5,["happy","happy","angry","sad","sleepy"],look=lk,treat={"white":kw,"black":0.8})
     m=ss2((U-0.12)/0.62); pin=ss2((U-0.74)/0.26)        # slide right and pull back until red, tiny and deep all sit in frame, then a small push-in
     x=X5[0]+(1.7-X5[0])*m
-    cp=(x*(0.92-0.12*m),-3.7-3.0*m+0.6*pin,1.2+0.75*m-0.15*pin); camera(cp,(x,0.1,0.32+0.06*m),lens=31,fstop=3.6+2.4*m)
+    cp=(x*(0.92-0.12*m),-3.7-3.0*m+0.22*pin,1.2+0.75*m-0.06*pin); camera(cp,(x,0.1,0.32+0.06*m),lens=31,fstop=3.6+2.4*m)
 elif SCN==11:  # every pimple has its own fix: all of them with their products
     cheek(); set_lights(c=(0,1.0,0.4),d=8.0)
     lineup([0]*5,["happy","happy","happy","happy","happy"],look=(0,0.3),treat={"white":0.75,"red":0.85,"redtint":(0.86,0.45,0.38)})
