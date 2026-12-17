@@ -517,11 +517,12 @@ elif SCN==10:  # the deep one: "no cream reaches me." -- cream bounces off; the 
 elif SCN==16:  # the split point (Levi 17.12, two parts): the white one has just melted flat and smiles; the camera slides on to the
                # three still left (red, tiny, deep), who look at each other, then at us -- "and what about the rest?" / "three are left"
     cheek(); set_lights(c=(0,0,0.3),d=7.0)
-    melt=ss2(U/0.35); kw=0.9-0.55*melt
+    P2=os.environ.get("PART")=="2"     # part 2: the white melts on "הלבן כבר נמס", then we slide on; part 1: it is already flat (salicylic just did it)
+    melt=ss2((U-0.30)/0.28) if P2 else 1.0; kw=0.9-0.55*melt
     gl=ss2((U-0.30)/0.25); gc=ss2((U-0.62)/0.2)
     lk=(0.55*(1-gl)-0.45*gl*(1-gc),0.25+0.1*gc) if U<0.62 else (0.0,0.45)
     lineup([0]*5,["happy","happy","angry","sad","sleepy"],look=lk,treat={"white":kw,"black":0.8})
-    m=ss2((U-0.12)/0.62); pin=ss2((U-0.74)/0.26)        # slide right and pull back until red, tiny and deep all sit in frame, then a small push-in
+    m=ss2((U-0.52)/0.36) if P2 else ss2((U-0.08)/0.55); pin=ss2((U-0.80)/0.20)        # slide right and pull back until red, tiny and deep all sit in frame, then a small push-in
     x=X5[0]+(1.7-X5[0])*m
     cp=(x*(0.92-0.12*m),-3.7-3.0*m+0.22*pin,1.2+0.75*m-0.06*pin); camera(cp,(x,0.1,0.32+0.06*m),lens=31,fstop=3.6+2.4*m)
 elif SCN==11:  # every pimple has its own fix: all of them with their products
