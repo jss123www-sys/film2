@@ -1,4 +1,4 @@
-# compose (XL cans): 15 fps render frames -> 30 fps video, slow 2D push per shot, hook title, labels that name what the
+# compose (fish breathing): 15 fps render frames -> 30 fps video, slow 2D push per shot, hook title, labels that name what the
 # narrator says, word captions, follow card + button, rule card, quiet crack SFX, -15 LUFS / TP <= -1.5.
 import os, glob, json, subprocess, math, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -8,7 +8,7 @@ DUR=float(os.environ.get("DUR","60")); SP=film.SP
 fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')+glob.glob('fr/f*.jpg.png')+glob.glob('fr/f*.png')}
 NOUT=min(int(DUR*FPS),2*film.TOTAL)
 words=[[w,film.R(a)/SP,film.R(b)/SP] for w,a,b in json.load(open('words.json'))]
-KEY={"יהרגו","וחמש","שמונים","קפאין.","שישים.","שעתיים","שלוש","מהקצב,","שרד.","מהר","חמש","משתיים","וחצי","חמישים","שתי","שתיתם"}
+KEY={"לטבוע","הזימים","משאבה","חמצן","שמונים","רבע","דולפינים","כרישים","טובעים","משאבה"}
 def font(sz):
     try: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz,layout_engine=ImageFont.Layout.RAQM)
     except Exception: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz)
@@ -77,10 +77,10 @@ def follow(im,t):
 
 def shot_t(name):       # (start, end) seconds of a shot in the output
     i=[s[0] for s in film.SHOTS].index(name); return film.START[i]/film.RFPS,(film.START[i]+film.NFR[i])/film.RFPS
-def title(im,t):        # hook title, pops in, holds, fades
-    if not (0.15<=t<2.0): return im
-    a=ease((t-0.15)/0.25)*(1-ease((t-1.75)/0.25)); ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov)
-    for txt,f,y,col in (("כמה פחיות אקסל",FT2,250,(255,255,255)),("יהרגו אתכם?",FT,370,YEL)):
+def title(im,t,t0=0.15,t1=2.0):        # hook question, pops in, holds, fades (also used again at the very end)
+    if not (t0<=t<t1): return im
+    a=ease((t-t0)/0.25)*(1-ease((t-t1+0.25)/0.25)); ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov)
+    for txt,f,y,col in (("דג יכול",FT,250,(255,255,255)),("לטבוע?",FT,380,YEL)):
         bb=d.textbbox((0,0),txt,font=f); d.text((540-(bb[2]-bb[0])/2,y),txt,font=f,fill=col+(int(255*a),),stroke_width=12,stroke_fill=(0,0,0,int(255*a)))
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
 def label(im,t,t0,t1,txt,y=300,col=(255,255,255),strike=None,f=None):
@@ -94,47 +94,30 @@ def label(im,t,t0,t1,txt,y=300,col=(255,255,255),strike=None,f=None):
     if sc<1:
         o2=ov.resize((int(W*sc),int(H*sc)),Image.LANCZOS); ov=Image.new("RGBA",im.size,(0,0,0,0)); ov.paste(o2,(int(W*(1-sc)/2),int((y+60)*(1-sc))))
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
-def rulecard(im,t,t0,t1):
-    if not (t0<=t<t1): return im
-    a=ease((t-t0)/0.3)*(1-ease((t-t1+0.3)/0.3)); ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov)
-    d.rounded_rectangle((80,250,1000,560),36,fill=(10,30,22,int(225*a)))
-    for i,(mk,txt,col) in enumerate((("✓","עד 5 פחיות קטנות ביום",GRN),("","(400 מ\"ג קפאין)",(255,255,255)))):
-        k=ease((t-t0-0.25-0.45*i)/0.3); y=300+i*130
-        bb=d.textbbox((0,0),txt,font=FR); d.text((900-(bb[2]-bb[0]),y),txt,font=FR,fill=(255,255,255,int(255*a*k)))
-        d.text((925,y-6),mk,font=FL_,fill=col+(int(255*a*k),))
-    return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
-PUSH={"hook":(1.0,1.06),"tower":(1.0,1.03)}
+PUSH={"tank":(1.0,1.04),"gill":(1.0,1.03)}
 def push(im,name,u):
     z0,z1=PUSH.get(name,(1.0,1.05)); z=z0+(z1-z0)*ss(u)
     big=im.resize((int(W*z),int(H*z)),Image.LANCZOS); x=int((W*z-W)/2); y=int((H*z-H)/2); return big.crop((x,y,x+W,y+H))
 # labels: (shot, from u, to u, text, colour, strike at u)
-LAB=[("tower",0.3,1.0,"125 פחיות",YEL,None),("cans",0.05,0.40,"250 מ\"ל",(255,255,255),None),("cans",0.40,1.0,"500 מ\"ל",(255,255,255),None),
-     ("desk",0.10,1.0,"תוך שעתיים",YEL,None),("three",0.0,1.0,"≈ 470 מ\"ג",YEL,None),("heart",0.0,1.0,"יצא מהקצב",RED,None),
-     ("fast",0.25,1.0,"מהר מדי",RED,None),("teen",0.05,1.0,"50 ק\"ג = 150 מ\"ג ביום",YEL,None)]
+LAB=[("cover",0.45,1.0,"מכסים",(255,255,255),None),("open",0.35,1.0,"זימים",YEL,None),("pump",0.35,0.80,"כמו משאבה",(255,255,255),None),
+     ("gill",0.10,0.60,"צינורות דם",(255,255,255),None),("o2",0.15,0.85,"חמצן",YEL,None),
+     ("dolphin",0.40,1.0,"עולים לנשום",(255,255,255),None),("shark",0.10,0.9,"כרישים",YEL,None),("sink",0.25,1.0,"טובעים",RED,None)]
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):
     cur.append(i)
     if w[-1] in ".,:?" or len(cur)>=3: G.append(cur); cur=[]
 if cur: G.append(cur)
-# crack SFX: a short sharp click with a little thump, on each visible crack
-clk="aevalsrc='0.9*exp(-t*90)*sin(2*PI*t*(1800+900*random(0)))+0.6*exp(-t*40)*sin(2*PI*120*t)':s=48000:d=0.12,highpass=f=90"
 pop="aevalsrc='0.7*exp(-t*30)*sin(2*PI*t*(300+2200*t))':s=48000:d=0.25"
 whoosh="anoisesrc=c=pink:d=0.6:a=0.5,highpass=f=500,lowpass=f=4000,afade=t=in:d=0.3,afade=t=out:st=0.3:d=0.3"
-# quiet SFX on visible events only: a soft tick on each number, a clink when the mug pyramid falls, heart thumps, monitor beeps
-tick="aevalsrc='0.6*exp(-t*60)*sin(2*PI*t*1400)':s=48000:d=0.1"
-crash="anoisesrc=c=white:d=0.7:a=0.7,highpass=f=1500,afade=t=out:st=0.05:d=0.6"
-thump="aevalsrc='0.9*exp(-t*18)*sin(2*PI*55*t)':s=48000:d=0.3"
-beep="aevalsrc='0.4*sin(2*PI*1000*t)*lt(t,0.09)':s=48000:d=0.12"
-h0,h1=shot_t("hook"); SFX=[(tick,film.R(t)/SP,0.25) for t in (2.16,2.96,3.92)]
-fz="anoisesrc=c=white:d=1.2:a=0.5,highpass=f=3000,afade=t=in:d=0.05,afade=t=out:st=0.4:d=0.8"
-o0,o1=shot_t("open"); SFX.append((fz,film.R(13.2)/SP,0.10))
-t0_,t1_=shot_t("tower"); SFX+=[(tick,t0_+0.2+0.25*j,0.08) for j in range(12) if t0_+0.2+0.25*j<t1_]
-SFX+=[(pop,film.R(t)/SP,0.2) for t in (17.76,21.68,26.64,27.56,28.88)]
-k0,k1=shot_t("heart"); SFX+=[(thump,k0+0.2+j*(0.22+0.12*(j%2)),0.35) for j in range(6) if k0+0.2+j*(0.22+0.12*(j%2))<k1]
-m0,m1=shot_t("monitor"); SFX+=[(beep,m0+0.25*j,0.12) for j in range(6)]
-SFX+=[(tick,film.R(44.5+0.25*i)/SP,0.2) for i in range(5)]
-for nm in ("desk","heart","safe"): SFX.append((whoosh,shot_t(nm)[0]-0.15,0.08))
-SFX=[s for s in SFX if s[1]<DUR]
+thud="aevalsrc='0.9*exp(-t*25)*sin(2*PI*70*t)+0.3*exp(-t*60)*sin(2*PI*t*400)':s=48000:d=0.3"
+bub="aevalsrc='0.5*exp(-t*45)*sin(2*PI*t*(500+2600*t))':s=48000:d=0.18"
+SFX=[(whoosh,0.05,0.14)]
+m0,m1=shot_t("mouth"); SFX+=[(bub,m0+0.3+0.5*j,0.20) for j in range(4) if m0+0.3+0.5*j<m1]
+g0,g1=shot_t("o2"); SFX+=[(pop,g0+0.4+0.45*j,0.12) for j in range(5) if g0+0.4+0.45*j<g1]
+d0,d1=shot_t("dolphin"); SFX.append((whoosh,d0+d1*0+(d1-d0)*0.5,0.10))
+z0,z1=shot_t("sink"); SFX.append((thud,z0+0.9,0.22))
+for nm in ("pump","jars","dolphin","shark","sink"): SFX.append((whoosh,shot_t(nm)[0]-0.15,0.07))
+SFX=[s for s in SFX if 0<s[1]<DUR]
 # voice: edit list (raw pieces + follow line + silence), then the speed-up
 cmd=["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i","voice.mp3","-i","follow.mp3"]
 for s,_,_ in SFX: cmd+=["-f","lavfi","-i",s]
@@ -149,25 +132,24 @@ for k,(s,t,v) in enumerate(SFX): fc+=f"[{k+3}:a]adelay={int(t*1000)}:all=1,volum
 fc+=f"[v]{''.join(lab)}amix=inputs={1+len(SFX)}:duration=first:normalize=0,aresample=48000[a]"
 cmd+=["-filter_complex",fc,"-map","0:v","-map","[a]","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","192k","-ar","48000","-t",f"{NOUT/FPS:.3f}","raw.mp4"]
 p=subprocess.Popen(cmd,stdin=subprocess.PIPE)
-last=None; r0,r1=shot_t("safe")
+last=None; TEND=words[-1][2]+0.15; q0,q1=TEND,TEND+2.0
 for n in range(NOUT):
     rf=min(n//2,film.TOTAL-1); src=fr.get(rf) or last; last=src
     i,(name,D,scn)=film.shot_of(rf)[:2]; u=(n/2-film.START[i])/max(1,film.NFR[i]); tv=n/FPS
     im=push(Image.open(src).convert('RGB'),name,u)
-    im=title(im,tv)
+    im=title(im,tv); im=title(im,tv,q0,q1+1.0)
     for sh,ua,ub,txt,col,st in LAB:
         s0,s1=shot_t(sh); im=label(im,tv,s0+(s1-s0)*ua,s0+(s1-s0)*ub,txt,300,col,None if st is None else s0+(s1-s0)*st)
-    im=rulecard(im,tv,r0+0.9,r1)
     if F0<=tv<F1: im=follow(im,tv-F0)
     else:
         d=ImageDraw.Draw(im)
         for gi,g in enumerate(G):
             t0=words[g[0]][1]; t1=words[G[gi+1][0]][1] if gi+1<len(G) else words[g[-1]][2]+0.4
-            if t0<2.0 or not (t0<=tv<t1): continue
+            if t0<2.0 or t0>=TEND or not (t0<=tv<t1): continue
             ws=[words[j][0].rstrip(".,:") for j in g]
             sp=d.textlength(" ",font=FC); wd=[d.textlength(x,font=FC) for x in ws]; x=(W+sum(wd)+sp*(len(ws)-1))/2
             for j,w0,l0 in zip(g,ws,wd):
-                x-=l0; on=tv>=words[j][1]-0.03; col=YEL if words[j][0] in KEY else (255,255,255)
+                x-=l0; on=tv>=words[j][1]-0.03; col=YEL if words[j][0].rstrip(".,:?") in KEY else (255,255,255)
                 d.text((x,CAPY),w0,font=FC,fill=col if on else (205,205,205),stroke_width=11,stroke_fill=(0,0,0)); x-=sp
     p.stdin.write(im.tobytes())
 p.stdin.close(); p.wait(); print("out frames",NOUT,"missing render frames",sum(1 for k in range(min(film.TOTAL,(NOUT+1)//2)) if k not in fr))

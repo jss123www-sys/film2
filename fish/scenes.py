@@ -122,8 +122,8 @@ CO2=pm("co2G",(0.42,0.42,0.45),0.4,coat=0.3)
 BUB=pm("bubM",(0.97,0.99,1.0),0.0,trans=1.0,ior=1.33)
 GOLD=ramp_mat("fishS",[(0.0,(1.0,0.60,0.20)),(0.30,(0.95,0.26,0.0)),(0.7,(0.80,0.14,0.0)),(1.0,(0.52,0.05,0.0))],rough=0.38,coat=0.3,sss=0.06,scales=30,lo=-0.2,hi=0.2,spots=0.1)
 GFIN=fin_mat("finM",(1.0,0.45,0.10))
-DOLS=ramp_mat("dolS",[(0.0,(0.78,0.78,0.78)),(0.42,(0.45,0.48,0.52)),(0.50,(0.14,0.16,0.20)),(1.0,(0.06,0.07,0.09))],rough=0.35,coat=0.25,sss=0.05,lo=-0.16,hi=0.16,skin=1.0)
-SHKS=ramp_mat("shkS",[(0.0,(0.86,0.86,0.84)),(0.42,(0.78,0.78,0.76)),(0.50,(0.26,0.29,0.34)),(1.0,(0.14,0.16,0.20))],rough=0.55,coat=0.1,sss=0.05,lo=-0.15,hi=0.15,spots=0.08,skin=1.3)
+DOLS=ramp_mat("dolS",[(0.0,(0.80,0.80,0.80)),(0.28,(0.55,0.58,0.62)),(0.40,(0.20,0.23,0.28)),(1.0,(0.06,0.07,0.09))],rough=0.35,coat=0.25,sss=0.05,lo=-0.16,hi=0.16,skin=1.0)
+SHKS=ramp_mat("shkS",[(0.0,(0.88,0.88,0.86)),(0.30,(0.70,0.70,0.68)),(0.42,(0.30,0.34,0.40)),(1.0,(0.12,0.14,0.18))],rough=0.55,coat=0.1,sss=0.05,lo=-0.15,hi=0.15,spots=0.08,skin=1.3)
 # ---------------- swimmer bodies ----------------
 def interp(tab,t):
     for (a,va),(b,vb) in zip(tab[:-1],tab[1:]):
@@ -373,7 +373,7 @@ def aquarium(c=(0,0,0),w=6.0,d=3.0,h=3.6,lvl=0.9):
     bb.inputs["Base Color"].default_value=(0.86,0.96,1.0,1); bb.inputs["Transmission Weight"].default_value=1.0; bb.inputs["IOR"].default_value=1.33; bb.inputs["Roughness"].default_value=0.0
     vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.70,0.90,0.95,1); vol.inputs["Density"].default_value=0.003
     nt.links.new(vol.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
-    l=light('AREA',(cx,cy,cz+h-0.15),900,(1.0,0.97,0.9),size=min(w,d)*0.8); aim(l,(cx,cy,cz))   # the tank lamp under the lid
+    l=light('AREA',(cx,cy,cz+h-0.15),480,(1.0,0.97,0.9),size=min(w,d)*0.8); aim(l,(cx,cy,cz)); l.visible_camera=False; l.visible_glossy=False   # the tank lamp under the lid
     wl=box("water",(cx,cy,cz+0.06+(lvl*h-0.06)/2),(w-0.08,d-0.08,lvl*h-0.06),WAT,0.0)
     gravel(cx,cy,cz+0.07,w-0.12,d-0.12,n=5200,seed=2,size=0.05)
     rr=random.Random(5); ST_=pm("stoneM",(0.42,0.40,0.38),0.7,bumps=(('noise',40,0.3,None),('noise',300,0.15,None)))
@@ -491,9 +491,9 @@ elif SCN in (7,8):    # macro on one gill arch: a comb of red filaments full of 
     wz=nt.nodes.new("ShaderNodeTexWave"); wz.inputs["Scale"].default_value=240; wz.bands_direction='Z'; wz.inputs["Distortion"].default_value=2.0; Lk(tc.outputs["Object"],wz.inputs["Vector"])   # fine lamellae across each filament
     nzg=nt.nodes.new("ShaderNodeTexNoise"); nzg.inputs["Scale"].default_value=14; nzg.inputs["Detail"].default_value=5; Lk(tc.outputs["Object"],nzg.inputs[0])
     adg=nt.nodes.new("ShaderNodeMath"); adg.operation='ADD'; Lk(wv_.outputs["Fac"],adg.inputs[0]); Lk(wz.outputs["Fac"],adg.inputs[1])
-    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=1.0; bp.inputs["Distance"].default_value=0.01; Lk(adg.outputs[0],bp.inputs["Height"]); Lk(bp.outputs[0],bb.inputs["Normal"])
-    crg=nt.nodes.new("ShaderNodeValToRGB"); crg.color_ramp.elements[0].color=(0.50,0.02,0.05,1); crg.color_ramp.elements[1].color=(0.95,0.20,0.16,1); Lk(nzg.outputs["Fac"],crg.inputs[0]); Lk(crg.outputs[0],bb.inputs["Base Color"])   # filaments vary from deep to bright blood red
-    box("tissue",(0,0.7,0),(7,0.1,5),pm("tissueW",(0.40,0.09,0.10),0.55,sss=0.5,sss_rad=(1,0.3,0.2),bumps=(('noise',60,0.5,None),('noise',300,0.25,None))),0.0)   # soft out-of-focus gill-chamber wall behind the comb
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.5; bp.inputs["Distance"].default_value=0.01; Lk(adg.outputs[0],bp.inputs["Height"]); Lk(bp.outputs[0],bb.inputs["Normal"])
+    crg=nt.nodes.new("ShaderNodeValToRGB"); crg.color_ramp.elements[0].color=(0.85,0.05,0.08,1); crg.color_ramp.elements[1].color=(1.0,0.30,0.22,1); Lk(nzg.outputs["Fac"],crg.inputs[0]); Lk(crg.outputs[0],bb.inputs["Base Color"])   # filaments vary from deep to bright blood red
+    box("tissue",(0,0.7,0),(7,0.1,5),pm("tissueW",(0.16,0.035,0.05),0.6,sss=0.5,sss_rad=(1,0.3,0.2),bumps=(('noise',60,0.5,None),('noise',300,0.25,None))),0.0)   # soft out-of-focus gill-chamber wall behind the comb
     for row,yy in ((0,-0.02),(1,0.04),(2,0.10)):
         for j in range(30):
             v=math.radians(-64+128*j/29+row*2.5); z=0.9*math.sin(v); ln=0.8+0.12*math.sin(j*1.3)
