@@ -1,0 +1,43 @@
+name: en-clean
+# English versions: re-compose a finished line-B video without Hebrew text/voice (picture + SFX only). Does not touch other workflows.
+on:
+  workflow_dispatch:
+    inputs:
+      topic: { description: 'xl / acne', required: true }
+      runs: { description: 'frames run ids, space separated', required: true }
+      dur: { description: 'seconds', default: '60' }
+      part: { description: 'part (1/2, empty = full)', default: '' }
+      branch: { description: 'output branch', required: true }
+jobs:
+  video:
+    permissions: { contents: write, actions: read }
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p fr
+          for r in ${{ inputs.runs }}; do
+            for p in 1 2 3; do
+              gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?per_page=100&page=$p" --jq '.artifacts[].id' > ids.txt
+              [ -s ids.txt ] || break
+              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d fr && rm a.zip; done < ids.txt
+            done
+          done
+          ls fr/ | grep -c "^f"
+      - run: |
+          export DEBIAN_FRONTEND=noninteractive
+          for i in 1 2 3; do timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 install -y -q --no-install-recommends ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 update -q || true; sleep 5; done
+          pip install -q pillow numpy
+          T=${{ inputs.topic }}; S=${{ inputs.part }}; [ -n "$S" ] && S=_p$S
+          mkdir w && mv fr w/fr && cd w && cp ../repo/$T/film.py film.py && cp ../repo/escal/voice_v3.mp3 follow.mp3 && cp ../repo/escal/words_v3.json follow_words.json
+          for f in cast$S.json; do [ -f ../repo/$T/$f ] && cp ../repo/$T/$f $f && cp ../repo/$T/$f cast.json; done
+          cp ../repo/$T/words_v1$S.json words.json; cp ../repo/$T/words_v1$S.json words_v1$S.json; cp ../repo/$T/voice_v1$S.mp3 voice.mp3
+          python3 ../repo/english/clean_patch.py ../repo/$T/mux.py > mux.py
+          PART=${{ inputs.part }} T0=0 DUR=${{ inputs.dur }} python3 mux.py
+          mkdir ../out && cp raw.mp4 ../out/clean.mp4 && cp en_meta.json ../out/
+          cd ../out && git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
+          git init -q -b ${{ inputs.branch }} && git add . && git commit -qm s
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}
