@@ -276,7 +276,7 @@ elif SCN==10:  # "and doesn't let it go on": back on the range -- the squashed b
 elif SCN==9:   # payoff: "this is not steel armour" (a thick steel plate), "it is cloth" (the plate slides off, a hand folds the fabric in two), "and still the bullet stops in it"
     desk(); lights(0.75); desk_props(0,0,skip=('phone',))
     SW=eo((U-0.30)/0.08)                       # 0 = plate on the table, 1 = cloth on the table
-    STEEL=metal(pm("steelP",(0.34,0.36,0.40),0.50,bumps=(('wave',500,0.25,'X'),('noise',260,0.3,None))),1.0)
+    STEEL=metal(pm("steelP",(0.13,0.14,0.17),0.45,bumps=(('wave',500,0.25,'X'),('noise',260,0.3,None))),1.0)
     plate=box("steelplate",(-0.3-6.0*SW,-0.1,0.16),(3.2,2.3,0.32),STEEL,0.07)
     for bx in (-1.2,1.2):
         for by in (-0.8,0.8): sph((bx-0.3-6.0*SW,by-0.1,0.33),(0.12,0.12,0.05),STEEL,12)
@@ -291,7 +291,7 @@ elif SCN==9:   # payoff: "this is not steel armour" (a thick steel plate), "it i
     hz=1.6+9.0*(1-eo((U-0.32)/0.08))
     root.location=tuple(tip+Vector((0,0,hz))); pinch_at(root,arm,tuple(tip+Vector((0,0,0.04)))); arm_sleeve(arm,me,(0.12,0.16,0.26),L=4)
     if U>0.58:   # the mushroomed bullet drops onto the folded cloth and stays
-        fz=0.10+1.6*(1-eo((U-0.58)/0.1)); bullet((-0.75,0.25,fz),rot=(0,math.radians(90),0.4),s=4.0,mush=1.0)
+        fz=0.10+1.6*(1-eo((U-0.58)/0.1)); bullet((-1.0,0.55,fz),rot=(0,math.radians(90),0.4),s=4.0,mush=1.0)
     cp=lerp((0.3,6.2,4.6),(-0.1,5.6,4.0),eo(U)); camera(cp,(-0.4,-0.4,0.5),lens=36,fstop=5.0)
 finish()
 if os.environ.get("DBGCAM"):
