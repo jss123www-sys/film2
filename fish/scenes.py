@@ -15,6 +15,38 @@ TV=float(os.environ.get("TV","-1"))
 def ss2(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 def wv(a,b,t): return a+(b-a)*t
 # ---------------- materials ----------------
+import numpy as np
+def scale_tex(N=1024,R=0.64):
+    """tileable overlapping fish scales, 4 scales across, 8 staggered rows. nose = +x: the scale nearer the head lies on top.
+    returns (height, shade) in 0..1: height rises toward each scale's free (tail-side) edge; shade darkens the strip
+    just behind the next scale's edge (its shadow) and draws a thin rim line."""
+    W=4.0; Hh=4.0
+    y,x=np.mgrid[0:N,0:N].astype(np.float32); x=x/N*W; y=y/N*Hh
+    cs=[(i+0.5*(j%2),j*0.5) for j in range(8) for i in range(4)]
+    best=np.full((N,N),-9.0,np.float32); dtop=np.full((N,N),9.0,np.float32); idv=np.zeros((N,N),np.float32); rv=np.random.RandomState(7).rand(len(cs)).astype(np.float32)
+    for k_,(cx,cy) in enumerate(cs):
+        dx=(x-cx+W/2)%W-W/2; dy=(y-cy+Hh/2)%Hh-Hh/2; d=np.sqrt(dx*dx+dy*dy)
+        inside=d<R; key=np.where(inside,-dx,-9.0)        # headward-most covering disc wins (center furthest toward +x of the point)
+        upd=key>best; best=np.where(upd,key,best); dtop=np.where(upd,d,dtop); idv=np.where(upd,rv[k_],idv)
+    # distance to the nearest rim of a disc that is headward of the top one but does not cover the point (its shadow on us)
+    sh=np.full((N,N),9.0,np.float32)
+    for cx,cy in cs:
+        dx=(x-cx+W/2)%W-W/2; dy=(y-cy+Hh/2)%Hh-Hh/2; d=np.sqrt(dx*dx+dy*dy)
+        cand=(d>=R)&(-dx>best)
+        sh=np.where(cand,np.minimum(sh,d-R),sh)
+    r=dtop/R
+    height=0.25+0.75*np.clip(r,0,1)**1.5
+    shade=np.clip(sh/0.14,0,1)*0.45+0.55
+    shade=shade*np.where(r>0.93,0.8,1.0)
+    return height.astype(np.float32),shade.astype(np.float32),idv
+_SCIMG=None
+def scale_image():
+    global _SCIMG
+    if _SCIMG is None:
+        h,sd,iv=scale_tex(1024); a=np.stack([h,sd,iv,np.ones_like(h)],-1)
+        im=bpy.data.images.new("fishScales",1024,1024,float_buffer=True); im.colorspace_settings.name='Non-Color'
+        im.pixels.foreach_set(a.ravel()); im.pack(); _SCIMG=im
+    return _SCIMG
 def ramp_mat(name,cols,rough=0.35,coat=0.6,sss=0.15,scales=0.0,axis="Z",lo=-0.5,hi=0.5,spots=0.0,skin=0.0):
     """colour by height (Object coords) = countershading; scales>0: real scale pattern (each scale its own shade, dark rims,
     raised scale lips in the bump, sheen); skin>0: wrinkles, scratches and fine pores for dolphin/shark skin; spots: mottling"""
@@ -39,15 +71,16 @@ def ramp_mat(name,cols,rough=0.35,coat=0.6,sss=0.15,scales=0.0,axis="Z",lo=-0.5,
         col=mul(col,r2.outputs[0],1.0,1-spots)
     nrm=None
     if scales>0:   # overlapping scales: voronoi cells stretched along the body; per-cell shade, dark rims, raised lip toward the tail
-        mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.7,1.7); L(tc.outputs["Object"],mp.inputs[0])
-        vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value=scales; vo.inputs["Randomness"].default_value=0.12; L(mp.outputs[0],vo.inputs["Vector"])
-        ve=nt.nodes.new("ShaderNodeTexVoronoi"); ve.feature='DISTANCE_TO_EDGE'; ve.inputs["Scale"].default_value=scales; ve.inputs["Randomness"].default_value=0.12; L(mp.outputs[0],ve.inputs["Vector"])
-        sx=nt.nodes.new("ShaderNodeSeparateXYZ"); L(vo.outputs["Color"],sx.inputs[0])
-        col=mul(col,sx.outputs[0],0.80,1.12)                      # every scale a slightly different shade
-        rim=nt.nodes.new("ShaderNodeMapRange"); rim.inputs[1].default_value=0.0; rim.inputs[2].default_value=0.06; L(ve.outputs["Distance"],rim.inputs[0])
-        col=mul(col,rim.outputs[0],0.74,1.0)                      # darker rims between scales
-        lip=nt.nodes.new("ShaderNodeMath"); lip.operation='MULTIPLY'; L(ve.outputs["Distance"],lip.inputs[0]); L(vo.outputs["Distance"],lip.inputs[1])
-        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.55; bp.inputs["Distance"].default_value=0.006; L(lip.outputs[0],bp.inputs["Height"])
+        # real overlapping scales from a tileable texture (rows of arcs, the scale nearer the head on top, its free edge toward the
+        # tail with a thin shadow behind it), box-projected in object space so it wraps the body; scales = scales per unit length
+        mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(scales/4.0,)*3; L(tc.outputs["Object"],mp.inputs[0])
+        it=nt.nodes.new("ShaderNodeTexImage"); it.image=scale_image(); it.projection='BOX'; it.projection_blend=0.35; it.interpolation='Cubic'; L(mp.outputs[0],it.inputs[0])
+        sx=nt.nodes.new("ShaderNodeSeparateColor"); L(it.outputs["Color"],sx.inputs[0])
+        col=mul(col,sx.outputs[2],0.86,1.10)                      # every scale a slightly different shade
+        col=mul(col,sx.outputs[1],0.62,1.04)                      # shadow under each free edge + thin rim
+        hl=nt.nodes.new("ShaderNodeMapRange"); hl.inputs[1].default_value=0.6; hl.inputs[2].default_value=1.0; L(sx.outputs[0],hl.inputs[0])
+        col=mul(col,hl.outputs[0],0.95,1.12)                      # the raised free edge catches the light
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.5; bp.inputs["Distance"].default_value=0.004; L(sx.outputs[0],bp.inputs["Height"])
         nrm=bp.outputs[0]
         b.inputs["Sheen Weight"].default_value=0.35; b.inputs["Sheen Tint"].default_value=(1.0,0.95,0.8,1)   # the silvery sheen of real scales
     if skin>0:   # dolphin/shark skin: long fine wrinkles, rake scratches, pores
@@ -87,7 +120,7 @@ FLOWB=pm("flowB",(0.30,0.62,1.0),0.15,coat=0.8,sss=0.3,sss_rad=(0.4,0.7,1.0))
 O2B=pm("o2B",(0.15,0.45,1.0),0.15,coat=0.8)
 CO2=pm("co2G",(0.42,0.42,0.45),0.4,coat=0.3)
 BUB=pm("bubM",(0.97,0.99,1.0),0.0,trans=1.0,ior=1.33)
-GOLD=ramp_mat("fishS",[(0.0,(1.0,0.72,0.40)),(0.30,(0.95,0.34,0.02)),(0.7,(0.85,0.20,0.0)),(1.0,(0.60,0.08,0.0))],rough=0.38,coat=0.3,sss=0.06,scales=58,lo=-0.2,hi=0.2,spots=0.1)
+GOLD=ramp_mat("fishS",[(0.0,(1.0,0.72,0.40)),(0.30,(0.95,0.34,0.02)),(0.7,(0.85,0.20,0.0)),(1.0,(0.60,0.08,0.0))],rough=0.38,coat=0.3,sss=0.06,scales=30,lo=-0.2,hi=0.2,spots=0.1)
 GFIN=fin_mat("finM",(1.0,0.45,0.10))
 DOLS=ramp_mat("dolS",[(0.0,(0.78,0.78,0.78)),(0.42,(0.45,0.48,0.52)),(0.50,(0.14,0.16,0.20)),(1.0,(0.06,0.07,0.09))],rough=0.35,coat=0.25,sss=0.05,lo=-0.16,hi=0.16,skin=1.0)
 SHKS=ramp_mat("shkS",[(0.0,(0.86,0.86,0.84)),(0.42,(0.78,0.78,0.76)),(0.50,(0.26,0.29,0.34)),(1.0,(0.14,0.16,0.20))],rough=0.55,coat=0.1,sss=0.05,lo=-0.15,hi=0.15,spots=0.08,skin=1.3)
