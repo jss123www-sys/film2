@@ -9,7 +9,7 @@ AD=os.path.dirname(os.path.abspath(__file__)); GDIR=os.path.join(AD,'..','goose'
 _g=open(os.path.join(GDIR,'scenes.py')).read()
 _gh=_g.rsplit("\n# ---------------- scenes ----------------",1)[0].replace("GD=os.path.dirname(os.path.abspath(__file__))","GD=%r"%GDIR)
 exec(_gh)
-GLOSS_OK=GLOSS_OK+("soapM","foamM","dropW","pillowC","phoneB","phoneS","inflam","defC","defN","pusM","germD","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
+GLOSS_OK=GLOSS_OK+("hormM","inflamP","dnaA","dnaB","rg0","rg1","rg2","rg3","dnaBase","oilM","soapM","foamM","dropW","pillowC","phoneB","phoneS","inflam","defC","defN","pusM","germD","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
 random.seed(5)
 TV=float(os.environ.get("TV","-1"))           # time in the voice track (s), -1 during the follow card
 CAST=json.load(open(os.path.join(AD,'cast.json')))
@@ -257,6 +257,59 @@ def lineup(ops,moods,look=(0,0),treat=None,scale=1.0,shades=0.0):
     pimple("pd","deep",(X5[4],0.3,0),op=ops[4],mood=moods[4],look=look)
 NAMES=["white","black","red","tiny","deep"]
 def ops_now(): return [talk(n) for n in NAMES]
+def dna(base,h=2.5,rot=0.0,R=0.42):
+    """a DNA double helix standing on the skin: two twisted backbones joined by coloured rungs"""
+    n=max(4,int(h/0.06)); pts1=[];pts2=[]
+    for i in range(n+1):
+        z=base[2]+h*i/n; a=rot+z*2.4
+        pts1.append((base[0]+R*math.cos(a),base[1]+R*math.sin(a),z)); pts2.append((base[0]-R*math.cos(a),base[1]-R*math.sin(a),z))
+    B1=pm("dnaA",(0.20,0.42,0.85),0.3,coat=0.4,bumps=(('noise',90,0.3,None),)); B2=pm("dnaB",(0.95,0.55,0.18),0.3,coat=0.4,bumps=(('noise',90,0.3,None),))
+    tube("dna1",pts1,0.07,B1); tube("dna2",pts2,0.07,B2)
+    RC=[pm("rg%d"%j,c,0.35,coat=0.3) for j,c in enumerate(((0.35,0.75,0.35),(0.92,0.30,0.35),(0.95,0.85,0.30),(0.60,0.40,0.85)))]
+    for i in range(0,n+1,max(1,int(0.16/(h/n)))):
+        if i==0: continue
+        p1=Vector(pts1[i]); p2=Vector(pts2[i]); m=(p1+p2)/2
+        tube("rgA%d"%i,[tuple(p1),tuple(m)],0.032,RC[i%4]); tube("rgB%d"%i,[tuple(m),tuple(p2)],0.032,RC[(i+2)%4])
+    sph((base[0],base[1],0.0),(0.62,0.62,0.06),pm("dnaBase",(0.86,0.55,0.45),0.5,sss=0.3),32)   # where it grows out of the skin
+def pore_section(k,cap_,gl=1.0,horm=0.0,push=0.0):
+    section_lights(c=(0,0,-0.5)); studio_world(cam=(0.025,0.07,0.085),refl=(0.30,0.27,0.25))   # same teal backdrop as the cheek shots
+    section_block(bump_x=(0.0,),bump=0.55*cap_,w=7.0)          # the skin itself rises over the plug (one surface, no separate ball)
+    e=follicle("pore",(0.0,0.0,0.02),90,L=1.5,r=0.12,hair_out=0.55,hair_r=0.014)
+    OIL=pm("oilM",(0.93,0.74,0.20),0.12,sss=0.5,sss_rad=(1,0.8,0.3),coat=0.6)
+    GLAND=pm("glandM",(0.93,0.70,0.30),0.3,sss=0.5,sss_rad=(1,0.7,0.3),coat=0.3)
+    # the oil gland: soft lobes hugging the follicle wall on both sides, where the oil comes from
+    for sx in (-1,1):
+        for j,(dz,rr) in enumerate(((-0.62,0.13),(-0.78,0.15),(-0.94,0.12))):
+            sph((sx*(0.15+0.42*rr*gl),0.03,dz),(0.82*rr*gl,0.07,0.9*rr*gl),GLAND,20)
+        sph((sx*0.11,0.025,-0.70),(0.05,0.04,0.12),GLAND,14)            # short duct into the follicle
+    # the oil fills the pore from the bottom up as ONE glossy plug that hugs the walls
+    top=-1.25+1.22*k
+    prof=[(-1.25,0.0),(-1.25,0.06),(-1.18,0.088)]
+    zz=-1.1
+    while zz<top-0.04: prof.append((zz,0.092+0.006*math.sin(zz*31.0))); zz+=0.06
+    prof+= [(top-0.02,0.08),(top+0.015,0.04),(top+0.025,0.0)]
+    pl=lathe_m("plug",prof,OIL,seg=40,a0=0.0,a1=math.pi,close=False); pl.location=(0,0.012,-0.32*push)
+    pl.modifiers.new("t","SOLIDIFY").thickness=0.02
+    FL_M=pm("flake",(0.92,0.89,0.80),0.6,sss=0.25)
+    rng=random.Random(4)
+    for j in range(int(2+7*k)):   # dead-skin flakes: thin curled sheets stuck INSIDE the plug, never wider than the pore
+        z=-0.08-0.55*rng.random()*k
+        if z>top-0.03: continue
+        box("fl%d"%j,(rng.uniform(-0.03,0.03),0.005,z-0.32*push),(0.12,0.05,0.014),FL_M,0.006,rot=(0,rng.uniform(-0.35,0.35),0))
+    if cap_>0:   # the white head: the plug's top bulging into the raised skin, half inside the pore opening
+        sph((0,0.01,0.03+0.05*cap_),(0.13*cap_+0.01,0.10*cap_+0.01,0.075*cap_+0.005),pm("capW",(0.97,0.94,0.84),0.3,sss=0.45,coat=0.3),28)
+    if horm>0:   # hormones: small pink-purple messengers leave the vessel and swim up to the oil glands, which then swell
+        HM=pm("hormM",(0.95,0.30,0.70),0.3,sss=0.4,sss_rad=(1,0.5,0.9),coat=0.3)
+        for i in range(16):
+            ph=(horm*1.6+i/16.0)%1.0; sx=1 if i%2 else -1
+            x=wv(-1.6+0.2*i,sx*0.32,ph); z=wv(-1.22,-0.80+0.05*math.sin(i),ss2(ph))
+            sph((x,-0.03,z),(0.05,0.035,0.05),HM,14)
+    if push>0:   # squeezing pushes the plug and the bacteria down: the deep part swells and turns red
+        RD=pm("inflamP",(0.78,0.16,0.12),0.3,sss=0.5,sss_rad=(1,0.3,0.2),coat=0.3)
+        sph((0,0.02,-1.25-0.1*push),(0.12+0.22*push,0.05,0.10+0.16*push),RD,28)
+        G=pm("germ",(0.25,0.62,0.22),0.4,sss=0.3,sss_rad=(0.5,1,0.4)); rg=random.Random(9)
+        for i in range(10): sph((rg.uniform(-0.07,0.07),-0.035,-0.5-0.75*push*rg.random()),(0.03,0.022,0.022),G,10)
+
 if SCN==1:     # the line-up: each pimple says its name as the camera slides past
     cheek(); set_lights(c=(0,0,0.3),d=7.0)
     o=ops_now(); lineup(o,["happy","smug","angry","sad","sleepy"],look=(0,0.3))
@@ -269,33 +322,7 @@ elif SCN==2:   # the white one, close: "and you treat us all the same? cute."
     o=ops_now(); lineup(o,["smug","smug","angry","sad","sleepy"])
     cp=lerp((-2.55,-2.2,0.75),(-2.85,-1.7,0.62),eo(U)); camera(cp,(-3.2,0.0,0.34),lens=45,fstop=2.4)
 elif SCN==3:   # how every pimple starts: a pore clogs with oil and dead skin
-    section_lights(c=(0,0,-0.5)); studio_world(cam=(0.025,0.07,0.085),refl=(0.30,0.27,0.25))   # same teal backdrop as the cheek shots
-    k=ss2(U/0.85); cap_=ss2((U-0.6)/0.3)
-    section_block(bump_x=(0.0,),bump=0.55*cap_,w=7.0)          # the skin itself rises over the plug (one surface, no separate ball)
-    e=follicle("pore",(0.0,0.0,0.02),90,L=1.5,r=0.12,hair_out=0.55,hair_r=0.014)
-    OIL=pm("oilM",(0.93,0.74,0.20),0.12,sss=0.5,sss_rad=(1,0.8,0.3),coat=0.6)
-    GLAND=pm("glandM",(0.93,0.70,0.30),0.3,sss=0.5,sss_rad=(1,0.7,0.3),coat=0.3)
-    # the oil gland: soft lobes hugging the follicle wall on both sides, where the oil comes from
-    for sx in (-1,1):
-        for j,(dz,rr) in enumerate(((-0.62,0.13),(-0.78,0.15),(-0.94,0.12))):
-            sph((sx*(0.15+0.42*rr),0.03,dz),(0.82*rr,0.07,0.9*rr),GLAND,20)
-        sph((sx*0.11,0.025,-0.70),(0.05,0.04,0.12),GLAND,14)            # short duct into the follicle
-    # the oil fills the pore from the bottom up as ONE glossy plug that hugs the walls
-    top=-1.25+1.22*k
-    prof=[(-1.25,0.0),(-1.25,0.06),(-1.18,0.088)]
-    zz=-1.1
-    while zz<top-0.04: prof.append((zz,0.092+0.006*math.sin(zz*31.0))); zz+=0.06
-    prof+= [(top-0.02,0.08),(top+0.015,0.04),(top+0.025,0.0)]
-    pl=lathe_m("plug",prof,OIL,seg=40,a0=0.0,a1=math.pi,close=False); pl.location=(0,0.012,0)
-    pl.modifiers.new("t","SOLIDIFY").thickness=0.02
-    FL_M=pm("flake",(0.92,0.89,0.80),0.6,sss=0.25)
-    rng=random.Random(4)
-    for j in range(int(2+7*k)):   # dead-skin flakes: thin curled sheets stuck INSIDE the plug, never wider than the pore
-        z=-0.08-0.55*rng.random()*k
-        if z>top-0.03: continue
-        box("fl%d"%j,(rng.uniform(-0.03,0.03),0.005,z),(0.12,0.05,0.014),FL_M,0.006,rot=(0,rng.uniform(-0.35,0.35),0))
-    if cap_>0:   # the white head: the plug's top bulging into the raised skin, half inside the pore opening
-        sph((0,0.01,0.03+0.05*cap_),(0.13*cap_+0.01,0.10*cap_+0.01,0.075*cap_+0.005),pm("capW",(0.97,0.94,0.84),0.3,sss=0.45,coat=0.3),28)
+    pore_section(ss2(U/0.85),ss2((U-0.6)/0.3))
     cp=lerp((-0.6,-3.6,0.9),(0.15,-2.5,0.35),eo(U)); camera(cp,(0.0,0.4,-0.5),lens=40,fstop=6.0)
 elif SCN in (13,14):  # bacteria live on everyone's skin, also in the pores; the plug locks them in, they multiply;
                       # the body sends soldiers, it all swells, and the white pus is dead bacteria and soldiers
@@ -352,15 +379,29 @@ elif SCN in (13,14):  # bacteria live on everyone's skin, also in the pores; the
             sph((x,-0.04,z),(0.05,0.035,0.045),col,18); sph((x+0.012,-0.06,z+0.01),(0.018,0.012,0.016),pm("defN",(0.48,0.30,0.62),0.4),10)
     if SCN==13: cp=lerp((-0.2,-4.4,0.6),(0.05,-2.6,-0.1),eo(U)); camera(cp,lerp((0,0.4,-0.2),(0,0.4,-0.5),eo(U)),lens=40,fstop=6.0)
     else: cp=lerp((0.15,-2.5,0.0),(0.05,-2.0,-0.05),eo(U)); camera(cp,(0.0,0.4,-0.45),lens=40,fstop=6.0)
-elif SCN==15:  # what helps: mostly hormones in the teen years, but habits help -- wash gently, fresh pillowcase, wipe the phone, hands off
-    cheek(); set_lights(c=(0,0,0.3),d=6.0)
-    nb=next(c for c in CAST if c["id"]=="N8b"); tz=(TV-nb["t0"]) if TV>=0 else U*12.0
-    if tz<5.3:      # the whole gang listens: hormones (a slow pulse of pink on all of them), then 'habits help' and they cheer up
-        o=ops_now(); happy=ss2((tz-4.2)/0.6)
+elif SCN==15:  # why it happens (teen hormones -> more oil; genes), then what helps: gentle wash, hands off, no squeezing, pillowcase, phone
+    nb=next(c for c in CAST if c["id"]=="N8b"); tz=(TV-nb["t0"]) if TV>=0 else U*25.0
+    CH=lambda: (cheek(), set_lights(c=(0,0,0.3),d=6.0))
+    if tz<1.3:      # "and why does it happen?" -- the gang looks puzzled
+        CH(); f=tz/1.3
+        lineup([0]*5,["sad","sad","angry","sad","sleepy"],look=(0,0.3))
+        x=-1.4+0.9*f; camera((x*0.9,-4.6,1.6),(x,0.2,0.4),lens=30,fstop=4.0)
+    elif tz<5.5:    # teen years: hormones travel from the blood to the oil glands, the glands swell and pour more oil into the pore
+        f=ss2((tz-1.3)/4.2)
+        pore_section(0.3+0.65*ss2((tz-3.4)/1.9),0.0,gl=1.0+0.45*ss2((tz-2.4)/1.8),horm=(tz-1.3)/4.2)
+        camera(lerp((-0.55,-3.5,0.15),(0.1,-2.7,-0.25),eo(f)),(0.0,0.4,-0.78),lens=40,fstop=6.0)
+    elif tz<9.3:    # genes: a DNA ladder twists up out of the skin next to a pimple -- some people are born with it
+        CH(); f=ss2((tz-5.5)/3.8)
+        pimple("pr","red",(0.95,0.25,0),k=0.9,op=0,mood="sleepy",look=(-0.7,0.4),tint=(0.86,0.45,0.38))
+        dna((-0.75,0.45,0.02),h=0.05+2.5*ss2((tz-5.5)/1.4),rot=tz*0.8)
+        camera(lerp((0.5,-4.3,1.4),(0.1,-3.7,1.6),eo(f)),(-0.2,0.3,1.05),lens=32,fstop=4.0)
+    elif tz<11.4:   # "but habits help" -- the gang cheers up
+        CH(); f=ss2((tz-9.3)/2.1); happy=ss2((tz-9.6)/0.5)
         lineup([0]*5,["happy" if happy>0.5 else m for m in ["sad","sad","angry","sad","sleepy"]],look=(0,0.3))
-        x=-1.6+3.2*ss2(tz/5.3); camera((x*0.9,-4.6,1.6),(x,0.2,0.4),lens=30,fstop=4.0)
-    elif tz<7.75:   # wash gently: a soap bar glides over, foam and bubbles cover the cheek, water drops roll
-        f=ss2((tz-5.3)/2.3)
+        x=1.4-2.6*f; camera((x*0.9,-4.4,1.5),(x,0.2,0.4),lens=30,fstop=4.0)
+    elif tz<15.4:   # wash gently: a soap bar glides over, foam and bubbles cover the cheek, water drops roll
+        f=ss2((tz-11.4)/3.6)
+        cheek(); set_lights(c=(0,0,0.3),d=6.0)
         pimple("pw","white",(0,0,0),k=1.0-0.15*f,op=0,mood="happy",look=(0.3,0.5))
         SO=pm("soapM",(0.95,0.80,0.88),0.25,sss=0.6,sss_rad=(1,0.8,0.9),coat=0.4)
         sb=box("soap",(wv(1.6,-1.2,f),-0.1,0.18),(0.9,0.55,0.32),SO,0.14,rot=(0,0,0.2)); 
@@ -372,8 +413,22 @@ elif SCN==15:  # what helps: mostly hormones in the teen years, but habits help 
         for i in range(10):
             g=((tz*0.8+i/10)%1.0); sph((-0.8+0.18*i,-0.6,0.9-0.85*g),(0.03,0.03,0.045),pm("dropW",(0.9,0.95,1.0),0.02,trans=1.0,ior=1.33),12)
         camera(lerp((0.6,-2.8,1.3),(0.2,-2.3,1.0),eo(f)),(0,0,0.35),lens=38,fstop=3.6)
-    elif tz<9.1:    # change the pillowcase: a fresh striped pillow lands softly next to them
-        f=ss2((tz-7.75)/0.9)
+    elif tz<19.4:   # hands away from the face: a fingertip carrying oil and germs comes close, stops, and pulls back
+        CH(); f=ss2((tz-15.4)/1.0); back=ss2((tz-17.6)/0.8)
+        pimple("pw","white",(0,0,0),op=0,mood=("happy" if back>0.5 else "sad"),look=(0.5,0.5))
+        gap=1.6-0.85*f+1.4*back; fingertip("fr",(gap,0,0.5),1,lift=10)
+        G=pm("germ",(0.25,0.62,0.22),0.4,sss=0.3,sss_rad=(0.5,1,0.4)); OL=pm("oilM",(0.93,0.74,0.20),0.12,sss=0.5,sss_rad=(1,0.8,0.3),coat=0.6)
+        for i,(dx,dy,dz,m) in enumerate(((0.12,-0.25,0.12,G),(0.30,-0.32,0.20,G),(0.20,-0.18,0.02,OL),(0.45,-0.28,0.05,G),(0.08,-0.10,0.08,OL))):
+            sph((gap+dx,dy,0.5+dz-0.32),(0.05,0.04,0.04) if m is G else (0.06,0.03,0.035),m,14)
+        camera(lerp((0.3,-2.9,1.0),(0.15,-2.5,0.85),eo(ss2((tz-15.4)/4.0))),(0.3,0,0.38),lens=32,fstop=3.4)
+    elif tz<22.4:   # don't squeeze: two fingertips press the skin, and the plug and the germs are pushed DEEPER; the bottom swells red
+        p=ss2((tz-19.7)/1.4)
+        pore_section(1.0,0.6*(1-p),push=p)
+        for sx in (-1,1): fingertip("fq%d"%(sx>0),(sx*(0.72-0.28*p),0.0,0.46-0.24*p),sx,lift=14)
+        camera(lerp((0.4,-3.9,0.4),(0.1,-3.3,0.1),eo(ss2((tz-19.4)/3.0))),(0,0.4,-0.45),lens=36,fstop=6.0)
+    elif tz<23.7:    # change the pillowcase: a fresh striped pillow lands softly next to them
+        f=ss2((tz-22.4)/0.9)
+        cheek(); set_lights(c=(0,0,0.3),d=6.0)
         pimple("pw","white",(-0.9,0.3,0),op=0,mood="happy",look=(0.5,0.4)); pimple("pr","red",(0.9,0.5,0),k=0.85,op=0,mood="happy",look=(-0.4,0.4),tint=(0.86,0.45,0.38))
         PC=bpy.data.materials.new("pillowC"); PC.use_nodes=True; nt=PC.node_tree; bb=nt.nodes["Principled BSDF"]
         tc=nt.nodes.new("ShaderNodeTexCoord"); wv_=nt.nodes.new("ShaderNodeTexWave"); wv_.bands_direction='X'; wv_.inputs["Scale"].default_value=3.0; nt.links.new(tc.outputs["Object"],wv_.inputs["Vector"])
@@ -382,19 +437,15 @@ elif SCN==15:  # what helps: mostly hormones in the teen years, but habits help 
         nzp=nt.nodes.new("ShaderNodeTexNoise"); nzp.inputs["Scale"].default_value=60; nt.links.new(tc.outputs["Object"],nzp.inputs[0]); bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.2; nt.links.new(nzp.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs[0],bb.inputs["Normal"])
         pl=sph((0,1.2,0.35+1.6*(1-f)**2),(1.0,0.6,0.32*(0.85+0.15*f)),PC,40)
         camera(lerp((0.3,-3.0,1.5),(0.1,-2.6,1.3),eo(f)),(0,0.6,0.4),lens=34,fstop=4.0)
-    elif tz<10.5:   # wipe the phone: a cloth sweeps across a small phone screen, a sparkle where it passed
-        f=ss2((tz-9.1)/1.2)
+    else:             # wipe the phone: a cloth sweeps across a small phone screen, a sparkle where it passed
+        f=ss2((tz-23.7)/1.2)
+        cheek(); set_lights(c=(0,0,0.3),d=6.0)
         pimple("pt","black",(-1.1,0.4,0),op=0,mood="happy",look=(0.6,0.3))
         PH=pm("phoneB",(0.03,0.03,0.035),0.3,coat=0.6); SC=pm("phoneS",(0.10,0.18,0.28),0.15,coat=0.8)
         box("phone",(0.5,0.3,0.06),(0.9,1.8,0.1),PH,0.12,rot=(0,0,0.25)); box("phoneScr",(0.5,0.3,0.115),(0.8,1.66,0.01),SC,0.08,rot=(0,0,0.25))
         CL=pm("clothM",(0.35,0.75,0.85),0.9,bumps=(('noise',80,0.5,None),))
         box("cloth",(wv(1.4,-0.3,f),wv(0.9,-0.2,f),0.16),(0.7,0.55,0.08),CL,0.05,rot=(0.1,0.05,0.4))
         camera(lerp((0.9,-2.2,2.3),(0.6,-1.8,2.0),eo(f)),(0.4,0.3,0.1),lens=34,fstop=4.0)
-    else:           # hands off the face: the fingertip comes close, stops, and pulls back; the pimple smiles
-        f=ss2((tz-10.5)/0.6); back=ss2((tz-11.3)/0.6)
-        pimple("pw","white",(0,0,0),op=0,mood=("happy" if back>0.5 else "sad"),look=(0.5,0.5))
-        gap=1.6-0.85*f+1.2*back; fingertip("fr",(gap,0,0.5),1,lift=10)
-        camera(lerp((0.2,-2.9,1.0),(0.1,-2.5,0.85),eo(U)),(0.2,0,0.38),lens=32,fstop=3.4)
 elif SCN==4:   # "go on, squeeze me" -- two big fingertips creep in; "no." -- they pull back
     cheek(); set_lights(c=(0,0,0.3),d=5.0)
     no=next(c for c in CAST if c["id"]=="N2"); after=max(0.0,TV-no["t0"]) if TV>=0 else 0.0

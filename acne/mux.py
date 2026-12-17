@@ -8,7 +8,7 @@ DUR=float(os.environ.get("DUR","60")); SP=film.SP
 fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')+glob.glob('fr/f*.jpg.png')+glob.glob('fr/f*.png')}
 NOUT=min(int(DUR*FPS),2*film.TOTAL)
 words=[[w,film.R(a)/SP,film.R(b)/SP] for w,a,b in json.load(open('words.json'))]
-KEY={"הורמונים,","בעדינות","ציפית,","הטלפון,","נוגעים","חיידקים","ומתרבים.","חיילים","מתנפח,","והמוגלה","לבן!","שחור.","אדום!","קטנטן...","ועמוק.","בשומן","מת.","לא.","המפורסם.","סליצילית.","נמסת.","חיידקים.","פרוקסיד.","נעלמו.","רטינול.","שבועות.","לרופא","עור.","לוחצים.","פתרון"}
+KEY={"הורמונים","ההתבגרות,","בגנים.","הרגלים","פעמיים","רחוקות","לוחצים,","עמוק","ציפית","הטלפון.","הורמונים,","בעדינות","ציפית,","הטלפון,","נוגעים","חיידקים","ומתרבים.","חיילים","מתנפח,","והמוגלה","לבן!","שחור.","אדום!","קטנטן...","ועמוק.","בשומן","מת.","לא.","המפורסם.","סליצילית.","נמסת.","חיידקים.","פרוקסיד.","נעלמו.","רטינול.","שבועות.","לרופא","עור.","לוחצים.","פתרון"}
 def font(sz):
     try: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz,layout_engine=ImageFont.Layout.RAQM)
     except Exception: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz)
@@ -99,7 +99,7 @@ def push(im,name,u):
     z0,z1=PUSH.get(name,(1.0,1.05)); z=z0+(z1-z0)*ss(u)
     big=im.resize((int(W*z),int(H*z)),Image.LANCZOS); x=int((W*z-W)/2); y=int((H*z-H)/2); return big.crop((x,y,x+W,y+H))
 # labels: (shot, from u, to u, text, colour, strike at u)
-LAB=[("pore",0.30,1.0,"שומן + עור מת",YEL,None),("habits",0.46,0.62,"פעמיים ביום",YEL,None),("bact",0.1,0.55,"חיידקים",YEL,None),("fight",0.05,0.6,"חיילי הגוף",YEL,None),("fight",0.65,1.0,"מוגלה",YEL,None),("squeeze",0.80,1.0,"לא!",RED,None),("patch",0.0,0.62,"מדבקת פצעונים",YEL,None),
+LAB=[("pore",0.30,1.0,"שומן + עור מת",YEL,None),("habits",0.06,0.19,"הורמונים",YEL,None),("habits",0.22,0.36,"גנים",YEL,None),("habits",0.48,0.62,"פעמיים ביום",YEL,None),("habits",0.78,0.86,"לא לוחצים",RED,None),("bact",0.1,0.55,"חיידקים",YEL,None),("fight",0.05,0.6,"חיילי הגוף",YEL,None),("fight",0.65,1.0,"מוגלה",YEL,None),("squeeze",0.80,1.0,"לא!",RED,None),("patch",0.0,0.62,"מדבקת פצעונים",YEL,None),
      ("sal",0.0,0.55,"חומצה סליצילית",YEL,None),("benz",0.28,0.85,"בנזואיל פרוקסיד",YEL,None),("ret",0.40,0.70,"רטינול",YEL,None),
      ("ret",0.72,1.0,"8 שבועות",(255,255,255),None),("deep",0.55,1.0,"רופא עור",YEL,None)]
 G=[];cur=[]
