@@ -9,46 +9,74 @@ XD=os.path.dirname(os.path.abspath(__file__)); FD=os.path.join(XD,'..','fivesec'
 _f=open(os.path.join(FD,'scenes.py')).read()
 _h=_f.split("\n# ---------------- scenes ----------------")[0].replace("FD=os.path.dirname(os.path.abspath(__file__))","FD=%r"%FD)
 exec(_h)
-GLOSS_OK=GLOSS_OK+("glassT","waterT","fishS","finM","eyeW","eyeP","eyeH","gillR","flowB","bubM","dolS","shkS","jarG","liqB","gillF","sandU","plantU","sprayM","mouthD","cavity")
+GLOSS_OK=GLOSS_OK+("glassT","waterT","fishS","finM","eyeW","eyeP","eyeH","gillR","flowB","bubM","dolS","shkS","jarG","liqB","gillF","sandU","plantU","eyeIris","eyeC","eyeSock","latLine","nost","finRay","gRim","gravel","bladeM","sprayM","mouthD","cavity")
 random.seed(17)
 TV=float(os.environ.get("TV","-1"))
 def ss2(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 def wv(a,b,t): return a+(b-a)*t
 # ---------------- materials ----------------
-def ramp_mat(name,cols,rough=0.35,coat=0.6,sss=0.15,scales=0.0,axis="Z",lo=-0.5,hi=0.5,spots=0.0):
-    """colour by height (Object coords): cols = [(pos,(r,g,b)),...]; optional fish-scale bump (voronoi edges) and dark spots"""
+def ramp_mat(name,cols,rough=0.35,coat=0.6,sss=0.15,scales=0.0,axis="Z",lo=-0.5,hi=0.5,spots=0.0,skin=0.0):
+    """colour by height (Object coords) = countershading; scales>0: real scale pattern (each scale its own shade, dark rims,
+    raised scale lips in the bump, sheen); skin>0: wrinkles, scratches and fine pores for dolphin/shark skin; spots: mottling"""
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
-    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.08
+    b.inputs["Roughness"].default_value=rough; b.inputs["Coat Weight"].default_value=coat; b.inputs["Coat Roughness"].default_value=0.12
     b.inputs["Subsurface Weight"].default_value=sss; b.inputs["Subsurface Radius"].default_value=(1.0,0.6,0.35)
     tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["Object"],sp.inputs[0])
     mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value=lo; mr.inputs[2].default_value=hi; L(sp.outputs[axis],mr.inputs[0])
     cr=nt.nodes.new("ShaderNodeValToRGB"); el=cr.color_ramp.elements
     el[0].position=cols[0][0]; el[0].color=(*cols[0][1],1); el[1].position=cols[-1][0]; el[1].color=(*cols[-1][1],1)
-    for p,c in cols[1:-1]: e=el.new(p); e.color=(*c,1)
+    for p_,c in cols[1:-1]: e=el.new(p_); e.color=(*c,1)
     L(mr.outputs[0],cr.inputs[0]); col=cr.outputs[0]
+    def mul(c_in,fac_sock,lo_,hi_):
+        r=nt.nodes.new("ShaderNodeMapRange"); r.inputs[3].default_value=lo_; r.inputs[4].default_value=hi_; L(fac_sock,r.inputs[0])
+        cm=nt.nodes.new("ShaderNodeCombineXYZ"); [L(r.outputs[0],cm.inputs[k]) for k in range(3)]
+        mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs["Factor"].default_value=1.0
+        L(c_in,mx.inputs[6]); L(cm.outputs[0],mx.inputs[7]); return mx.outputs[2]
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=7.0; nz.inputs["Detail"].default_value=6; L(tc.outputs["Object"],nz.inputs[0])
+    col=mul(col,nz.outputs["Fac"],0.82,1.12)            # blotchy mottling everywhere
     if spots>0:
-        nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=6.0; L(tc.outputs["Object"],nz.inputs[0])
         r2=nt.nodes.new("ShaderNodeValToRGB"); r2.color_ramp.elements[0].position=0.55; r2.color_ramp.elements[1].position=0.62; L(nz.outputs["Fac"],r2.inputs[0])
-        mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; L(r2.outputs[0],mx.inputs["Factor"]); L(col,mx.inputs[6]); mx.inputs[7].default_value=(1-spots,1-spots,1-spots,1); col=mx.outputs[2]
+        col=mul(col,r2.outputs[0],1.0,1-spots)
+    nrm=None
+    if scales>0:   # overlapping scales: voronoi cells stretched along the body; per-cell shade, dark rims, raised lip toward the tail
+        mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.7,1.7); L(tc.outputs["Object"],mp.inputs[0])
+        vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value=scales; vo.inputs["Randomness"].default_value=0.12; L(mp.outputs[0],vo.inputs["Vector"])
+        ve=nt.nodes.new("ShaderNodeTexVoronoi"); ve.feature='DISTANCE_TO_EDGE'; ve.inputs["Scale"].default_value=scales; ve.inputs["Randomness"].default_value=0.12; L(mp.outputs[0],ve.inputs["Vector"])
+        sx=nt.nodes.new("ShaderNodeSeparateXYZ"); L(vo.outputs["Color"],sx.inputs[0])
+        col=mul(col,sx.outputs[0],0.80,1.12)                      # every scale a slightly different shade
+        rim=nt.nodes.new("ShaderNodeMapRange"); rim.inputs[1].default_value=0.0; rim.inputs[2].default_value=0.06; L(ve.outputs["Distance"],rim.inputs[0])
+        col=mul(col,rim.outputs[0],0.74,1.0)                      # darker rims between scales
+        lip=nt.nodes.new("ShaderNodeMath"); lip.operation='MULTIPLY'; L(ve.outputs["Distance"],lip.inputs[0]); L(vo.outputs["Distance"],lip.inputs[1])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.55; bp.inputs["Distance"].default_value=0.006; L(lip.outputs[0],bp.inputs["Height"])
+        nrm=bp.outputs[0]
+        b.inputs["Sheen Weight"].default_value=0.35; b.inputs["Sheen Tint"].default_value=(1.0,0.95,0.8,1)   # the silvery sheen of real scales
+    if skin>0:   # dolphin/shark skin: long fine wrinkles, rake scratches, pores
+        wvn=nt.nodes.new("ShaderNodeTexWave"); wvn.inputs["Scale"].default_value=38; wvn.inputs["Distortion"].default_value=6; wvn.inputs["Detail"].default_value=4; L(tc.outputs["Object"],wvn.inputs["Vector"])
+        pn=nt.nodes.new("ShaderNodeTexNoise"); pn.inputs["Scale"].default_value=420; L(tc.outputs["Object"],pn.inputs[0])
+        sc=nt.nodes.new("ShaderNodeTexWave"); sc.bands_direction='Z'; sc.inputs["Scale"].default_value=9; sc.inputs["Distortion"].default_value=12; L(tc.outputs["Object"],sc.inputs["Vector"])
+        scr=nt.nodes.new("ShaderNodeValToRGB"); scr.color_ramp.elements[0].position=0.93; scr.color_ramp.elements[1].position=0.97; L(sc.outputs["Fac"],scr.inputs[0])
+        col=mul(col,scr.outputs[0],1.0,1.25)                      # pale healed scratch lines
+        ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; L(wvn.outputs["Fac"],ad.inputs[0]); L(pn.outputs["Fac"],ad.inputs[1])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.12*skin; bp.inputs["Distance"].default_value=0.004; L(ad.outputs[0],bp.inputs["Height"])
+        nrm=bp.outputs[0]
     L(col,b.inputs["Base Color"])
-    if scales>0:   # overlapping scales: voronoi distance-to-edge, stretched along the body
-        mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1.0,1.6,1.6); L(tc.outputs["Object"],mp.inputs[0])
-        vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.feature='DISTANCE_TO_EDGE'; vo.inputs["Scale"].default_value=scales; L(mp.outputs[0],vo.inputs["Vector"])
-        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.25; bp.inputs["Distance"].default_value=0.004; L(vo.outputs["Distance"],bp.inputs["Height"])
-        nz2=nt.nodes.new("ShaderNodeTexNoise"); nz2.inputs["Scale"].default_value=180; L(tc.outputs["Object"],nz2.inputs[0])
-        bp2=nt.nodes.new("ShaderNodeBump"); bp2.inputs["Strength"].default_value=0.06; L(nz2.outputs["Fac"],bp2.inputs["Height"]); L(bp.outputs[0],bp2.inputs["Normal"])
-        L(bp2.outputs[0],b.inputs["Normal"])
+    if nrm: L(nrm,b.inputs["Normal"])
     return m
 def fin_mat(name,col,edge=(1.0,0.85,0.6)):
-    """thin translucent fin with darker rays (wave bands along the fin)"""
+    """thin translucent fin: darker rays (wave bands), clear membrane toward the edge, fine creases"""
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
-    b.inputs["Roughness"].default_value=0.3; b.inputs["Subsurface Weight"].default_value=0.4; b.inputs["Subsurface Radius"].default_value=(1,0.6,0.3)
-    b.inputs["Transmission Weight"].default_value=0.35; b.inputs["Coat Weight"].default_value=0.4
-    tc=nt.nodes.new("ShaderNodeTexCoord"); wvn=nt.nodes.new("ShaderNodeTexWave"); wvn.wave_type='RINGS'; wvn.inputs["Scale"].default_value=6.0; wvn.inputs["Distortion"].default_value=1.5
-    L(tc.outputs["Object"],wvn.inputs["Vector"])
-    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(*[c*0.75 for c in col],1); cr.color_ramp.elements[1].color=(*col,1); L(wvn.outputs["Fac"],cr.inputs[0])
+    b.inputs["Roughness"].default_value=0.35; b.inputs["Subsurface Weight"].default_value=0.4; b.inputs["Subsurface Radius"].default_value=(1,0.6,0.3)
+    b.inputs["Transmission Weight"].default_value=0.45; b.inputs["Coat Weight"].default_value=0.25
+    tc=nt.nodes.new("ShaderNodeTexCoord"); wvn=nt.nodes.new("ShaderNodeTexWave"); wvn.wave_type='RINGS'; wvn.rings_direction='SPHERICAL'
+    wvn.inputs["Scale"].default_value=1.0; wvn.inputs["Distortion"].default_value=0.0; L(tc.outputs["Object"],wvn.inputs["Vector"])
+    gr=nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type='RADIAL'; L(tc.outputs["Object"],gr.inputs["Vector"])
+    rays=nt.nodes.new("ShaderNodeMath"); rays.operation='SINE'; mm=nt.nodes.new("ShaderNodeMath"); mm.operation='MULTIPLY'; mm.inputs[1].default_value=260.0
+    L(gr.outputs["Fac"],mm.inputs[0]); L(mm.outputs[0],rays.inputs[0])
+    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(*[c*0.55 for c in col],1); cr.color_ramp.elements[1].color=(*col,1); L(rays.outputs[0],cr.inputs[0])
     L(cr.outputs[0],b.inputs["Base Color"])
-    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.2; L(wvn.outputs["Fac"],bp.inputs["Height"]); L(bp.outputs[0],b.inputs["Normal"])
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=90; L(tc.outputs["Object"],nz.inputs[0])
+    ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; L(rays.outputs[0],ad.inputs[0]); L(nz.outputs["Fac"],ad.inputs[1])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.3; L(ad.outputs[0],bp.inputs["Height"]); L(bp.outputs[0],b.inputs["Normal"])
     return m
 EYEW=pm("eyeW",(0.95,0.95,0.93),0.08,coat=1.0); EYEP=pm("eyeP",(0.01,0.01,0.012),0.05,coat=1.0); EYEI=pm("eyeI",(0.75,0.55,0.12),0.2,coat=1.0)
 MOUTH=pm("mouthD",(0.18,0.03,0.04),0.4,sss=0.3)
@@ -59,10 +87,10 @@ FLOWB=pm("flowB",(0.30,0.62,1.0),0.15,coat=0.8,sss=0.3,sss_rad=(0.4,0.7,1.0))
 O2B=pm("o2B",(0.15,0.45,1.0),0.15,coat=0.8)
 CO2=pm("co2G",(0.42,0.42,0.45),0.4,coat=0.3)
 BUB=pm("bubM",(0.97,0.99,1.0),0.0,trans=1.0,ior=1.33)
-GOLD=ramp_mat("fishS",[(0.0,(1.0,0.72,0.40)),(0.30,(0.95,0.34,0.02)),(0.7,(0.85,0.20,0.0)),(1.0,(0.60,0.08,0.0))],rough=0.35,coat=0.35,sss=0.06,scales=26,lo=-0.19,hi=0.19)
+GOLD=ramp_mat("fishS",[(0.0,(1.0,0.72,0.40)),(0.30,(0.95,0.34,0.02)),(0.7,(0.85,0.20,0.0)),(1.0,(0.60,0.08,0.0))],rough=0.38,coat=0.3,sss=0.06,scales=58,lo=-0.2,hi=0.2,spots=0.1)
 GFIN=fin_mat("finM",(1.0,0.45,0.10))
-DOLS=ramp_mat("dolS",[(0.0,(0.82,0.82,0.82)),(0.40,(0.55,0.58,0.62)),(0.52,(0.20,0.23,0.28)),(1.0,(0.10,0.12,0.15))],rough=0.3,coat=0.35,sss=0.05,lo=-0.16,hi=0.16)
-SHKS=ramp_mat("shkS",[(0.0,(0.86,0.86,0.84)),(0.42,(0.78,0.78,0.76)),(0.50,(0.26,0.29,0.34)),(1.0,(0.14,0.16,0.20))],rough=0.45,coat=0.2,sss=0.05,lo=-0.15,hi=0.15,spots=0.06)
+DOLS=ramp_mat("dolS",[(0.0,(0.78,0.78,0.78)),(0.42,(0.45,0.48,0.52)),(0.50,(0.14,0.16,0.20)),(1.0,(0.06,0.07,0.09))],rough=0.35,coat=0.25,sss=0.05,lo=-0.16,hi=0.16,skin=1.0)
+SHKS=ramp_mat("shkS",[(0.0,(0.86,0.86,0.84)),(0.42,(0.78,0.78,0.76)),(0.50,(0.26,0.29,0.34)),(1.0,(0.14,0.16,0.20))],rough=0.55,coat=0.1,sss=0.05,lo=-0.15,hi=0.15,spots=0.08,skin=1.3)
 # ---------------- swimmer bodies ----------------
 def interp(tab,t):
     for (a,va),(b,vb) in zip(tab[:-1],tab[1:]):
@@ -88,10 +116,12 @@ def loft(name,Lx,hh,hw,zc,m,nx=72,nr=36,bend=0.0):
     o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o); me.materials.append(m)
     s=o.modifiers.new("s","SUBSURF"); s.levels=1; s.render_levels=2
     return o
-def fin(name,pts,m,th=0.012,root=None,loc=(0,0,0),rot=(0,0,0),plane="XZ",curl=0.0):
-    """flat fin from a 2D outline (in the given plane), thin solidify, slight curl"""
+def fin(name,pts,m,th=0.012,root=None,loc=(0,0,0),rot=(0,0,0),plane="XZ",curl=0.0,rays=0,ragged=0.0):
+    """fin from a 2D outline: ragged free edge, thin membrane, slight curl, optional bony rays fanning from the base (pts[0])"""
+    rr=random.Random(len(name)*7)
+    P=[(x+ragged*rr.uniform(-1,1)*(i>0),z+ragged*rr.uniform(-1,1)*(i>0)) for i,(x,z) in enumerate(pts)]
     bm=bmesh.new()
-    vs=[bm.verts.new((p[0],0,p[1]) if plane=="XZ" else (p[0],p[1],0)) for p in pts]
+    vs=[bm.verts.new((p[0],0,p[1]) if plane=="XZ" else (p[0],p[1],0)) for p in P]
     bm.faces.new(vs); bmesh.ops.triangulate(bm,faces=bm.faces[:])
     for _ in range(2): bmesh.ops.subdivide_edges(bm,edges=bm.edges[:],cuts=1,use_grid_fill=True)
     if curl:
@@ -104,31 +134,61 @@ def fin(name,pts,m,th=0.012,root=None,loc=(0,0,0),rot=(0,0,0),plane="XZ",curl=0.
     o.modifiers.new("t","SOLIDIFY").thickness=th; sd=o.modifiers.new("s","SUBSURF"); sd.levels=1; sd.render_levels=2
     o.location=loc; o.rotation_euler=rot
     if root: o.parent=root
+    if rays:
+        RM=pm("finRay",(0.75,0.28,0.04),0.4,sss=0.3)
+        b0=Vector((P[0][0],0,P[0][1])) if plane=="XZ" else Vector((P[0][0],P[0][1],0))
+        edge=P[1:]
+        for k in range(rays):
+            f=(k+0.5)/rays*(len(edge)-1); i0=int(f); fr=f-i0; i1=min(i0+1,len(edge)-1)
+            ex=edge[i0][0]+(edge[i1][0]-edge[i0][0])*fr; ez=edge[i0][1]+(edge[i1][1]-edge[i0][1])*fr
+            e3=Vector((ex,0,ez)) if plane=="XZ" else Vector((ex,ez,0)); e3=b0+(e3-b0)*0.94
+            mid=(b0+e3)/2
+            pts3=[b0,mid,e3]
+            if curl:
+                pts3=[Vector((q.x,q.y+(curl*q.x**2 if plane=="XZ" else 0),q.z+(curl*q.x**2 if plane!="XZ" else 0))) for q in pts3]
+            t_=tube(name+"r%d"%k,[tuple(q) for q in pts3],th*0.9,RM,taper=[1.0,0.7,0.3])
+            t_.parent=o
     return o
+IRISM=None
+def iris_mat():
+    global IRISM
+    if IRISM: return IRISM
+    m=bpy.data.materials.new("eyeIris"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
+    tc=nt.nodes.new("ShaderNodeTexCoord"); wv_=nt.nodes.new("ShaderNodeTexWave"); wv_.wave_type='RINGS'; wv_.rings_direction='SPHERICAL'; wv_.inputs["Scale"].default_value=14; wv_.inputs["Distortion"].default_value=4
+    L(tc.outputs["Object"],wv_.inputs["Vector"]); cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.45,0.25,0.03,1); cr.color_ramp.elements[1].color=(0.95,0.72,0.20,1)
+    L(wv_.outputs["Fac"],cr.inputs[0]); L(cr.outputs[0],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=0.3
+    b.inputs["Metallic"].default_value=0.35; IRISM=m; return m
+CORN=pm("eyeC",(1,1,1),0.0,trans=1.0,ior=1.38)
 def eye(root,p,r,look=(0,0),side=-1,name="e"):
-    """white ball + golden iris + black pupil + highlight, set into the head (half buried)"""
+    """fish eye: dark socket ring, textured gold iris, big black pupil, clear wet cornea dome with a highlight"""
     child=lambda o: (setattr(o,"parent",root),o)[1]
-    child(sph(p,(r,r,r),EYEW,24))
     n=Vector((look[0]*0.4,side*1.0,look[1]*0.4)).normalized()
-    child(sph(tuple(Vector(p)+n*r*0.40),(r*0.86,r*0.86,r*0.86),EYEI,24))
-    child(sph(tuple(Vector(p)+n*r*0.58),(r*0.64,r*0.64,r*0.64),EYEP,24))
-    h=Vector(p)+n*r*0.98+Vector((0.25*r,0,0.3*r)); child(sph(tuple(h),(r*0.13,)*3,pm("eyeH",(1,1,1),0.05,emit=(1,1,1),es=0.5),10))
+    child(sph(tuple(Vector(p)-n*r*0.15),(r*1.12,r*1.12,r*1.12),pm("eyeSock",(0.35,0.12,0.03),0.5),24))
+    child(sph(p,(r,r,r),iris_mat(),28))
+    child(sph(tuple(Vector(p)+n*r*0.52),(r*0.62,r*0.62,r*0.62),EYEP,24))
+    child(sph(tuple(Vector(p)+n*r*0.12),(r*1.0,r*1.0,r*1.0),CORN,24))
 GT=[(0,0.08),(0.06,0.06),(0.14,0.085),(0.3,0.2),(0.5,0.30),(0.68,0.30),(0.82,0.25),(0.93,0.16),(0.985,0.08),(1.0,0.0)]
 def goldfish(name,loc,rz=0.0,s=1.0,mouth=0.0,gill=0.0,look=(0,0),bend=0.0,cut=0.0,hole=False,fins=1.0,tailw=0.0):
     """chubby goldfish, length 1.0*s, nose +x. mouth 0..1 opens the lips; gill 0..1 swings the gill cover open (hinge at its front);
     hole=True cuts the gill opening so the red gills show; cut=1 removes the near (-y) half of the head to show the water path."""
     root=bpy.data.objects.new(name,None); bpy.context.collection.objects.link(root); root.location=loc; root.rotation_euler=(0,0,rz); root.scale=(s,s,s)
-    hh=lambda t: interp(GT,t)*0.62; hw=lambda t: interp(GT,t)*0.36; zc=lambda t: 0.02*math.sin(math.pi*t)
+    hh=lambda t: interp(GT,t)*0.66; hw=lambda t: interp(GT,t)*0.30; zc=lambda t: 0.02*math.sin(math.pi*t)
     b=loft(name+"B",1.0,hh,hw,zc,GOLD,bend=bend); b.parent=root
     tw=math.sin(tailw)*0.25
     # caudal fin: two soft lobes; dorsal, pectoral, pelvic, anal fins
-    fin(name+"tail",[(0,0),(-0.18,0.24),(-0.36,0.30),(-0.34,0.12),(-0.22,0.0),(-0.34,-0.12),(-0.36,-0.28),(-0.18,-0.22)],GFIN,th=0.004,root=root,loc=(-0.47,bend*0.35,0.0),rot=(0,0,tw),curl=0.15)
+    fin(name+"tail",[(0,0),(-0.18,0.24),(-0.36,0.30),(-0.34,0.12),(-0.22,0.0),(-0.34,-0.12),(-0.36,-0.28),(-0.18,-0.22)],GFIN,th=0.004,root=root,loc=(-0.47,bend*0.35,0.0),rot=(0,0,tw),curl=0.15,rays=16,ragged=0.012)
     if fins>0:
-        fin(name+"dor",[(0,0),(0.06,0.14),(-0.06,0.19),(-0.22,0.12),(-0.26,0.0)],GFIN,th=0.004,root=root,loc=(0.10,0,0.16),curl=0.4)
+        fin(name+"dor",[(0,0),(0.06,0.14),(-0.06,0.19),(-0.22,0.12),(-0.26,0.0)],GFIN,th=0.004,root=root,loc=(0.10,0,0.16),curl=0.4,rays=10,ragged=0.008)
         for sd in (-1,1):
-            fin(name+"pec%d"%sd,[(0,0),(-0.05,-0.12),(-0.16,-0.12),(-0.12,-0.03)],GFIN,th=0.008,root=root,loc=(0.18,sd*0.09,-0.07),rot=(sd*0.5,0,sd*0.5+0.25*math.sin(tailw*2)))
-            fin(name+"pel%d"%sd,[(0,0),(-0.04,-0.10),(-0.12,-0.09),(-0.08,0.0)],GFIN,th=0.008,root=root,loc=(-0.02,sd*0.05,-0.14),rot=(sd*0.3,0,0))
-        fin(name+"anal",[(0,0),(-0.05,-0.09),(-0.13,-0.07),(-0.14,0.0)],GFIN,th=0.008,root=root,loc=(-0.20,0,-0.10))
+            fin(name+"pec%d"%sd,[(0,0),(-0.05,-0.12),(-0.16,-0.12),(-0.12,-0.03)],GFIN,th=0.004,root=root,loc=(0.18,sd*0.075,-0.07),rot=(sd*0.5,0,sd*0.5+0.25*math.sin(tailw*2)),rays=7,ragged=0.005)
+            fin(name+"pel%d"%sd,[(0,0),(-0.04,-0.10),(-0.12,-0.09),(-0.08,0.0)],GFIN,th=0.004,root=root,loc=(-0.02,sd*0.045,-0.14),rot=(sd*0.3,0,0),rays=6,ragged=0.005)
+        fin(name+"anal",[(0,0),(-0.05,-0.09),(-0.13,-0.07),(-0.14,0.0)],GFIN,th=0.004,root=root,loc=(-0.20,0,-0.10),rays=6,ragged=0.005)
+    # lateral line: a row of small dark pores along each side; nostrils above the mouth
+    LLM=pm("latLine",(0.35,0.10,0.02),0.5)
+    for sd in (-1,1):
+        for q in range(26):
+            t=0.16+0.58*q/25; sph(((t-0.5),sd*(hw(t)*0.98+0.002),zc(t)+hh(t)*0.18*math.cos(t*3)),(0.006,0.003,0.004),LLM,6).parent=root
+        sph((0.45,sd*0.045,0.06),(0.012,0.006,0.009),pm("nost",(0.12,0.04,0.02),0.5),10).parent=root
     # eyes
     for sd in (-1,1):
         if not (cut>0 and sd<0): eye(root,(0.33,sd*0.058,0.055),0.04,look=look,side=sd)
@@ -154,6 +214,8 @@ def goldfish(name,loc,rz=0.0,s=1.0,mouth=0.0,gill=0.0,look=(0,0),bend=0.0,cut=0.
         hx=0.72-0.5; hy=sd*hw(0.72)
         h=bpy.data.objects.new(name+"hinge%d"%sd,None); bpy.context.collection.objects.link(h); h.parent=root; h.location=(hx,hy,0)
         o.parent=h; o.location=(-hx,-hy,0); h.rotation_euler=(0,0,-sd*math.radians(38)*gill)
+        rim=[(V[(nx_-1)*0+j][0],V[j][1]+sd*0.004,V[j][2]) for j in range(nr_)]
+        rt=tube(name+"rim%d"%sd,rim,0.006,pm("gRim",(0.62,0.16,0.02),0.4),taper=[0.4]+[1.0]*(nr_-2)+[0.4]); rt.parent=h; rt.location=(-hx,-hy,0)
         # rim: a darker edge line where the cover ends
         return o
     for sd in (-1,1): gill_cover(sd)
@@ -214,6 +276,55 @@ def shark(name,loc,rot=(0,0,0),s=1.0,bend=0.0,tailw=0.0):
     # a soft smile line under the snout
     tube(name+"m",[(1.08,-0.06,-0.08),(1.12,0,-0.095),(1.08,0.06,-0.08)],0.008,pm("smile",(0.25,0.18,0.18),0.5),parent=root)
     return root
+# ---------------- aquarium bed and plants ----------------
+GRAVM=None
+def gravel(cx,cy,z,w,d,n=2600,seed=3,size=0.035):
+    """real aquarium gravel: thousands of small rounded pebbles in one mesh, each its own shade (warm browns, greys, a few white)"""
+    global GRAVM
+    if GRAVM is None:
+        m=bpy.data.materials.new("gravel"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
+        tc=nt.nodes.new("ShaderNodeTexCoord"); vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value=1.0/size*0.5; L(tc.outputs["Object"],vo.inputs["Vector"])
+        cr=nt.nodes.new("ShaderNodeValToRGB"); el=cr.color_ramp.elements; el[0].color=(0.20,0.15,0.10,1); el[1].color=(0.85,0.80,0.72,1)
+        e=el.new(0.35); e.color=(0.45,0.33,0.20,1); e=el.new(0.6); e.color=(0.55,0.50,0.45,1); e=el.new(0.8); e.color=(0.70,0.55,0.36,1)
+        sx=nt.nodes.new("ShaderNodeSeparateXYZ"); L(vo.outputs["Color"],sx.inputs[0]); L(sx.outputs[0],cr.inputs[0]); L(cr.outputs[0],b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value=0.6; b.inputs["Coat Weight"].default_value=0.2
+        nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=1.0/size*3; L(tc.outputs["Object"],nz.inputs[0])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.4; L(nz.outputs["Fac"],bp.inputs["Height"]); L(bp.outputs[0],b.inputs["Normal"])
+        GRAVM=m
+    rr=np.random.default_rng(seed)
+    P=np.stack([cx+rr.uniform(-w/2,w/2,n),cy+rr.uniform(-d/2,d/2,n),z+rr.uniform(0,size*1.6,n)],1)
+    R_=size*(0.55+0.9*rr.random(n)**2)
+    ang=rr.uniform(0,2*np.pi,n); c,sn=np.cos(ang),np.sin(ang)
+    rot=np.zeros((n,3,3),np.float32); rot[:,0,0]=c; rot[:,0,1]=-sn; rot[:,1,0]=sn; rot[:,1,1]=c; rot[:,2,2]=1
+    return blobs(P,R_,GRAVM,sub=2,sq=(1.25,0.95,0.6),name="gravel",rot=rot)
+BLADEM=None
+def plant(px,py,z,n=9,h=1.8,seed=1,s=1.0):
+    """aquarium grass: real leaf blades (flat ribbons that taper, twist and bend), with a midrib, translucent green"""
+    global BLADEM
+    if BLADEM is None:
+        m=bpy.data.materials.new("bladeM"); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]; L=nt.links.new
+        tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); L(tc.outputs["UV"],sp.inputs[0])
+        cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.06,0.25,0.05,1); cr.color_ramp.elements[1].color=(0.32,0.62,0.16,1); L(sp.outputs["Y"],cr.inputs[0])
+        L(cr.outputs[0],b.inputs["Base Color"]); b.inputs["Subsurface Weight"].default_value=0.4; b.inputs["Subsurface Radius"].default_value=(0.3,1,0.3)
+        b.inputs["Transmission Weight"].default_value=0.25; b.inputs["Roughness"].default_value=0.45
+        wv_=nt.nodes.new("ShaderNodeTexWave"); wv_.bands_direction='Y'; wv_.inputs["Scale"].default_value=40; L(tc.outputs["UV"],wv_.inputs["Vector"])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.25; L(wv_.outputs["Fac"],bp.inputs["Height"]); L(bp.outputs[0],b.inputs["Normal"])
+        BLADEM=m
+    rr=random.Random(seed)
+    for j in range(n):
+        a=rr.uniform(0,2*math.pi); H=h*s*rr.uniform(0.6,1.1); W=0.07*s*rr.uniform(0.8,1.2); lean=rr.uniform(0.2,0.6); tw=rr.uniform(-1.5,1.5)
+        bm=bmesh.new(); uv=bm.loops.layers.uv.new(); rows=[]
+        for q in range(13):
+            f=q/12; ww=W*(1-f**1.6)+0.004; ang_=a+tw*f
+            cxx=px+0.05*math.cos(a)+lean*H*f*f*math.cos(a); cyy=py+0.05*math.sin(a)+lean*H*f*f*math.sin(a); czz=z+H*f*(1-0.25*f*lean)
+            l_=bm.verts.new((cxx-ww*math.sin(ang_),cyy+ww*math.cos(ang_),czz)); r_=bm.verts.new((cxx+ww*math.sin(ang_),cyy-ww*math.cos(ang_),czz)); rows.append((l_,r_,f))
+        for (l0,r0,f0),(l1,r1,f1) in zip(rows[:-1],rows[1:]):
+            fc=bm.faces.new((l0,r0,r1,l1))
+            for lp,(uu,vv) in zip(fc.loops,((0,f0),(1,f0),(1,f1),(0,f1))): lp[uv].uv=(uu,vv)
+        me=bpy.data.meshes.new("blade"); bm.to_mesh(me); bm.free()
+        for pg in me.polygons: pg.use_smooth=True
+        o=bpy.data.objects.new("blade",me); bpy.context.collection.objects.link(o); me.materials.append(BLADEM)
+        o.modifiers.new("t","SOLIDIFY").thickness=0.006
 # ---------------- sets ----------------
 def aquarium(c=(0,0,0),w=6.0,d=3.0,h=3.6,lvl=0.9):
     """glass tank on the desk: thin glass walls with a dark rim, water to lvl*h, sand bed, stones and two plants"""
@@ -231,19 +342,12 @@ def aquarium(c=(0,0,0),w=6.0,d=3.0,h=3.6,lvl=0.9):
     nt.links.new(vol.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
     l=light('AREA',(cx,cy,cz+h-0.15),900,(1.0,0.97,0.9),size=min(w,d)*0.8); aim(l,(cx,cy,cz))   # the tank lamp under the lid
     wl=box("water",(cx,cy,cz+0.06+(lvl*h-0.06)/2),(w-0.08,d-0.08,lvl*h-0.06),WAT,0.0)
-    SAND=ramp_mat("sandM",[(0,(0.86,0.74,0.52)),(1,(0.95,0.86,0.66))],rough=0.9,coat=0.0,sss=0.0,scales=0)
-    sbm=bmesh.new(); bmesh.ops.create_grid(sbm,x_segments=60,y_segments=30,size=1.0)
-    for v in sbm.verts: v.co.x*=(w-0.1)/2; v.co.y*=(d-0.1)/2; v.co.z=0.12+0.06*math.sin(v.co.x*2.1)*math.cos(v.co.y*3.0)+0.03*random.random()
-    me=bpy.data.meshes.new("sand"); sbm.to_mesh(me); sbm.free(); so=bpy.data.objects.new("sand",me); bpy.context.collection.objects.link(so); so.location=(cx,cy,cz); me.materials.append(SAND)
-    so.modifiers.new("t","SOLIDIFY").thickness=0.1
-    rr=random.Random(5); ST_=pm("stoneM",(0.42,0.40,0.38),0.7,bumps=(('noise',40,0.3,None),))
-    for k in range(14):
-        sx=rr.uniform(0.1,0.28); sph((cx+rr.uniform(-w/2+0.3,w/2-0.3),cy+rr.uniform(-d/2+0.3,d/2-0.3),cz+0.14),(sx,sx*0.8,sx*0.55),ST_,16)
-    PL=pm("plantG",(0.16,0.48,0.18),0.45,sss=0.3,sss_rad=(0.3,1,0.3))
-    for k,(px,py) in enumerate(((-w/2+0.7,d/2-0.6),(w/2-0.8,d/2-0.5),(-w/2+1.4,d/2-0.4))):
-        for j in range(7):
-            a=j*0.9; hgt=1.4+0.6*rr.random(); pts=[(cx+px+0.08*math.cos(a)+0.12*math.sin(q*1.7+a)*q,cy+py+0.08*math.sin(a),cz+0.15+hgt*q) for q in (0,0.25,0.5,0.75,1.0)]
-            tube("leaf%d%d"%(k,j),pts,0.045,PL,taper=[1,0.9,0.75,0.5,0.15])
+    gravel(cx,cy,cz+0.07,w-0.12,d-0.12,n=5200,seed=2,size=0.05)
+    rr=random.Random(5); ST_=pm("stoneM",(0.42,0.40,0.38),0.7,bumps=(('noise',40,0.3,None),('noise',300,0.15,None)))
+    for k in range(9):
+        sx=rr.uniform(0.12,0.3); sph((cx+rr.uniform(-w/2+0.3,w/2-0.3),cy+rr.uniform(0,d/2-0.3),cz+0.16),(sx,sx*0.8,sx*0.55),ST_,20)
+    for k,(px,py) in enumerate(((-w/2+0.7,d/2-0.6),(w/2-0.8,d/2-0.5),(-w/2+1.5,d/2-0.4),(0.6,d/2-0.35))):
+        plant(cx+px,cy+py,cz+0.1,n=10,h=2.0,seed=k+1)
     return wl
 def underwater(k=1.0,deep=False,floor=True):
     """close-ups happen inside the aquarium: sand floor, plants and stones behind (out of focus), blue-green water light"""
@@ -255,18 +359,13 @@ def underwater(k=1.0,deep=False,floor=True):
     l=light('AREA',(2.6,-2.4,0.6),150*k,(0.6,0.85,1.0),size=2.0); aim(l,(0,0,0))        # cool fill
     l=light('AREA',(0.5,3.0,1.6),320*k,(0.75,0.95,1.0),size=1.5); aim(l,(0,0,0))        # rim
     if not floor: return
-    SAND=pm("sandU",(0.50,0.40,0.26),0.9,bumps=(('noise',60,0.4,None),))
-    sbm=bmesh.new(); bmesh.ops.create_grid(sbm,x_segments=80,y_segments=60,size=1.0)
-    for v in sbm.verts: v.co.x*=7; v.co.y=v.co.y*5+2.5; v.co.z=-1.0+0.05*math.sin(v.co.x*1.7)*math.cos(v.co.y*2.2)+0.02*random.random()
-    me=bpy.data.meshes.new("sandU"); sbm.to_mesh(me); sbm.free(); so=bpy.data.objects.new("sandU",me); bpy.context.collection.objects.link(so); me.materials.append(SAND)
-    for p in me.polygons: p.use_smooth=True
-    rr=random.Random(5); ST_=pm("stoneU",(0.42,0.40,0.38),0.7,bumps=(('noise',40,0.3,None),)); PL=pm("plantU",(0.14,0.46,0.16),0.45,sss=0.3,sss_rad=(0.3,1,0.3))
-    for kk in range(12):
-        sx=rr.uniform(0.1,0.3); sph((rr.uniform(-4,4),rr.uniform(0.6,4.5),-0.98),(sx,sx*0.8,sx*0.55),ST_,16)
+    box("bedU",(0,2.5,-1.06),(14,10,0.1),pm("bedD",(0.22,0.17,0.11),0.9),0.0)
+    gravel(0,2.2,-1.02,10,8,n=9000,seed=4,size=0.045)
+    rr=random.Random(5); ST_=pm("stoneU",(0.42,0.40,0.38),0.7,bumps=(('noise',40,0.3,None),('noise',300,0.15,None)))
+    for kk in range(10):
+        sx=rr.uniform(0.12,0.3); sph((rr.uniform(-4,4),rr.uniform(0.8,4.5),-0.98),(sx,sx*0.8,sx*0.55),ST_,20)
     for kk,(px,py) in enumerate(((-2.2,2.6),(1.8,3.2),(-0.4,4.2),(3.0,1.8),(-3.4,1.5))):
-        for j in range(8):
-            a=j*0.8; hgt=1.8+0.8*rr.random(); pts=[(px+0.1*math.cos(a)+0.15*math.sin(q*1.7+a)*q,py+0.1*math.sin(a),-1.0+hgt*q) for q in (0,0.25,0.5,0.75,1.0)]
-            tube("lfu%d%d"%(kk,j),pts,0.05,PL,taper=[1,0.9,0.75,0.5,0.15])
+        plant(px,py,-1.0,n=11,h=2.6,seed=kk+3)
     SP_=pm("speck",(0.85,0.92,0.95),0.5)
     for i in range(50):
         p=(rr.uniform(-3,3),rr.uniform(0.5,4),rr.uniform(-0.8,2.5)); s_=0.005+0.008*rr.random(); sph(p,(s_,s_,s_),SP_,6)
@@ -346,6 +445,9 @@ elif SCN in (7,8):    # macro on one gill arch: a comb of red filaments full of 
     k=1.0; ARCH=pm("archP",(0.92,0.72,0.70),0.4,sss=0.3)
     pts=[(0.0,0,0.9*math.sin(math.radians(v))) for v in (-70,-45,-20,0,20,45,70)]
     tube("arch",pts,0.07,ARCH)
+    for q in range(16):   # gill rakers: short pale spikes along the inner side of the arch
+        v=math.radians(-62+124*q/15); z=0.9*math.sin(v)
+        tube("rk%d"%q,[(0.06,-0.02,z),(0.16,-0.03,z+0.02),(0.24,-0.03,z+0.04)],0.018,ARCH,taper=[1,0.6,0.15])
     VES=pm("vesR2",(0.75,0.02,0.04),0.25,sss=0.5,coat=0.5); VESB=pm("vesB2",(0.22,0.10,0.50),0.3,sss=0.4)
     tube("ves_a",[(0.03,-0.05,z) for z in (-0.85,-0.4,0,0.4,0.85)],0.025,VES); tube("ves_v",[(-0.03,-0.05,z) for z in (-0.85,-0.4,0,0.4,0.85)],0.022,VESB)
     GF=bpy.data.materials.new("gillF"); GF.use_nodes=True; nt=GF.node_tree; bb=nt.nodes["Principled BSDF"]; Lk=nt.links.new
