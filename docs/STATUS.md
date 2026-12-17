@@ -1,5 +1,7 @@
 # STATUS (film2, line B) — handoff 17.12.2026
 
+QUEUE NOW: 1) VEST full render (approved) -> 2) FISH (parked until vest renders). Acne parts 1+2 finished.
+
 Line B of Levi's channel the.dan.studio: Blender-from-Python 3D explainer shorts in Hebrew, rendered on GitHub Actions in THIS repo only
 (never touch levimtrenk-jpg/bunker3d = line A). All rules: the levi-video skill (anthropic-skills:levi-video) + the pre-send gate
 /mnt/project-files/research/צ'קליסט-לפני-שליחה-ללוי.md (Claude Duet project folder). Reply to Levi in Hebrew only.
@@ -46,7 +48,8 @@ Line B of Levi's channel the.dan.studio: Blender-from-Python 3D explainer shorts
   -16.0 LUFS, TP -1.7. Saved /mnt/project-files/acne/פצעונים-חלק-א.mp4 + שער-חלק-א.jpg (from stills s03, title "איזה פצעון|יש לך?").
 - PART 2 DONE: frames run 50006985517 (815/815), compose 50021726922 branch acne-p2-final: 54.4 s, 1630 out frames, 0 missing, -15.9 LUFS, TP -1.7.
   Saved /mnt/project-files/acne/פצעונים-חלק-ב.mp4 + שער-חלק-ב.jpg. Texts: /mnt/project-files/acne/תיאורים-ותגובה-נעוצה.md.
-- Both reported to Levi in the line B thread (17.12 ~11:45 Israel); uploads thread posts part 2 first, then part 1. ACNE IS FINISHED on this line.
+- Both reported to Levi in the line B thread (17.12 ~11:45 Israel). ACNE IS FINISHED on this line. Uploads are handled by the Claude Duet uploads thread:
+  TikTok + Instagram today (17.12), YouTube tomorrow (18.12); part 2 first, then part 1.
 - NEXT for the new session: VEST full render (Levi pre-approved after the dummy fix; dummy stills approved 17.12 08:59). Fish stays parked until vest renders.
 - Then report both to Levi (thread) and hand to the uploads thread: part 2 first, part 1 a few minutes later.
 
