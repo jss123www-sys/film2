@@ -1,4 +1,56 @@
-# STATUS (film2) — 11.12.2026
+# STATUS (film2, line B) — handoff 17.12.2026
+
+Line B of Levi's channel the.dan.studio: Blender-from-Python 3D explainer shorts in Hebrew, rendered on GitHub Actions in THIS repo only
+(never touch levimtrenk-jpg/bunker3d = line A). All rules: the levi-video skill (anthropic-skills:levi-video) + the pre-send gate
+/mnt/project-files/research/צ'קליסט-לפני-שליחה-ללוי.md (Claude Duet project folder). Reply to Levi in Hebrew only.
+
+## Rules that decide what to work on (Levi's words)
+- Approval ladder: script -> stills (one per scene + one combined sheet) -> 10 s sample (narration, captions, SFX, follow card) -> full video. Never the next stage without his explicit yes.
+- TWO videos per line at a time (17.12 08:55, repeated correction): one in its full render, the next in prep (script/stills/sample). The next one starts only when the first is rendering. Never 3+ in progress.
+- One full render per line at a time. Pre-approval renders <= 30 min; tell him at once when a render slips or fails.
+- Nothing is uploaded without his word. Uploads are done by the Claude Duet uploads thread, not by this line.
+- Token saving (17.12): post to Levi only when he is needed (approval, finished video, failure). Batch shell steps; use tools/stage.sh.
+- Fix every flaw you see in stills/samples before showing him; never re-ask a decided item.
+- No toy-smooth / glossy surfaces: real micro-detail everywhere (17.12). Light from the side and above, nothing self-lit, no blown-out or dark parts.
+
+## Queue
+1. ACNE (acne/): split into two parts (Levi 17.12, his idea; 89 s was too long). Both 10 s samples approved, full render approved ("לרנדר את שניהם").
+   - Part 1 (PART=1, 44.5 s): hook "לבן! שחור! אדום! קטנטן... ועמוק." -> pore, bacteria, pus, "don't squeeze", patch, salicylic, then cliffhanger
+     "ומה עם השאר? ולמה זה קורה דווקא לכם? תעקבו. חלק ב' כבר בפרופיל." over scene 16; follow card "חלק ב' כבר בפרופיל" at the end.
+   - Part 2 (PART=2, 54.3 s): "חלק ב' של הפצעונים. הלבן כבר נמס, ונשארו שלושה." (title card "חלק ב'"), red/benzoyl, tiny/retinol, deep/dermatologist,
+     normal follow card, why it happens (puberty hormones -> more oil; genes) THEN habits (gentle wash 2x/day, hands off, no squeezing, pillowcase + phone), end, whisper.
+     Science rule: never say dirt or poor washing causes acne.
+   - Upload: part 2 first, part 1 a few minutes later. One copy per network (no duplicate Trial Reels). Texts: /mnt/project-files/acne/תיאורים-ותגובה-נעוצה.md.
+   - STATE: see "Acne final" below.
+2. VEST (vest/, "איך בד עוצר כדור?", 34 s): script, hook, sample approved earlier; Levi 17.12: must read as a bulletproof vest on a range-style target dummy
+   with target rings and show the hit; after that fix he approves full render + upload. Dummy stills approved 17.12 08:59. NEXT: full render
+   (vest-frames res 70 smp 20, starts 0..500 step 10; vest-compose dur=60 branch vest-final), cover (common/cover.py), texts, hand to uploads thread.
+3. FISH breathing (fish/): PARKED by the 2-videos rule. Script approved (adapted from Professor Of How, 69M), hook 2. Round 4 stills sent and approved 17.12
+   (real overlapping scales, scale_tex()). Known weak: wide tank shots fish pale through glass, dolphin/shark skin smooth, gill macro plain red comb.
+   fish/mux.py is still the XL copy: needs fish labels, SFX, hook title before the 10 s sample. Voice fish/voice_v1.mp3 (56.16 s).
+4. Done and handed to uploads: XL energy drink (xl/), caffeine, 5sec, dig, fingerprint, goosebumps and older.
+
+## How a video is built here
+- <film>/scenes.py (bpy scenes, SCN + CT/U env), film.py (EDL + shot list; LIST=1 python3 film.py prints shots/frames), mux.py (captions, labels, SFX, follow card, loudness),
+  build_voice.py when several takes. Workflows <film>-still / -frames / -compose; fetch-voice (inputs url=fallback storage.googleapis.com URL, dest).
+- tools/stage.sh: `still FILM 'JSON'`, `frames FILM FROM TO k=v`, `compose FILM 'RUNS' BRANCH k=v`, `wait RUN`. Later runs overwrite earlier frames in compose.
+- Settings: render 15 fps, compose 30 fps. Stills/samples RES 60 smp 16; finals RES 70 smp 20 (LITE). ~30 s/frame at sample settings for acne.
+- Voice: ElevenLabs "EILAI - FRIENDLY" (5ZuCTWWvxNUUVgzchR0n), eleven_v4, one take; signed URLs expire ~2 h -> fetch-voice the same hour; STT-check every take.
+  Flows: acne ZXABel7BmaFIgX0Ca6Hc, fish CoFf7zknufTZPOckM1tc.
+- Follow card: no arrow, "כל יום משהו חדש / תעקבו" + red pill pressed on the spoken "תעקבו"; voice reused from escal/voice_v3.mp3.
+- Artifacts can't be downloaded in the sandbox: still runs push branches; compose pushes the output branch; fetch with git fetch +refs/heads/B.
+- Every finished video: cover שער.jpg, texts file (pinned comment + TikTok/IG/YT), copy to /mnt/project-files/<topic>/, report to Levi via the thread.
+
+## Acne final (update as renders finish)
+- PART 1 DONE: frames run 50006965507 (668/668, avg 58 s/frame, max 101), compose 50014283020 branch acne-p1-final: 44.6 s, 1336 out frames, 0 missing,
+  -16.0 LUFS, TP -1.7. Saved /mnt/project-files/acne/פצעונים-חלק-א.mp4 + שער-חלק-א.jpg (from stills s03, title "איזה פצעון|יש לך?").
+- PART 2: frames run 50006985517 rendering (res70 smp20). Next: tools/stage.sh compose acne 50006985517 acne-p2-final part=2 dur=60 t0=0,
+  check, copy to /mnt/project-files/acne/פצעונים-חלק-ב.mp4; cover שער-חלק-ב.jpg is ready (stills s11, "חלק ב'|האדום, הקטנטן והעמוק").
+- Then report both to Levi (thread) and hand to the uploads thread: part 2 first, part 1 a few minutes later.
+
+
+# History (older line B notes)
+## 11.12.2026 status
 ## Finished and delivered to Levi
 - **Bread mold:** bread_ig.mp4 (branch bread-full), 50.6 s, 1,518 frames, multi-angle, EILAI narration, follow card. Frames came from friend runs 48558280507, 48575788763, 48585268815, 48610741740, 48614593483 and 48644509870, plus bunker3d branches bfr-*. Platform descriptions and the pinned comment were sent. Levi wants one version only.
 - **Phone in the toilet:** phone_ig.mp4 and phone_tt.mp4 (branch phone-full), 48.3 s. Frames run 48618384254; compose phone/mux_s.py with typewriter follow card + quiet SFX. Descriptions and the pinned comment were sent.
@@ -32,3 +84,63 @@
 | compose + full check | 19:57 | 20:12 | 2 caption fixes (number split, follow-line flash), recomposed; 60.0 s, -15.9 LUFS, TP -1.6 |
 
 - 12.12.2026: channel name is "the.dan.studio" (hashtag #thedanstudio); replaces "מחוץ לקופסה" in all overlays and texts.
+
+
+# Snapshot of the Claude Duet state file /mnt/project-files/state/line-b.md (17.12 ~11:10 Israel)
+
+# Line B state (updated 17.12.2026 ~08:35 Israel)
+
+Standing rules: skill levi-video (anthropic-skills:levi-video) + project memory. Approval ladder: script -> stills -> 10 s sample -> full video. One full render per line at a time. Captions, narration and SFX in every sample. No toy-smooth surfaces (Levi 17.12). Nothing uploaded without Levi's word; uploads/scheduling are done by the coordinator/uploads thread, not this line.
+Token saving (Levi, 17.12): reply only when something needs Levi (stills/sample/video for approval, finished video, failure). Max 2 self-fix rounds per stage. One combined low-res contact sheet.
+
+## WIP limit (Levi, 17.12 08:55, his words via coordinator) - TOP RULE
+Each line works on ONLY 2 videos at a time, in loops of 2: one in its full render, the next in prep (script/stills/10 s sample). Only when the first is in full render does the next video start. Never 3+ in progress.
+Line B now: 1) ACNE (first), 2) VEST (second). FISH is PARKED as is (round 4 stills, film2 67230db): no more work until acne or vest is finished.
+
+## ACNE SPLIT (Levi 17.12 08:59, approved all stills; split 89 s into two parts)
+- PART env (1/2; empty = old full cut) in build_voice.py, film.py, scenes.py, mux.py; files cast_pN.json, words_v1_pN.json, voice_v1_pN.mp3. Workflows acne-frames/acne-still take input part; acne-compose takes part + t0 (sample window start).
+- Part 1 (668 fr, 44.5 s): hook .. salicylic "נמסת", then nar6 cliffhanger "ומה עם השאר? ולמה זה קורה דווקא לכם? תעקבו. חלק ב' כבר בפרופיל." over new SCN 16 (white melts, camera to red/tiny/deep); follow card ("חלק ב' כבר בפרופיל"/"תעקבו") at the very end, pressed on "תעקבו".
+- Part 2 (815 fr, 54.3 s): nar6 "חלק ב' של הפצעונים. הלבן כבר נמס, ונשארו שלושה." over SCN 16, title card "חלק ב'"/"איזה פצעון יש לך?", then red/benz, tiny/ret, deep/derm, normal follow card after "לרופא עור.", reasons+habits, end, whisper.
+- nar6 = ElevenLabs gen xBbeVrLXL0cDU107lCee (take 2), STT exact. Commit aa07af1.
+- Upload note: post part 2 BEFORE part 1 (so "already on the profile" is true). Levi suggested trial reels for both parts too: duplicates on IG; advise against (skill: one copy per network).
+- Samples DONE 07:45Z, sent to Levi: /mnt/project-files/acne/חלק-א-דוגמה-10-שניות.mp4 (T0=34.5, last 10 s) and חלק-ב-דוגמה-10-שניות.mp4 (first 10 s). Frame runs: P2 49997541069+49998740137+49999860754+50001729347; P1 49997544182+49998742971+49999864118+50001740793 (later overrides earlier). Old note: frames P2 run 49997541069 (fr 0-149), P1 run 49997544182 (fr 517-667, T0=34.5), still check SCN16 run 49997537689.
+
+## ACNE FULL RENDER (Levi 08:07 IL+2 "לרנדר את שניהם")
+- frames res70 smp20: P1 run 50006965507 (0..667), P2 run 50006985517 (0..814). Next: compose dur=60 part=N t0=0 branches acne-p1-final / acne-p2-final, cover, texts, hand to uploads thread (part 2 first, then part 1).
+- Vest: Levi pre-approved full render after the dummy fix (stills approved 08:59): queue vest full (res70 smp20, starts 0..500) right after acne frames finish.
+
+## Pipeline script (token saving, Levi 17.12)
+- tools/stage.sh in film2: still / frames / compose / wait, one command each (see header).
+- After acne approval: write film2 docs/STATUS.md handoff (queue vest next, fish parked; decisions; 2-videos rule; skill pointer; upload hand-off), push, stop new work, tell coordinator (line B moves to a Claude Code cloud session).
+
+## Repo and tools
+- Repo jss123www-sys/film2 ONLY (local clone /home/claude/film2). Never touch levimtrenk-jpg/bunker3d (line A).
+- Per film: <film>/scenes.py (bpy), film.py (EDL + shot list; LIST=1 python3 film.py prints shots), mux.py (captions/labels/SFX), build_voice.py where several takes.
+- Workflows: <film>-still.yml, <film>-frames.yml, <film>-compose.yml, fetch-voice.yml (inputs url=fallback storage.googleapis.com URL, dest).
+  - acne-still / fish-still: scenes JSON "NN:frame". vest-still: "NN:SCN:CT" (runs scenes.py directly, CT = 0..1 inside the shot).
+  - Still runs push branch <film>-still-N with contact.jpg + sNN.jpg. Fetch: git fetch origin +refs/heads/B:refs/remotes/origin/B; git archive origin/B | tar -x.
+  - Artifacts can't be downloaded here (proxy); get full-res frames via the still workflow.
+- Local test renders: F=n RES=18 SMP=6 OUT=x.png /home/claude/bv/bin/python film.py (low-res only; never render deliverables locally).
+- Voice: ElevenLabs eleven_v4, voice EILAI 5ZuCTWWvxNUUVgzchR0n. Acne flow ZXABel7BmaFIgX0Ca6Hc, fish flow CoFf7zknufTZPOckM1tc. Signed URLs expire ~2 h: pull into the repo the same hour with fetch-voice. STT-check every take (creative_transcribe_audio, connect_from = generation node via creative_add_flow_asset_node).
+- Working notes (history, details): /mnt/project-files/.task-notes/cmsg_01BCg92QScKxoW3b7BNoQLcFTjvaoTj78FUSpLTcRW52nL/working-notes.md
+
+## Queue and stage
+1. XL energy drink: DONE, approved by Levi, handed to uploads thread (file /mnt/project-files/xl/).
+2. ACNE (acne/): script approved in principle; Levi asked: add bacteria (done), prevention part with reasons FIRST (puberty hormones -> more oil; genes) THEN habits (gentle wash 2x/day, hands off face, don't squeeze, pillowcase + phone). Never say dirt/poor washing causes acne.
+   - New take nar5 (STT exact). Voice 99.0 s, film 1337 frames = 89.1 s at 15 fps (long), follow card at 39 s (late) -> flag to Levi.
+   - Stage: STILLS of the new reasons/habits part sent for approval (/mnt/project-files/acne/סטילס-סיבות-והרגלים/, bacteria stills in סטילס-חיידקים/). Next: 10 s sample after his OK, then full render.
+3. FISH breathing (fish/): script approved, hook 2. Round 4 stills (real overlapping scales) at /mnt/project-files/fish/סטילס-סבב-4/. Stage: stills sent for approval. Known weak: wide tank shots fish pale through glass, dolphin/shark skin smooth, gill macro is a plain red comb. fish/mux.py is still the XL copy: needs fish labels + SFX before the 10 s sample.
+4. VEST (vest/): Levi 17.12: must clearly read as a bulletproof vest on a range-style human target dummy with target rings, show the hit; after that fix he approves full render + upload. Done in code: dummy_vest() (rubber torso dummy on a post, vest with rings on the chest), new SCN 10 "hit" shot (bullet in the bullseye) at "ולא נותן לו להמשיך". Stage: stills rendering/sent. Next after his OK: full render (vest-frames + vest-compose), then uploads thread.
+## Open items
+- Skill fix: direct edit of levi-video SKILL.md was blocked by auto mode (toy-character wording in section 4 causes smooth plastic looks). Proposed text: /mnt/project-files/research/skill-fixes-17.12.md. Levi or the coordinator applies it.
+
+## Handoff 17.12 ~08:36 Israel (end of old thread)
+Waiting on Levi (stills sent, reply relayed by coordinator):
+- ACNE reasons+habits stills: /mnt/project-files/acne/סטילס-סיבות-והרגלים-כל.jpg (frames in סטילס-סיבות-והרגלים/, labels 30-38 = film frames 953 993 1042 1078 1116 1162 1216 1239 1259). Bacteria stills: acne/סטילס-חיידקים-כל.jpg.
+  Question open for Levi: video is ~89 s (voice 99 s at SP 1.12) and the follow card lands at 39 s. Trim or keep? Possible trims: drop "W6" whisper ending, shorten lineup/famous, or speed SP.
+  Weak spots: none major; pore section backdrop plain; phone sub-shot has no pimple character.
+- FISH round 4 stills: /mnt/project-files/fish/סטילס-סבב-4-כל-הסצנות.jpg (frames 20 55 100 145 175 230 280 350 420 480 560 600 630 710 770). Scales fixed (tileable overlapping-arc texture, scale_tex()). Weak: wide tank shots fish pale through glass; dolphin/shark skin smooth grey; gill macro (8/9) plain red comb on dark bg. Two self-fix rounds used for this stage.
+- VEST dummy stills: /mnt/project-files/vest/סטילס-בובת-מטרה-כל.jpg (vest-still input format "NN:SCN:CT"; used 01:1:0.55 02:1:0.98 03:2:0.52 04:3:0.48 05:10:0.2 06:10:0.9). Weak: in SCN 3 (peel) the dummy is mostly hidden behind the floating panel; dummy surface fairly plain. Film now 9+1 shots (new "hit" SCN 10 at R(30.75)-R(32.4)), 508 frames.
+Skill check result: the smooth/toy look comes from levi-video section 4 ("Characters = toys: plush/clay/felt, never realistic humans") and reference part A.1 "Characters = TOYS". Direct edit blocked by auto mode; proposed OLD->NEW text in /mnt/project-files/research/skill-fixes-17.12.md (needs Levi/coordinator to apply).
+Running workflows: none. All code committed and pushed to film2 main (acne 27133c9, fish 67230db, vest a09bc4a).
+Next on approval: acne + fish 10 s samples (fish/mux.py still the XL copy: needs fish labels/SFX/title first); vest full render (vest-frames then vest-compose), then hand to uploads thread.
