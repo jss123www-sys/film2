@@ -17,6 +17,13 @@ SEG=[("W1","white","white",0.16,0.92,0.0),("B1","black","black",0.16,1.12,0.10),
      ("N8b","nar","nar5",0.0,25.2,0.30),
      ("N9","nar","nar",18.48,20.88,0.35),
      ("W6","white","white",10.382,12.32,0.40)]
+# Levi 17.12: the 89 s cut is split in two. Part 1 = hook .. salicylic, then the narrator's cliffhanger + "follow, part 2 is on the profile".
+# Part 2 = a short recap line, then red/tiny/deep, why it happens, habits, the end.
+PART=os.environ.get("PART",""); SUF=f"_p{PART}" if PART else ""
+if PART=="1":
+    i=[x[0] for x in SEG].index("S"); SEG=SEG[:i+1]+[("X1","nar","nar6",0.0,5.68,0.35)]
+elif PART=="2":
+    i=[x[0] for x in SEG].index("R2"); SEG=[("X2","nar","nar6",6.29,10.88,0.0)]+[SEG[i][:5]+(0.30,)]+SEG[i+1:]
 DUR={}
 for k in {x[2] for x in SEG}:
     f=os.path.join(H,f"v_{k}.mp3")
@@ -26,8 +33,8 @@ for sid,sp,take,a,b,gap in SEG:
     a0=max(0.0,a-PAD); b0=min(b+PAD,DUR.get(take,99)); t+=gap; L=b0-a0
     ws=[[w,round(t+(x-a0),3),round(t+(y-a0),3)] for w,x,y in json.load(open(os.path.join(H,f"words_{take}.json"))) if x>=a-0.02 and y<=b+0.02]
     cast.append({"id":sid,"sp":sp,"take":take,"a":a0,"b":b0,"t0":round(t,3),"t1":round(t+L,3),"words":ws}); words+=ws; t+=L
-json.dump(cast,open(os.path.join(H,"cast.json"),"w"),ensure_ascii=False,indent=0)
-json.dump(words,open(os.path.join(H,"words_v1.json"),"w"),ensure_ascii=False)
+json.dump(cast,open(os.path.join(H,f"cast{SUF}.json"),"w"),ensure_ascii=False,indent=0)
+json.dump(words,open(os.path.join(H,f"words_v1{SUF}.json"),"w"),ensure_ascii=False)
 print("total",round(t,2))
 for c in cast: print(c["id"],c["t0"],c["t1"]," ".join(w[0] for w in c["words"]))
 if os.environ.get("AUDIO"):
@@ -45,5 +52,5 @@ if os.environ.get("AUDIO"):
         fc+=f"[{takes.index(c['take'])}:a]atrim={c['a']:.3f}:{c['b']:.3f},asetpts=PTS-STARTPTS,aresample=44100,aformat=channel_layouts=mono,volume={gain[c['take']]:.2f}dB,afade=t=in:d=0.02,afade=t=out:st={c['b']-c['a']-0.03:.3f}:d=0.03[s{i}];"
         parts.append(f"[s{i}]"); prev=c["t1"]
     fc+=f"{''.join(parts)}concat=n={len(parts)}:v=0:a=1[o]"
-    subprocess.run(cmd+["-filter_complex",fc,"-map","[o]","-c:a","libmp3lame","-b:a","192k",os.path.join(H,"voice_v1.mp3")],check=True)
+    subprocess.run(cmd+["-filter_complex",fc,"-map","[o]","-c:a","libmp3lame","-b:a","192k",os.path.join(H,f"voice_v1{SUF}.mp3")],check=True)
     print("voice_v1.mp3 written")

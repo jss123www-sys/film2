@@ -5,6 +5,7 @@ on:
       res: { description: 'RES percent', default: '60' }
       smp: { description: 'samples', default: '16' }
       scenes: { description: 'JSON list of n:frame', default: '["01:20"]' }
+      part: { description: 'part (1/2, empty = full)', default: '' }
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -25,7 +26,7 @@ jobs:
         run: |
           IFS=: read NN FF <<< "${{ matrix.c }}"; N=s$NN
           T0=$(date +%s)
-          F=$FF RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$PWD/$N.png python3 film.py 2>&1 | tail -4
+          PART=${{ inputs.part }} F=$FF RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$PWD/$N.png python3 film.py 2>&1 | tail -4
           echo "$N $(( $(date +%s)-T0 ))s" > $N.txt; cat $N.txt
       - uses: actions/upload-artifact@v4
         with:

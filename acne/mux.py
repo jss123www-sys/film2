@@ -4,18 +4,19 @@ import os, glob, json, subprocess, math, sys
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import film
 FPS=30; W,H=1080,1920; YEL=(255,217,61); RED=(255,70,70); GRN=(60,210,110)
-DUR=float(os.environ.get("DUR","60")); SP=film.SP
+DUR=float(os.environ.get("DUR","60")); SP=film.SP; PART=film.PART
+T0=float(os.environ.get("T0","0"))      # a sample window can start later than 0 (part 1's sample shows its new ending)
 fr={int(os.path.basename(f)[1:6]):f for f in glob.glob('fr/f*.jpg')+glob.glob('fr/f*.jpg.png')+glob.glob('fr/f*.png')}
 NOUT=min(int(DUR*FPS),2*film.TOTAL)
 words=[[w,film.R(a)/SP,film.R(b)/SP] for w,a,b in json.load(open('words.json'))]
-KEY={"הורמונים","ההתבגרות,","בגנים.","הרגלים","פעמיים","רחוקות","לוחצים,","עמוק","ציפית","הטלפון.","הורמונים,","בעדינות","ציפית,","הטלפון,","נוגעים","חיידקים","ומתרבים.","חיילים","מתנפח,","והמוגלה","לבן!","שחור.","אדום!","קטנטן...","ועמוק.","בשומן","מת.","לא.","המפורסם.","סליצילית.","נמסת.","חיידקים.","פרוקסיד.","נעלמו.","רטינול.","שבועות.","לרופא","עור.","לוחצים.","פתרון"}
+KEY={"השאר?","בפרופיל.","שלושה.","נמס,","הפצעונים.","הורמונים","ההתבגרות,","בגנים.","הרגלים","פעמיים","רחוקות","לוחצים,","עמוק","ציפית","הטלפון.","הורמונים,","בעדינות","ציפית,","הטלפון,","נוגעים","חיידקים","ומתרבים.","חיילים","מתנפח,","והמוגלה","לבן!","שחור.","אדום!","קטנטן...","ועמוק.","בשומן","מת.","לא.","המפורסם.","סליצילית.","נמסת.","חיידקים.","פרוקסיד.","נעלמו.","רטינול.","שבועות.","לרופא","עור.","לוחצים.","פתרון"}
 def font(sz):
     try: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz,layout_engine=ImageFont.Layout.RAQM)
     except Exception: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz)
 FC=font(78); FF=font(62); FT=font(104); FT2=font(88); FL_=font(84); FR=font(60)
 CAPY=1400
-F0=film.FOLLOW_AT/SP; F1=F0+(film.FOLLOW[1]-film.FOLLOW[0])/SP
-FL=["כל יום משהו חדש","תעקבו"]; DY=0
+F0=film.FOLLOW_AT/SP; F1=F0+film.FOLLOW_LEN/SP
+FL=["חלק ב' כבר בפרופיל","תעקבו"] if PART=="1" else ["כל יום משהו חדש","תעקבו"]; DY=0
 def ease(x): x=max(0.0,min(1.0,x)); return 1-(1-x)**3
 def ss(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 def curve(d,a,b,k,w=10,bend=-0.35):
@@ -26,7 +27,7 @@ def curve(d,a,b,k,w=10,bend=-0.35):
         p,q=pts[-1],pts[-3]; an=math.atan2(p[1]-q[1],p[0]-q[0])
         for s_ in (0.5,-0.5): d.line([p,(p[0]-40*math.cos(an+s_),p[1]-40*math.sin(an+s_))],fill=YEL,width=w)
 FB=font(56)
-PRESS=(next(a for w,a,b in json.load(open('follow_words.json')) if w.startswith(("תאקבו","תעקבו")) and film.FOLLOW[0]<=a<film.FOLLOW[1])-film.FOLLOW[0])/SP      # the button is pressed on the spoken "follow"
+PRESS=film.PRESS_RAW/SP if film.PRESS_RAW is not None else (next(a for w,a,b in json.load(open('follow_words.json')) if w.startswith(("תאקבו","תעקבו")) and film.FOLLOW[0]<=a<film.FOLLOW[1])-film.FOLLOW[0])/SP      # the button is pressed on the spoken "follow"
 def button(ov,t,a):
     """line A's follow button: red pill '+ עקבו' pops in (soft shadow, light sweep), is pressed on the spoken word,
     turns white with 'עוקבים' and a green check that draws itself. No arrow."""
@@ -75,12 +76,14 @@ def follow(im,t):
     if a>0.3: ov=button(ov,t,a)
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
 
+HAS=lambda n: n in [s[0] for s in film.SHOTS]
 def shot_t(name):       # (start, end) seconds of a shot in the output
     i=[s[0] for s in film.SHOTS].index(name); return film.START[i]/film.RFPS,(film.START[i]+film.NFR[i])/film.RFPS
-def title(im,t,t0=0.15,t1=2.0):        # hook question, pops in, holds, fades (also used again at the very end)
+TT1=(("איזה פצעון",FT,250,(255,255,255)),("יש לך?",FT,380,YEL)); TT2=(("חלק ב'",FT,250,YEL),("איזה פצעון יש לך?",FT2,380,(255,255,255)))
+def title(im,t,t0=0.15,t1=2.0,tt=None):        # hook question, pops in, holds, fades (also used again at the very end)
     if not (t0<=t<t1): return im
     a=ease((t-t0)/0.25)*(1-ease((t-t1+0.25)/0.25)); ov=Image.new("RGBA",im.size,(0,0,0,0)); d=ImageDraw.Draw(ov)
-    for txt,f,y,col in (("איזה פצעון",FT,250,(255,255,255)),("יש לך?",FT,380,YEL)):
+    for txt,f,y,col in (tt or TT1):
         bb=d.textbbox((0,0),txt,font=f); d.text((540-(bb[2]-bb[0])/2,y),txt,font=f,fill=col+(int(255*a),),stroke_width=12,stroke_fill=(0,0,0,int(255*a)))
     return Image.alpha_composite(im.convert("RGBA"),ov).convert("RGB")
 def label(im,t,t0,t1,txt,y=300,col=(255,255,255),strike=None,f=None):
@@ -102,6 +105,8 @@ def push(im,name,u):
 LAB=[("pore",0.30,1.0,"שומן + עור מת",YEL,None),("habits",0.06,0.19,"הורמונים",YEL,None),("habits",0.22,0.36,"גנים",YEL,None),("habits",0.48,0.62,"פעמיים ביום",YEL,None),("habits",0.78,0.86,"לא לוחצים",RED,None),("bact",0.1,0.55,"חיידקים",YEL,None),("fight",0.05,0.6,"חיילי הגוף",YEL,None),("fight",0.65,1.0,"מוגלה",YEL,None),("squeeze",0.80,1.0,"לא!",RED,None),("patch",0.0,0.62,"מדבקת פצעונים",YEL,None),
      ("sal",0.0,0.55,"חומצה סליצילית",YEL,None),("benz",0.28,0.85,"בנזואיל פרוקסיד",YEL,None),("ret",0.40,0.70,"רטינול",YEL,None),
      ("ret",0.72,1.0,"8 שבועות",(255,255,255),None),("deep",0.55,1.0,"רופא עור",YEL,None)]
+LAB=[l for l in LAB if HAS(l[0])]
+if PART=="2": LAB=[l if l[0]!="deep" else ("deep",0.38,0.66,"רופא עור",YEL,None) for l in LAB]   # the follow card now sits in the deep shot's tail
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):
     cur.append(i)
@@ -116,16 +121,20 @@ wind="anoisesrc=c=pink:d=3.8:a=0.35,lowpass=f=900,highpass=f=120,afade=t=in:d=0.
 buzz="aevalsrc='0.35*sin(2*PI*620*t)*gte(sin(2*PI*4*t),0)':s=48000:d=1.6,afade=t=out:st=1.2:d=0.4"
 boing="aevalsrc='0.6*exp(-t*9)*sin(2*PI*t*(220+180*exp(-t*12)))':s=48000:d=0.35"
 CAST=json.load(open('cast.json')); TS={c["id"]:film.R(c["t0"])/SP for c in CAST}
-SFX=[(pop,TS[k]-0.05,0.06) for k in ("W1","B1","R1","T1","D1")]
-p0,p1=shot_t("pore"); SFX+=[(pop,p0+0.8+0.35*j,0.04) for j in range(8) if p0+0.8+0.35*j<p1-0.3]
-q0,q1=shot_t("squeeze"); SFX.append((thud,TS["N2"]-0.02,0.12)); SFX.append((whoosh,TS["N2"]+0.1,0.07))
-a0_,a1_=shot_t("patch"); SFX+=[(whoosh,a0_+0.05,0.07),(flip,a0_+(a1_-a0_)*0.5,0.10)]
-s0_,s1_=shot_t("sal"); SFX+=[(tick,s0_+(s1_-s0_)*(0.47+0.06*j)/1.0+0.1,0.07) for j in range(5)]
-b0,b1=shot_t("benz"); SFX+=[(pop,TS["Z"]+2.2+0.15*j,0.06) for j in range(5)]
-r0,r1=shot_t("ret"); SFX.append((flip,TS["E"]+0.6,0.08))
-d0,d1=shot_t("deep"); SFX+=[(boing,d0+(d1-d0)*(0.12*j/1.6+0.35),0.06) for j in range(4)]
-for nm in ("pore","patch","benz","ret","deep","end"): SFX.append((whoosh,shot_t(nm)[0]-0.15,0.06))
-SFX=[s for s in SFX if 0<s[1]<DUR]
+SFX=[(pop,TS[k]-0.05,0.06) for k in ("W1","B1","R1","T1","D1") if k in TS]
+if HAS("pore"):
+    p0,p1=shot_t("pore"); SFX+=[(pop,p0+0.8+0.35*j,0.04) for j in range(8) if p0+0.8+0.35*j<p1-0.3]
+if "N2" in TS: SFX.append((thud,TS["N2"]-0.02,0.12)); SFX.append((whoosh,TS["N2"]+0.1,0.07))
+if HAS("patch"): a0_,a1_=shot_t("patch"); SFX+=[(whoosh,a0_+0.05,0.07),(flip,a0_+(a1_-a0_)*0.5,0.10)]
+if HAS("sal") and PART!="1": s0_,s1_=shot_t("sal"); SFX+=[(tick,s0_+(s1_-s0_)*(0.47+0.06*j)/1.0+0.1,0.07) for j in range(5)]
+if HAS("sal") and PART=="1": SFX+=[(tick,TS["S"]+0.2+0.32*j,0.07) for j in range(5)]
+if "Z" in TS: SFX+=[(pop,TS["Z"]+2.2+0.15*j,0.06) for j in range(5)]
+if "E" in TS: SFX.append((flip,TS["E"]+0.6,0.08))
+if HAS("deep"): d0,d1=shot_t("deep"); dd=min(d1,F0) if PART=="2" else d1; SFX+=[(boing,d0+(dd-d0)*(0.12*j/1.6+0.35),0.06) for j in range(4)]
+for nm in ("pore","patch","benz","ret","deep","end","rest"):
+    if HAS(nm) and shot_t(nm)[0]>0.2: SFX.append((whoosh,shot_t(nm)[0]-0.15,0.06))
+SFX=[(x,t-T0,v) for x,t,v in SFX if T0<t<T0+DUR]
+N0=int(round(T0*FPS)); NOUT=min(NOUT+N0,2*film.TOTAL)
 # voice: edit list (raw pieces + follow line + silence), then the speed-up
 cmd=["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i","voice.mp3","-i","follow.mp3"]
 for s,_,_ in SFX: cmd+=["-f","lavfi","-i",s]
@@ -134,18 +143,19 @@ for k,(kind,a,b,o) in enumerate(film.EDL):
     if kind=="silence": fc+=f"anullsrc=r=44100:cl=mono,atrim=0:{b-a:.3f}[e{k}];"
     else: fc+=f"[{1 if kind=='voice' else 2}:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,aresample=44100,aformat=channel_layouts=mono[e{k}];"
     parts.append(f"[e{k}]")
-fc+=f"{''.join(parts)}concat=n={len(parts)}:v=0:a=1,atempo={SP},apad,atrim=0:{NOUT/FPS}[v];"
+fc+=f"{''.join(parts)}concat=n={len(parts)}:v=0:a=1,atempo={SP},apad,atrim={N0/FPS}:{NOUT/FPS},asetpts=PTS-STARTPTS[v];"
 lab=[]
 for k,(s,t,v) in enumerate(SFX): fc+=f"[{k+3}:a]adelay={int(t*1000)}:all=1,volume={v}[s{k}];"; lab.append(f"[s{k}]")
 fc+=f"[v]{''.join(lab)}amix=inputs={1+len(SFX)}:duration=first:normalize=0,aresample=48000[a]"
-cmd+=["-filter_complex",fc,"-map","0:v","-map","[a]","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","192k","-ar","48000","-t",f"{NOUT/FPS:.3f}","raw.mp4"]
+cmd+=["-filter_complex",fc,"-map","0:v","-map","[a]","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","192k","-ar","48000","-t",f"{(NOUT-N0)/FPS:.3f}","raw.mp4"]
 p=subprocess.Popen(cmd,stdin=subprocess.PIPE)
 last=None; TEND=words[-1][2]+0.15; q0,q1=TEND,TEND+2.0
-for n in range(NOUT):
-    rf=min(n//2,film.TOTAL-1); src=fr.get(rf) or last; last=src
+for n in range(N0,NOUT):
+    rf=min(n//2,film.TOTAL-1); src=fr.get(rf) or last or fr[min(fr)]; last=src
     i,(name,D,scn)=film.shot_of(rf)[:2]; u=(n/2-film.START[i])/max(1,film.NFR[i]); tv=n/FPS
     im=push(Image.open(src).convert('RGB'),name,u)
-    im=title(im,tv); im=title(im,tv,q0,q1+1.0)
+    im=title(im,tv,tt=TT2 if PART=="2" else TT1)
+    if PART!="1": im=title(im,tv,q0,q1+1.0)
     for sh,ua,ub,txt,col,st in LAB:
         s0,s1=shot_t(sh); im=label(im,tv,s0+(s1-s0)*ua,s0+(s1-s0)*ub,txt,300,col,None if st is None else s0+(s1-s0)*st)
     if F0<=tv<F1: im=follow(im,tv-F0)
@@ -160,7 +170,7 @@ for n in range(NOUT):
                 x-=l0; on=tv>=words[j][1]-0.03; col=YEL if words[j][0] in KEY else (255,255,255)
                 d.text((x,CAPY),w0,font=FC,fill=col if on else (205,205,205),stroke_width=11,stroke_fill=(0,0,0)); x-=sp
     p.stdin.write(im.tobytes())
-p.stdin.close(); p.wait(); print("out frames",NOUT,"missing render frames",sum(1 for k in range(min(film.TOTAL,(NOUT+1)//2)) if k not in fr))
+p.stdin.close(); p.wait(); print("out frames",NOUT-N0,"missing render frames",sum(1 for k in range(N0//2,min(film.TOTAL,(NOUT+1)//2)) if k not in fr))
 import re
 m=subprocess.run(["ffmpeg","-hide_banner","-i","raw.mp4","-af","loudnorm=I=-15:TP=-1.8:LRA=11:print_format=json","-f","null","-"],capture_output=True,text=True).stderr
 j=json.loads(m[m.rindex("{"):m.rindex("}")+1])

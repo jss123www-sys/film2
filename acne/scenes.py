@@ -12,7 +12,7 @@ exec(_gh)
 GLOSS_OK=GLOSS_OK+("hormM","inflamP","dnaA","dnaB","rg0","rg1","rg2","rg3","dnaBase","oilM","soapM","foamM","dropW","pillowC","phoneB","phoneS","inflam","defC","defN","pusM","germD","glassS","lipM","eyeW","pup","mouthM","tongue","patchM","amber","liqS","dropS","tubeW","capB","serum","pumpW","creamM","glassR","chromeD","blush")
 random.seed(5)
 TV=float(os.environ.get("TV","-1"))           # time in the voice track (s), -1 during the follow card
-CAST=json.load(open(os.path.join(AD,'cast.json')))
+_P=os.environ.get('PART',''); CAST=json.load(open(os.path.join(AD,f"cast{'_p'+_P if _P else ''}.json")))
 def talk(sp,tv=None):
     tv=TV if tv is None else tv
     if tv<0: return 0.0
@@ -251,7 +251,7 @@ X5=[-3.2,-1.6,0.0,1.6,3.4]          # lineup positions: white, black, red, tiny,
 def lineup(ops,moods,look=(0,0),treat=None,scale=1.0,shades=0.0):
     treat=treat or {}
     pimple("pw","white",(X5[0],0,0),k=treat.get("white",1.0),op=ops[0],mood=moods[0],look=look,shades=shades)
-    pimple("pb","black",(X5[1],0.2,0),op=ops[1],mood=moods[1],look=look)
+    pimple("pb","black",(X5[1],0.2,0),k=treat.get("black",1.0),op=ops[1],mood=moods[1],look=look)
     pimple("pr","red",(X5[2],0,0),k=treat.get("red",1.0),op=ops[2],mood=moods[2],look=look,tint=treat.get("redtint"))
     tiny_cluster("pt",(X5[3],0.1,0),k=1.4,ops=(ops[3],)*3,rise=1.0,mood=moods[3])
     pimple("pd","deep",(X5[4],0.3,0),op=ops[4],mood=moods[4],look=look)
@@ -514,6 +514,15 @@ elif SCN==10:  # the deep one: "no cream reaches me." -- cream bounces off; the 
         sph((x,0.2-0.18*j*ss2(f),zon(rr)+0.03),(0.09,0.08,0.045+0.02*(1-f)),pm("creamM2",(0.97,0.96,0.93),0.35,sss=0.2),18)
     come=ss2(tn/0.8); doctor("doc",(2.9-1.0*come,0.3,0.0),op=talk("nar") if tn>0 else 0.0,wave=ss2((tn-0.8)/0.4),rz=math.radians(-30))
     cp=lerp((-0.2,-3.9,1.4),(0.6,-3.6,1.3),eo(U)); camera(cp,(0.35+0.5*come,0.2,0.45),lens=32,fstop=3.6)
+elif SCN==16:  # the split point (Levi 17.12, two parts): the white one has just melted flat and smiles; the camera slides on to the
+               # three still left (red, tiny, deep), who look at each other, then at us -- "and what about the rest?" / "three are left"
+    cheek(); set_lights(c=(0,0,0.3),d=7.0)
+    melt=ss2(U/0.35); kw=0.9-0.55*melt
+    gl=ss2((U-0.30)/0.25); gc=ss2((U-0.62)/0.2)
+    lk=(0.55*(1-gl)-0.45*gl*(1-gc),0.25+0.1*gc) if U<0.62 else (0.0,0.45)
+    lineup([0]*5,["happy","happy","angry","sad","sleepy"],look=lk,treat={"white":kw,"black":0.8})
+    x=X5[0]+(X5[3]-X5[0])*ss2((U-0.12)/0.62)
+    cp=(x*0.92,-3.7+0.5*ss2((U-0.7)/0.3),1.2-0.12*ss2((U-0.7)/0.3)); camera(cp,(x,0.1,0.32),lens=31,fstop=3.6)
 elif SCN==11:  # every pimple has its own fix: all of them with their products
     cheek(); set_lights(c=(0,1.0,0.4),d=8.0)
     lineup([0]*5,["happy","happy","happy","happy","happy"],look=(0,0.3),treat={"white":0.75,"red":0.85,"redtint":(0.86,0.45,0.38)})

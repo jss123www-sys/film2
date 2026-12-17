@@ -14,6 +14,9 @@ on:
       smp:
         description: 'max samples'
         default: '20'
+      part:
+        description: 'part (1/2, empty = full 89 s cut)'
+        default: ''
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -35,6 +38,7 @@ jobs:
           for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break; sleep 15; done
           pip install bpy==5.3.0 pillow numpy
       - working-directory: acne
+        env: { PART: '${{ inputs.part }}' }
         run: |
           mkdir -p out
           for k in $(seq 0 $(( ${{ inputs.count }} - 1 ))); do
