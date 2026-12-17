@@ -65,7 +65,7 @@ def ramp_mat(name,cols,rough=0.35,coat=0.6,sss=0.15,scales=0.0,axis="Z",lo=-0.5,
         mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs["Factor"].default_value=1.0
         L(c_in,mx.inputs[6]); L(cm.outputs[0],mx.inputs[7]); return mx.outputs[2]
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=7.0; nz.inputs["Detail"].default_value=6; L(tc.outputs["Object"],nz.inputs[0])
-    col=mul(col,nz.outputs["Fac"],0.82,1.12)            # blotchy mottling everywhere
+    col=mul(col,nz.outputs["Fac"],0.66 if skin>0 else 0.82,1.2 if skin>0 else 1.12)            # blotchy mottling everywhere (stronger on dolphin/shark skin)
     if spots>0:
         r2=nt.nodes.new("ShaderNodeValToRGB"); r2.color_ramp.elements[0].position=0.55; r2.color_ramp.elements[1].position=0.62; L(nz.outputs["Fac"],r2.inputs[0])
         col=mul(col,r2.outputs[0],1.0,1-spots)
@@ -84,13 +84,13 @@ def ramp_mat(name,cols,rough=0.35,coat=0.6,sss=0.15,scales=0.0,axis="Z",lo=-0.5,
         nrm=bp.outputs[0]
         b.inputs["Sheen Weight"].default_value=0.35; b.inputs["Sheen Tint"].default_value=(1.0,0.95,0.8,1)   # the silvery sheen of real scales
     if skin>0:   # dolphin/shark skin: long fine wrinkles, rake scratches, pores
-        wvn=nt.nodes.new("ShaderNodeTexWave"); wvn.inputs["Scale"].default_value=38; wvn.inputs["Distortion"].default_value=6; wvn.inputs["Detail"].default_value=4; L(tc.outputs["Object"],wvn.inputs["Vector"])
-        pn=nt.nodes.new("ShaderNodeTexNoise"); pn.inputs["Scale"].default_value=420; L(tc.outputs["Object"],pn.inputs[0])
+        wvn=nt.nodes.new("ShaderNodeTexWave"); wvn.inputs["Scale"].default_value=26; wvn.inputs["Distortion"].default_value=9; wvn.inputs["Detail"].default_value=4; L(tc.outputs["Object"],wvn.inputs["Vector"])
+        pn=nt.nodes.new("ShaderNodeTexNoise"); pn.inputs["Scale"].default_value=900; L(tc.outputs["Object"],pn.inputs[0])
         sc=nt.nodes.new("ShaderNodeTexWave"); sc.bands_direction='Z'; sc.inputs["Scale"].default_value=9; sc.inputs["Distortion"].default_value=12; L(tc.outputs["Object"],sc.inputs["Vector"])
         scr=nt.nodes.new("ShaderNodeValToRGB"); scr.color_ramp.elements[0].position=0.93; scr.color_ramp.elements[1].position=0.97; L(sc.outputs["Fac"],scr.inputs[0])
         col=mul(col,scr.outputs[0],1.0,1.25)                      # pale healed scratch lines
         ad=nt.nodes.new("ShaderNodeMath"); ad.operation='ADD'; L(wvn.outputs["Fac"],ad.inputs[0]); L(pn.outputs["Fac"],ad.inputs[1])
-        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.12*skin; bp.inputs["Distance"].default_value=0.004; L(ad.outputs[0],bp.inputs["Height"])
+        bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.5*skin; bp.inputs["Distance"].default_value=0.004; L(ad.outputs[0],bp.inputs["Height"])
         nrm=bp.outputs[0]
     L(col,b.inputs["Base Color"])
     if nrm: L(nrm,b.inputs["Normal"])
@@ -120,7 +120,7 @@ FLOWB=pm("flowB",(0.30,0.62,1.0),0.15,coat=0.8,sss=0.3,sss_rad=(0.4,0.7,1.0))
 O2B=pm("o2B",(0.15,0.45,1.0),0.15,coat=0.8)
 CO2=pm("co2G",(0.42,0.42,0.45),0.4,coat=0.3)
 BUB=pm("bubM",(0.97,0.99,1.0),0.0,trans=1.0,ior=1.33)
-GOLD=ramp_mat("fishS",[(0.0,(1.0,0.72,0.40)),(0.30,(0.95,0.34,0.02)),(0.7,(0.85,0.20,0.0)),(1.0,(0.60,0.08,0.0))],rough=0.38,coat=0.3,sss=0.06,scales=30,lo=-0.2,hi=0.2,spots=0.1)
+GOLD=ramp_mat("fishS",[(0.0,(1.0,0.60,0.20)),(0.30,(0.95,0.26,0.0)),(0.7,(0.80,0.14,0.0)),(1.0,(0.52,0.05,0.0))],rough=0.38,coat=0.3,sss=0.06,scales=30,lo=-0.2,hi=0.2,spots=0.1)
 GFIN=fin_mat("finM",(1.0,0.45,0.10))
 DOLS=ramp_mat("dolS",[(0.0,(0.78,0.78,0.78)),(0.42,(0.45,0.48,0.52)),(0.50,(0.14,0.16,0.20)),(1.0,(0.06,0.07,0.09))],rough=0.35,coat=0.25,sss=0.05,lo=-0.16,hi=0.16,skin=1.0)
 SHKS=ramp_mat("shkS",[(0.0,(0.86,0.86,0.84)),(0.42,(0.78,0.78,0.76)),(0.50,(0.26,0.29,0.34)),(1.0,(0.14,0.16,0.20))],rough=0.55,coat=0.1,sss=0.05,lo=-0.15,hi=0.15,spots=0.08,skin=1.3)
@@ -361,7 +361,7 @@ def plant(px,py,z,n=9,h=1.8,seed=1,s=1.0):
 # ---------------- sets ----------------
 def aquarium(c=(0,0,0),w=6.0,d=3.0,h=3.6,lvl=0.9):
     """glass tank on the desk: thin glass walls with a dark rim, water to lvl*h, sand bed, stones and two plants"""
-    G=pm("glassT",(0.95,0.98,1.0),0.02,trans=1.0,ior=1.5); RIM=pm("rimK",(0.05,0.05,0.06),0.35)
+    G=pm("glassT",(0.95,0.98,1.0),0.02,trans=1.0,ior=1.12); RIM=pm("rimK",(0.05,0.05,0.06),0.35)
     cx,cy,cz=c; th=0.03
     for (px,py,sx,sy) in ((0,-d/2,w,th),(0,d/2,w,th),(-w/2,0,th,d),(w/2,0,th,d)):
         box("gw%.1f%.1f"%(px,py),(cx+px,cy+py,cz+h/2),(sx,sy,h),G,0.005)
@@ -371,7 +371,7 @@ def aquarium(c=(0,0,0),w=6.0,d=3.0,h=3.6,lvl=0.9):
             box("rim%.2f%.1f%.1f"%(z,px,py),(cx+px,cy+py,cz+z),(sx,sy,0.08),RIM,0.01)
     WAT=bpy.data.materials.new("waterT"); WAT.use_nodes=True; nt=WAT.node_tree; bb=nt.nodes["Principled BSDF"]
     bb.inputs["Base Color"].default_value=(0.86,0.96,1.0,1); bb.inputs["Transmission Weight"].default_value=1.0; bb.inputs["IOR"].default_value=1.33; bb.inputs["Roughness"].default_value=0.0
-    vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.55,0.86,0.92,1); vol.inputs["Density"].default_value=0.006
+    vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.70,0.90,0.95,1); vol.inputs["Density"].default_value=0.003
     nt.links.new(vol.outputs[0],nt.nodes["Material Output"].inputs["Volume"])
     l=light('AREA',(cx,cy,cz+h-0.15),900,(1.0,0.97,0.9),size=min(w,d)*0.8); aim(l,(cx,cy,cz))   # the tank lamp under the lid
     wl=box("water",(cx,cy,cz+0.06+(lvl*h-0.06)/2),(w-0.08,d-0.08,lvl*h-0.06),WAT,0.0)
@@ -484,13 +484,19 @@ elif SCN in (7,8):    # macro on one gill arch: a comb of red filaments full of 
     VES=pm("vesR2",(0.75,0.02,0.04),0.25,sss=0.5,coat=0.5); VESB=pm("vesB2",(0.22,0.10,0.50),0.3,sss=0.4)
     tube("ves_a",[(0.03,-0.05,z) for z in (-0.85,-0.4,0,0.4,0.85)],0.025,VES); tube("ves_v",[(-0.03,-0.05,z) for z in (-0.85,-0.4,0,0.4,0.85)],0.022,VESB)
     GF=bpy.data.materials.new("gillF"); GF.use_nodes=True; nt=GF.node_tree; bb=nt.nodes["Principled BSDF"]; Lk=nt.links.new
-    bb.inputs["Base Color"].default_value=(0.78,0.05,0.07,1); bb.inputs["Roughness"].default_value=0.3; bb.inputs["Subsurface Weight"].default_value=0.6
+    bb.inputs["Roughness"].default_value=0.3; bb.inputs["Subsurface Weight"].default_value=0.6
     bb.inputs["Subsurface Radius"].default_value=(1,0.2,0.15); bb.inputs["Coat Weight"].default_value=0.6
     tc=nt.nodes.new("ShaderNodeTexCoord"); wv_=nt.nodes.new("ShaderNodeTexWave"); wv_.inputs["Scale"].default_value=60; wv_.bands_direction='X'
-    Lk(tc.outputs["Object"],wv_.inputs["Vector"]); bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.6; Lk(wv_.outputs["Fac"],bp.inputs["Height"]); Lk(bp.outputs[0],bb.inputs["Normal"])
-    for row,yy in ((0,-0.02),(1,0.04)):
-        for j in range(26):
-            v=math.radians(-64+128*j/25+row*2.5); z=0.9*math.sin(v); ln=0.8+0.12*math.sin(j*1.3)
+    Lk(tc.outputs["Object"],wv_.inputs["Vector"])
+    wz=nt.nodes.new("ShaderNodeTexWave"); wz.inputs["Scale"].default_value=240; wz.bands_direction='Z'; wz.inputs["Distortion"].default_value=2.0; Lk(tc.outputs["Object"],wz.inputs["Vector"])   # fine lamellae across each filament
+    nzg=nt.nodes.new("ShaderNodeTexNoise"); nzg.inputs["Scale"].default_value=14; nzg.inputs["Detail"].default_value=5; Lk(tc.outputs["Object"],nzg.inputs[0])
+    adg=nt.nodes.new("ShaderNodeMath"); adg.operation='ADD'; Lk(wv_.outputs["Fac"],adg.inputs[0]); Lk(wz.outputs["Fac"],adg.inputs[1])
+    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=1.0; bp.inputs["Distance"].default_value=0.01; Lk(adg.outputs[0],bp.inputs["Height"]); Lk(bp.outputs[0],bb.inputs["Normal"])
+    crg=nt.nodes.new("ShaderNodeValToRGB"); crg.color_ramp.elements[0].color=(0.50,0.02,0.05,1); crg.color_ramp.elements[1].color=(0.95,0.20,0.16,1); Lk(nzg.outputs["Fac"],crg.inputs[0]); Lk(crg.outputs[0],bb.inputs["Base Color"])   # filaments vary from deep to bright blood red
+    box("tissue",(0,0.7,0),(7,0.1,5),pm("tissueW",(0.40,0.09,0.10),0.55,sss=0.5,sss_rad=(1,0.3,0.2),bumps=(('noise',60,0.5,None),('noise',300,0.25,None))),0.0)   # soft out-of-focus gill-chamber wall behind the comb
+    for row,yy in ((0,-0.02),(1,0.04),(2,0.10)):
+        for j in range(30):
+            v=math.radians(-64+128*j/29+row*2.5); z=0.9*math.sin(v); ln=0.8+0.12*math.sin(j*1.3)
             dz=0.05*math.sin(v)
             pts=[(-0.04,yy,z),(-0.04-0.33*ln,yy-0.03*row,z+dz*0.5),(-0.04-0.66*ln,yy-0.05*row,z+dz),(-0.04-ln,yy-0.06*row,z+dz*1.6)]
             tube("fil%d_%d"%(row,j),pts,0.034,GF,taper=[1.0,0.9,0.7,0.25])
