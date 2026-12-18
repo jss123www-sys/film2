@@ -153,3 +153,8 @@ Waiting on Levi (stills sent, reply relayed by coordinator):
 Skill check result: the smooth/toy look comes from levi-video section 4 ("Characters = toys: plush/clay/felt, never realistic humans") and reference part A.1 "Characters = TOYS". Direct edit blocked by auto mode; proposed OLD->NEW text in /mnt/project-files/research/skill-fixes-17.12.md (needs Levi/coordinator to apply).
 Running workflows: none. All code committed and pushed to film2 main (acne 27133c9, fish 67230db, vest a09bc4a).
 Next on approval: acne + fish 10 s samples (fish/mux.py still the XL copy: needs fish labels/SFX/title first); vest full render (vest-frames then vest-compose), then hand to uploads thread.
+
+## Checklist before every still/sample (Levi's lessons from a rejected line-A video, 18.12)
+- A background character must not freeze or just shrink: it must move and exit properly.
+- Smooth, polished motion; no objects passing through each other (interpenetration).
+- Script must be coherent: no unrelated or unclear parts; every part serves the one question.
