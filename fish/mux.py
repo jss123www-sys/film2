@@ -14,7 +14,7 @@ def font(sz):
     except Exception: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",sz)
 FC=font(78); FF=font(62); FT=font(104); FT2=font(88); FL_=font(84); FR=font(60)
 CAPY=1400
-sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","common")); import follow_pop
+_H=os.path.dirname(os.path.abspath(__file__)); sys.path[0:0]=[os.path.join(_H,"common"),os.path.join(_H,"..","common")]; import follow_pop
 FP=follow_pop.FollowPop(); F0=film.POP_AT; F1=F0+follow_pop.DUR
 DY=0
 def ease(x): x=max(0.0,min(1.0,x)); return 1-(1-x)**3
