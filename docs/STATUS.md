@@ -158,3 +158,7 @@ Next on approval: acne + fish 10 s samples (fish/mux.py still the XL copy: needs
 - A background character must not freeze or just shrink: it must move and exit properly.
 - Smooth, polished motion; no objects passing through each other (interpenetration).
 - Script must be coherent: no unrelated or unclear parts; every part serves the one question.
+
+## Queue after FISH (Levi 18.12; do NOT start any until line A's Monster-cans video is ready; whole list must be done)
+Order: 1 exit sign, 2 six handshakes, 3 name in atoms, 4 manhole covers, 5 sun disappears, 6 mirror flips, 7 HAIR SMOOTHING (new: Hebrew remake of a reel, 99 s: why smoothing lasts only until the shower vs ~3 months for the real treatment; WITHOUT the ad line at the end).
+Reel remakes are made EXACTLY by the original text/script, with our own graphics (full transcript will be sent by the coordinator; do not invent the text).
