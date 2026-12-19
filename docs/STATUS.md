@@ -182,3 +182,7 @@ Reel remakes are made EXACTLY by the original text/script, with our own graphics
 תיאור: איך דג נושם בתוך המים, ולמה יש כרישים שטובעים אם הם מפסיקים לשחות.
 #thedanstudio #shorts
 
+
+## Levi's feedback on FISH (19.12) for all FUTURE videos (no change to the fish video itself)
+Fish looks good and much better than before; next time: more detail, a bit more polish, more realism, use more real references, better lighting.
+Apply in every still/sample: gather references first, richer micro-detail, deliberate lighting (key + fill + rim, no flat or blown-out areas).
