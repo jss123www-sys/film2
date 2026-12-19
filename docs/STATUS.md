@@ -190,3 +190,6 @@ Apply in every still/sample: gather references first, richer micro-detail, delib
 ## HOOK MECHANISMS (Levi 19.12, both lines): docs/HOOK-MECHANISMS.md
 Every new script must pass its 8-point hook checklist BEFORE it reaches Levi; the script message states in one line which mechanisms it uses. Copy the mechanism, not the surface form. Applies to the queue (exit sign ... hair smoothing); reel remakes still follow the original text exactly, so apply the checklist to the hook framing/title/pinned comment only.
 - Clarification (Levi 19.12): do NOT redo anything already made or approved. The hook checklist applies ONLY to scripts not yet written (the queue), never to finished/approved videos.
+
+## 20.12 line B resumed (Levi via coordinator): keep making videos now and HOLD them until upload time. Queue unblocked (Monster done). Do script + stills + 10 s sample per item with hook checklist, self-review first; NO full render and NO upload until Levi approves (coordinator may later say whether lines self-approve overnight).
+- Item 1 EXIT SIGN: original transcript fetched, Hebrew script in exitsign/SCRIPT.md (one factual deviation flagged: glass stops the electrons, tube is sealed so the gas stays). NEXT: scenes.py/film.py/mux.py in exitsign/, voice take (one take, STT check), stills, 10 s sample.
