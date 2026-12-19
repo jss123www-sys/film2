@@ -7,14 +7,21 @@ Source transcript (fetched 20.12): "Get a glass tube and coat the inside with gl
 3. כדי שיזהר שנים, ממלאים את הצינור בטריטיום, צורה רדיואקטיבית של מימן.
 4. כשהוא מתפרק, הוא משחרר אלקטרונים זעירים שפוגעים באבקה, והיא זוהרת בלי הפסקה.
 5. מיליארדי תגובות כאלה קורות בכל שנייה, ויוצרות אור יציב.
-6. הגז יכול לברוח, אז סוגרים את הצינור היטב.   <-- ONE DEVIATION, see below
+6. האלקטרונים יכולים לברוח דרך הזכוכית, אז סוגרים את הצינור היטב.   <-- ORIGINAL sentence (Levi 20.12), but see the fact check below
 7. עכשיו מסדרים עשרות צינורות כאלה מאחורי לוח פלסטיק.
 8. הטריטיום מאבד מהכוח שלו לאט עם הזמן, אבל השלט ממשיך לזהור שנים, גם כשכל הבניין נשאר בלי חשמל.
 9. וככה מקבלים שלט יציאה שלא צריך חשמל בכלל.
 
-## The one deviation (for Levi)
-Original line 6: "The electrons can escape through the glass, so seal the tube shut." This is wrong: the glass is exactly what stops the weak electrons (that is why the sign is safe); the tube is sealed so the tritium GAS does not leak. Everything else is a faithful translation. I wrote "הגז יכול לברוח, אז סוגרים את הצינור היטב" (the gas can escape, so seal the tube). If Levi insists on the literal line, change line 6 before the voice take.
-Other checked facts (2+ sources): sealed phosphor-coated glass tubes with tritium, no power (LANL/NRC, Meprolight); half-life 12.3 y (NRC, Fairlie) -> "loses strength slowly, glows for years" is OK. Not stated: any exact number of years.
+## Fact check (20.12, per sentence; sources NRC backgrounder (nrc.gov, June 2024), state fact sheets MS DEQ / Iowa HHS, LANL OSRP LA-UR 09-08241, Meprolight, NRC half-life via The Commons / Fairlie 2008)
+1-2. Glow powder in a glass tube glows only minutes after a lamp: standard phosphorescence, no contradiction found (not sourced to a page here).
+3. Tritium = radioactive form of hydrogen (H-3), used in sealed glass tubes lined with a light-emitting compound, gives glow for years: CONFIRMED (NRC, state fact sheets, LANL).
+4. Decay releases low-energy beta particles (= electrons) that hit the lining and make it glow: CONFIRMED (NRC, MS DEQ/Iowa HHS, Meprolight).
+5. "Billions of reactions every second": plausible (very many decays per second), no page states a number: NOT SOURCED, kept as in the original.
+6. "The electrons can escape through the glass, so seal the tube": NOT CONFIRMED / CONTRADICTED. NRC: this beta radiation "cannot penetrate a sheet of paper or clothing", so the glass stops it; the tube is sealed because the tritium GAS is contained in it ("tritium gas is contained in sealed glass tubes"); a damaged sign can contaminate the area. Used word for word as Levi asked; recommended fix if he agrees: "הגז יכול לברוח, אז סוגרים את הצינור היטב."
+7. Dozens of tubes behind a plastic panel: typical construction, not sourced here.
+8. Tritium decays, half-life 12.3 y, so the glow fades but lasts years; NRC: a sign "may have reached the end of its working life": CONFIRMED (no exact years stated).
+9. No electricity or batteries needed: CONFIRMED (NRC).
+Also from NRC: do not trash a sign, report broken/lost ones (not in the original text, not in the video).
 
 ## Title / pinned comment (framing, new hook checklist)
 - Hook title on screen: "שלט בלי חשמל. איך?"   (open question, mechanism 1/4)
