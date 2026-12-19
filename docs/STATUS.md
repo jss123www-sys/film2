@@ -189,3 +189,4 @@ Apply in every still/sample: gather references first, richer micro-detail, delib
 
 ## HOOK MECHANISMS (Levi 19.12, both lines): docs/HOOK-MECHANISMS.md
 Every new script must pass its 8-point hook checklist BEFORE it reaches Levi; the script message states in one line which mechanisms it uses. Copy the mechanism, not the surface form. Applies to the queue (exit sign ... hair smoothing); reel remakes still follow the original text exactly, so apply the checklist to the hook framing/title/pinned comment only.
+- Clarification (Levi 19.12): do NOT redo anything already made or approved. The hook checklist applies ONLY to scripts not yet written (the queue), never to finished/approved videos.
