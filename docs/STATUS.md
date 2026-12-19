@@ -162,3 +162,23 @@ Next on approval: acne + fish 10 s samples (fish/mux.py still the XL copy: needs
 ## Queue after FISH (Levi 18.12; do NOT start any until line A's Monster-cans video is ready; whole list must be done)
 Order: 1 exit sign, 2 six handshakes, 3 name in atoms, 4 manhole covers, 5 sun disappears, 6 mirror flips, 7 HAIR SMOOTHING (new: Hebrew remake of a reel, 99 s: why smoothing lasts only until the shower vs ~3 months for the real treatment; WITHOUT the ad line at the end).
 Reel remakes are made EXACTLY by the original text/script, with our own graphics (full transcript will be sent by the coordinator; do not invent the text).
+
+## FISH "דג יכול לטבוע?" — upload package (19.12, Levi approved the upload)
+- Video (public, 49.4 s, 48 MB): https://raw.githubusercontent.com/jss123www-sys/film2/aa06a6d967a46b80cc53b407014d3235f34ebd12/fish/delivery/%D7%93%D7%92-%D7%98%D7%95%D7%91%D7%A2.mp4
+- Cover: https://raw.githubusercontent.com/jss123www-sys/film2/aa06a6d967a46b80cc53b407014d3235f34ebd12/fish/delivery/%D7%A9%D7%A2%D7%A8.jpg
+- Same texts also in fish/delivery/תיאורים-ותגובה-נעוצה.md. One file for all platforms; IG regular reel + IG Trial Reel; do NOT use Metricool.
+## תגובה לנעיצה (סקר)
+דג יכול לטבוע, ודולפין חייב לעלות לנשום. מה מפתיע אתכם יותר? 1) כרישים שאם הם מפסיקים לשחות, המים מפסיקים לעבור בזימים. 2) דג מוציא מהמים יותר משמונים אחוז מהחמצן, ואנחנו רק בערך רבע מהאוויר.
+
+## אינסטגרם (תיאור)
+דג יכול לטבוע. בתוך המים 🐟
+#thedanstudio
+
+## טיקטוק (תיאור, שורה אחת)
+דג יכול לטבוע? כן, בתוך המים. הנה איך זה קורה 🐟 #thedanstudio
+
+## יוטיוב Shorts
+כותרת: דג יכול לטבוע?
+תיאור: איך דג נושם בתוך המים, ולמה יש כרישים שטובעים אם הם מפסיקים לשחות.
+#thedanstudio #shorts
+
