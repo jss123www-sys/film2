@@ -186,3 +186,6 @@ Reel remakes are made EXACTLY by the original text/script, with our own graphics
 ## Levi's feedback on FISH (19.12) for all FUTURE videos (no change to the fish video itself)
 Fish looks good and much better than before; next time: more detail, a bit more polish, more realism, use more real references, better lighting.
 Apply in every still/sample: gather references first, richer micro-detail, deliberate lighting (key + fill + rim, no flat or blown-out areas).
+
+## HOOK MECHANISMS (Levi 19.12, both lines): docs/HOOK-MECHANISMS.md
+Every new script must pass its 8-point hook checklist BEFORE it reaches Levi; the script message states in one line which mechanisms it uses. Copy the mechanism, not the surface form. Applies to the queue (exit sign ... hair smoothing); reel remakes still follow the original text exactly, so apply the checklist to the hook framing/title/pinned comment only.
