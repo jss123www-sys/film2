@@ -2,7 +2,7 @@
 # NO inserted follow line any more: the follow pop-up is an overlay, narration keeps running). Voice sped up by SP in compose.
 import os, json, runpy
 HERE=os.path.dirname(os.path.abspath(__file__))
-RFPS=15; SP=1.1; END=47.55; GAPMAX=0.26; KEEP=0.11
+RFPS=15; SP=1.0; END=47.55; GAPMAX=0.26; KEEP=0.11
 W=json.load(open(os.path.join(HERE,'words_v1.json')))
 def _voice(a,b):
     ws=[w for w in W if w[1]>=a-1e-6 and w[2]<=b+1e-6]; iv=[]; cur=a
