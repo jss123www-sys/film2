@@ -244,20 +244,20 @@ elif SCN in (4,5):   # macro inside the tube: tritium atoms decay, electrons fly
         return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%9==0 or steady) else 0.0)
     gs=tube_wall_grains(6500,2.0,2.0,9,0.0,U,glowfun,Lz=4.0)
     # glass wall behind the grains: faint reflective plane (the tube inner surface)
-    box("gwall",(0,1.55,0),(6,0.04,5),mat("tubeG2",(0.05,0.1,0.1),0.3,trans=0.0),0.0)
+    box("gwall",(0,2.1,0),(14,0.04,14),mat("tubeG2",(0.03,0.05,0.04),0.6),0.0)
     # tritium atoms in the gas: pale cyan clusters drifting; each decays: electron leaves toward a grain
     for i in range(18 if not fast else 30):
-        ax=rr.uniform(-1.6,1.6)+0.1*math.sin(U*6+i); az=rr.uniform(-1.2,1.2)+0.1*math.cos(U*5+i); ay=rr.uniform(-0.6,0.5)
+        ax=rr.uniform(-1.6,1.6)+0.1*math.sin(U*6+i); az=rr.uniform(-1.2,1.2)+0.1*math.cos(U*5+i); ay=rr.uniform(-0.2,1.5)
         sph((ax,ay,az),(0.028,0.028,0.028),mat("atomC",(0.35,0.7,1.0),0.3,emit=(0.3,0.65,1.0),es=2.0),14); sph((ax+0.025,ay,az),(0.018,0.018,0.018),mat("atomC2",(0.7,0.85,1.0),0.3,emit=(0.6,0.8,1.0),es=2.0),12)
     # electrons: bright points on straight flight paths from an atom to a grain wall point
     for i in range(10 if not fast else 24):
         ph=(U*(2.2 if not fast else 4.5)+i/ (10 if not fast else 24))%1.0
         sx=rr.uniform(-1.5,1.5); sz=rr.uniform(-1.1,1.1); ex=sx+rr.uniform(-0.6,0.6); ez=sz+rr.uniform(-0.6,0.6)
-        p=(wv(sx,ex,ph),wv(-0.1,1.38,ph),wv(sz,ez,ph)); spark(p,0.02,(1.0,0.95,0.7),10)
+        p=(wv(sx,ex,ph),wv(0.2,1.93,ph),wv(sz,ez,ph)); spark(p,0.02,(1.0,0.95,0.7),10)
         for q in (0.12,0.24,0.36):
-            pp=(wv(sx,ex,max(0,ph-q)),wv(-0.1,1.38,max(0,ph-q)),wv(sz,ez,max(0,ph-q))); spark(pp,0.02*(1-q*2),(0.6,0.85,1.0),5*(1-q*2))
-    l=light('POINT',(0,0.5,0),10 if not steady else 16,(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.5,-1.5,1.5),160,(1.0,0.85,0.7),size=2.0); aim(l2,(0,1.2,0))
-    cp=lerp((0.5,-3.3,0.3),(0.2,-2.6,0.15),eo(U)); camera(cp,(0,0.6,0.0),lens=40,fstop=8.0)
+            pp=(wv(sx,ex,max(0,ph-q)),wv(0.2,1.93,max(0,ph-q)),wv(sz,ez,max(0,ph-q))); spark(pp,0.02*(1-q*2),(0.6,0.85,1.0),5*(1-q*2))
+    l=light('POINT',(0,1.6,0),10 if not steady else 16,(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.5,-0.5,1.5),160,(1.0,0.85,0.7),size=2.0); aim(l2,(0,2.0,0))
+    cp=lerp((0.5,-1.4,0.3),(0.25,-0.7,0.15),eo(U)); camera(cp,(0,2.0,0.0),lens=40,fstop=7.0)
 elif SCN==6:   # the tube end is sealed in a flame: gas stays in
     desk(w=40,dd=26); wall(); lights(0.5); dim(0.2)
     base_stand((0,0,0)); k=ss2(U*1.15)
