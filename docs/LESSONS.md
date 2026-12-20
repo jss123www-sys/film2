@@ -121,3 +121,8 @@
 - (20.12, Levi, 2nd correction) "1:1" = keep the ORIGINAL'S IDEAS AND BEATS, not its literal look. Always use OUR fixed pine-green studio backdrop and OUR wooden desk full of props; never a new wall/table. I built a blue wall and a table of my own: a miss that checking against the skill's set rules before round 1 would have caught. Rule: first line of every scene file = our `backdrop()` + `desk()`; no new rooms.
 - Text on screen must be Hebrew and drawn in mux (PIL/RAQM), never English and never Blender fonts ("YEAR 2" was a miss). Rule: grep every scene for any Latin text before the first still.
 - Volume comes from light: tall soft rim strips beside glass, a back rim light, sun through blinds for shadows, exposure -1.0. Flat pastel = overlit.
+
+## Exit sign: powder filled the tube (20.12, sample feedback)
+- Mistake: I drew the phosphor as a solid orange column filling the tube. Root cause: I built from the paraphrased shot list instead of the physics. A tritium tube is a sealed glass tube with tritium gas and only a THIN phosphor film (zinc sulfide) on the inner wall; the glow comes from that film. The original also shows the powder falling inside and sticking to the wall.
+- Rule: before modelling a scientific object, write 2 lines of how it really is built (what is solid, what is empty, what glows) and check the model against them. A thin film = patchy see-through coating, never a filled volume.
+- Also: the first seconds must never be static. Split a long shot into a moving wide plus a close-up cut (pour2/lamp2 here); a push or orbit in every shot.

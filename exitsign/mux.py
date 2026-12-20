@@ -63,11 +63,11 @@ whoosh="anoisesrc=c=pink:d=0.6:a=0.5,highpass=f=500,lowpass=f=4000,afade=t=in:d=
 thud="aevalsrc='0.9*exp(-t*25)*sin(2*PI*70*t)+0.3*exp(-t*60)*sin(2*PI*t*400)':s=48000:d=0.3"
 bub="aevalsrc='0.5*exp(-t*45)*sin(2*PI*t*(500+2600*t))':s=48000:d=0.18"
 SFX=[(whoosh,0.05,0.14)]
-s0,s1=shot_t("pour"); SFX+=[(bub,s0+0.3+0.35*j,0.10) for j in range(8) if s0+0.3+0.35*j<s1]
+s0,_x=shot_t("pour"); _y,s1=shot_t("pour2"); SFX+=[(bub,s0+0.3+0.35*j,0.10) for j in range(8) if s0+0.3+0.35*j<s1]
 g0,g1=shot_t("flash"); SFX+=[(pop,g0+0.3+0.4*j,0.10) for j in range(9) if g0+0.3+0.4*j<g1]
 a0,a1=shot_t("atoms"); SFX+=[(pop,a0+0.5+0.7*j,0.08) for j in range(6) if a0+0.5+0.7*j<a1]
 z0,z1=shot_t("sign"); SFX.append((thud,z0+0.1,0.22))
-for nm in ("lamp","gas","atoms","flash","seal","panel","time","sign"): SFX.append((whoosh,shot_t(nm)[0]-0.15,0.07))
+for nm in ("pour2","lamp","lamp2","gas","atoms","flash","seal","panel","time","sign"): SFX.append((whoosh,shot_t(nm)[0]-0.15,0.07))
 SFX=[s for s in SFX if 0<s[1]<DUR]
 # voice: edit list (raw pieces + follow line + silence), then the speed-up
 cmd=["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i","voice.mp3"]

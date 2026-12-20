@@ -27,7 +27,7 @@ def V(te):
     return END
 POP_RAW=27.1        # follow pop-up starts at the sentence gap after line 5 (~57% in); narration keeps running
 POP_AT=R(POP_RAW)/SP
-RAW=[("pour",0,R(4.6),1),("lamp",R(4.6),R(10.76),2),("gas",R(10.76),R(16.5),3),("atoms",R(16.5),R(22.64),4),
+RAW=[("pour",0,R(2.2),1),("pour2",R(2.2),R(4.6),11),("lamp",R(4.6),R(7.3),2),("lamp2",R(7.3),R(10.76),12),("gas",R(10.76),R(16.5),3),("atoms",R(16.5),R(22.64),4),
      ("flash",R(22.64),R(27.24),5),("seal",R(27.24),R(30.8),6),("panel",R(30.8),R(35.1),7),("time",R(35.1),R(43.68),8),("sign",R(43.68),TOTAL_RAW,9)]
 SHOTS=[(n,(b-a)/SP,sc) for n,a,b,sc in RAW]; RA=[a for _,a,_,_ in RAW]
 SHOTS[-1]=(SHOTS[-1][0],SHOTS[-1][1]+0.3,SHOTS[-1][2])
