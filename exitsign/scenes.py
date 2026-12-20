@@ -96,7 +96,7 @@ def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
     for i in range(n):
         x=rr.uniform(-L,L); z=zc+rr.uniform(-Lz,Lz); s=rr.uniform(0.014,0.032); y=R+rr.uniform(-0.05,0.04)
         gl=glowfun(i)
-        if gl>0.03: m_=mat("grainE%d"%i,(0.2,0.8,0.12),0.7,emit=(0.15,1.0,0.2),es=gl*1.1,noise=0.6,nscale=900)
+        if gl>0.03: m_=mat("grainE%d"%i,(0.1,0.6,0.06),0.7,emit=(0.04,0.95,0.08),es=gl*0.38,noise=0.6,nscale=900)
         else: m_=om
         o=sph((x,y,z),(s*rr.uniform(0.8,1.25),s*0.7,s*rr.uniform(0.8,1.2)),m_,10); o.rotation_euler=(rr.uniform(0,3),rr.uniform(0,3),rr.uniform(0,3))
         gs.append((x,y,z,s))
@@ -242,7 +242,7 @@ elif SCN in (4,5):   # macro inside the tube: tritium atoms decay, electrons fly
         ph=(U*(3.0 if not fast else 6.0)+i*0.37)%1.0
         base=0.45 if steady else 0.0
         return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%9==0 or steady) else 0.0)
-    gs=tube_wall_grains(4200,1.5,1.75,9,0.0,U,glowfun)
+    gs=tube_wall_grains(6500,2.0,2.0,9,0.0,U,glowfun,Lz=4.0)
     # glass wall behind the grains: faint reflective plane (the tube inner surface)
     box("gwall",(0,1.55,0),(6,0.04,5),mat("tubeG2",(0.05,0.1,0.1),0.3,trans=0.0),0.0)
     # tritium atoms in the gas: pale cyan clusters drifting; each decays: electron leaves toward a grain
@@ -256,7 +256,7 @@ elif SCN in (4,5):   # macro inside the tube: tritium atoms decay, electrons fly
         p=(wv(sx,ex,ph),wv(-0.1,1.38,ph),wv(sz,ez,ph)); spark(p,0.02,(1.0,0.95,0.7),10)
         for q in (0.12,0.24,0.36):
             pp=(wv(sx,ex,max(0,ph-q)),wv(-0.1,1.38,max(0,ph-q)),wv(sz,ez,max(0,ph-q))); spark(pp,0.02*(1-q*2),(0.6,0.85,1.0),5*(1-q*2))
-    l=light('POINT',(0,0.5,0),25 if not steady else 40,(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.5,-1.5,1.5),160,(1.0,0.85,0.7),size=2.0); aim(l2,(0,1.2,0))
+    l=light('POINT',(0,0.5,0),10 if not steady else 16,(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.5,-1.5,1.5),160,(1.0,0.85,0.7),size=2.0); aim(l2,(0,1.2,0))
     cp=lerp((0.5,-3.3,0.3),(0.2,-2.6,0.15),eo(U)); camera(cp,(0,0.6,0.0),lens=40,fstop=8.0)
 elif SCN==6:   # the tube end is sealed in a flame: gas stays in
     desk(w=40,dd=26); wall(); lights(0.5); dim(0.2)
