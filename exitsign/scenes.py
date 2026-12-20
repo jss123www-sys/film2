@@ -38,7 +38,7 @@ def glass_tube(loc=(0,0,0),H=3.2,R=0.34,fill=1.0,glow=0.0,powder=True,open_top=T
     if open_top:
         bpy.ops.mesh.primitive_torus_add(location=(0,0,top),major_radius=R,minor_radius=0.022,major_segments=48,minor_segments=8); t=bpy.context.object; t.data.materials.append(G); t.parent=root
     if powder:
-        pc=wv(0.0,1.0,glow); col=(0.92*(1-pc)+0.10*pc,0.34*(1-pc)+0.75*pc,0.05*(1-pc)+0.08*pc)
+        pc=wv(0.0,1.0,glow); col=(0.82*(1-pc)+0.10*pc,0.26*(1-pc)+0.75*pc,0.03*(1-pc)+0.08*pc)
         PM=mat("tubeP%d"%random.randint(0,99999),col,0.9,emit=(0.15,1.0,0.2) if glow>0 else None,es=glow*1.5,noise=0.7,nscale=260)
         c=lathe_m(name+"p",[(0.06,R-0.04),(H*0.97*fill,R-0.04)],PM,seg=64); c.parent=root
     return root
@@ -47,7 +47,7 @@ def base_stand(loc=(0,0,0),R=0.62):
     lathe_m("stand",[(0.0,R),(0.16,R),(0.2,R*0.8),(0.34,R*0.72),(0.38,R*0.55),(0.40,0.0)],m,loc=loc,seg=64)
 def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
     """red desk lamp: round base, jointed arm, cone shade, warm-white-red bulb. on 0..1 changes the bulb and the spot light"""
-    R_=pm("lampR",(0.78,0.05,0.04),0.35,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
+    R_=pm("lampR",(0.50,0.02,0.02),0.45,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
     x,y,z=loc
     lathe_m("lbase",[(0.0,0.7),(0.14,0.7),(0.22,0.55),(0.3,0.0)],R_,loc=(x,y,z),seg=48)
     tube("larm1",[(x,y,0.3),(x,y,1.9),(x-0.4,y-0.3,3.2)],0.07,K)
@@ -92,11 +92,11 @@ def hotpoint(m_,k):
 def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
     """phosphor grains lining the glass wall seen from inside: dense bed of small irregular orange grains; glowfun(i)->0..1 lights one green"""
     rr=random.Random(seed); gs=[]
-    om=mat("grainE_o",(0.80,0.36,0.07),0.75,noise=0.6,nscale=900)
+    om=mat("grainE_o",(0.55,0.22,0.04),0.8,noise=0.6,nscale=900)
     for i in range(n):
-        x=rr.uniform(-L,L); z=zc+rr.uniform(-Lz,Lz); s=rr.uniform(0.028,0.06); y=R+rr.uniform(-0.05,0.04)
+        x=rr.uniform(-L,L); z=zc+rr.uniform(-Lz,Lz); s=rr.uniform(0.014,0.032); y=R+rr.uniform(-0.05,0.04)
         gl=glowfun(i)
-        if gl>0.03: m_=mat("grainE%d"%i,(0.2,0.8,0.12),0.7,emit=(0.15,1.0,0.2),es=gl*2.2,noise=0.6,nscale=900)
+        if gl>0.03: m_=mat("grainE%d"%i,(0.2,0.8,0.12),0.7,emit=(0.15,1.0,0.2),es=gl*1.1,noise=0.6,nscale=900)
         else: m_=om
         o=sph((x,y,z),(s*rr.uniform(0.8,1.25),s*0.7,s*rr.uniform(0.8,1.2)),m_,10); o.rotation_euler=(rr.uniform(0,3),rr.uniform(0,3),rr.uniform(0,3))
         gs.append((x,y,z,s))
@@ -134,7 +134,7 @@ def glass_tube(loc=(0,0,0),H=3.2,R=0.34,fill=1.0,glow=0.0,powder=True,open_top=T
     if open_top:
         bpy.ops.mesh.primitive_torus_add(location=(0,0,top),major_radius=R,minor_radius=0.022,major_segments=48,minor_segments=8); t=bpy.context.object; t.data.materials.append(G); t.parent=root
     if powder:
-        pc=wv(0.0,1.0,glow); col=(0.92*(1-pc)+0.10*pc,0.34*(1-pc)+0.75*pc,0.05*(1-pc)+0.08*pc)
+        pc=wv(0.0,1.0,glow); col=(0.82*(1-pc)+0.10*pc,0.26*(1-pc)+0.75*pc,0.03*(1-pc)+0.08*pc)
         PM=mat("tubeP%d"%random.randint(0,99999),col,0.9,emit=(0.15,1.0,0.2) if glow>0 else None,es=glow*1.5,noise=0.7,nscale=260)
         c=lathe_m(name+"p",[(0.06,R-0.04),(H*0.97*fill,R-0.04)],PM,seg=64); c.parent=root
     return root
@@ -143,7 +143,7 @@ def base_stand(loc=(0,0,0),R=0.62):
     lathe_m("stand",[(0.0,R),(0.16,R),(0.2,R*0.8),(0.34,R*0.72),(0.38,R*0.55),(0.40,0.0)],m,loc=loc,seg=64)
 def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
     """red desk lamp: round base, jointed arm, cone shade, warm-white-red bulb. on 0..1 changes the bulb and the spot light"""
-    R_=pm("lampR",(0.78,0.05,0.04),0.35,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
+    R_=pm("lampR",(0.50,0.02,0.02),0.45,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
     x,y,z=loc
     lathe_m("lbase",[(0.0,0.7),(0.14,0.7),(0.22,0.55),(0.3,0.0)],R_,loc=(x,y,z),seg=48)
     tube("larm1",[(x,y,0.3),(x,y,1.9),(x-0.4,y-0.3,3.2)],0.07,K)
@@ -197,7 +197,7 @@ def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
     return gs
 # ---------------- scenes ----------------
 if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the glass tube; the level rises
-    desk(w=40,dd=26); wall(); lights(1.0,cx=0,cy=0); dim(1.0)
+    desk(w=40,dd=26); wall(); lights(0.75,cx=0,cy=0); dim(0.8)
     base_stand((0,0,0)); fill=eo(U)*0.55+0.08
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=fill,glow=0.0,name="t1")
     F=mat("tubeB2",(0.88,0.82,0.62),0.8,noise=0.5,nscale=120)
@@ -220,7 +220,7 @@ elif SCN==2:   # red lamp over the tube: glows; the lamp goes off, the tube keep
         l=light('POINT',(0,-0.5,2.0),90*max(0.0,gl)*(0.6+0.4*ss2((U-0.45)/0.15)),(0.3,1.0,0.4),size=0.4)
     cp=lerp((1.2,-8.2,3.0),(0.9,-7.0,2.9),eo(U)); camera(cp,(-0.9,0,2.5),lens=32,fstop=6.0)
 elif SCN==3:   # yellow gas cylinder with the radioactive trefoil feeds tritium through a hose into the tube; the tube glows brighter
-    desk(w=40,dd=26); wall(); lights(0.55); dim(0.35)
+    desk(w=40,dd=26); wall(); lights(0.5); dim(0.3)
     gas_cyl((2.4,0.3,0.0),H=3.6)
     base_stand((-1.0,0,0)); gl=0.15+0.8*ss2(U)
     glass_tube((-1.0,0,0.4),H=3.6,R=0.36,fill=0.6,glow=gl,name="t3")
@@ -240,22 +240,22 @@ elif SCN in (4,5):   # macro inside the tube: tritium atoms decay, electrons fly
     hits=[(rr.uniform(-1.5,1.5),rr.uniform(-1.1,1.1)) for _ in range(n)]
     def glowfun(i):
         ph=(U*(3.0 if not fast else 6.0)+i*0.37)%1.0
-        base=0.5 if steady else 0.0
-        return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%4==0 or steady) else 0.0)
-    gs=tube_wall_grains(1900,1.4,1.7,9,0.0,U,glowfun)
+        base=0.45 if steady else 0.0
+        return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%9==0 or steady) else 0.0)
+    gs=tube_wall_grains(4200,1.5,1.75,9,0.0,U,glowfun)
     # glass wall behind the grains: faint reflective plane (the tube inner surface)
     box("gwall",(0,1.55,0),(6,0.04,5),mat("tubeG2",(0.05,0.1,0.1),0.3,trans=0.0),0.0)
     # tritium atoms in the gas: pale cyan clusters drifting; each decays: electron leaves toward a grain
     for i in range(18 if not fast else 30):
         ax=rr.uniform(-1.6,1.6)+0.1*math.sin(U*6+i); az=rr.uniform(-1.2,1.2)+0.1*math.cos(U*5+i); ay=rr.uniform(-0.6,0.5)
-        sph((ax,ay,az),(0.045,0.045,0.045),mat("atomC",(0.35,0.7,1.0),0.3,emit=(0.3,0.65,1.0),es=2.0),14); sph((ax+0.035,ay,az),(0.028,0.028,0.028),mat("atomC2",(0.7,0.85,1.0),0.3,emit=(0.6,0.8,1.0),es=2.0),12)
+        sph((ax,ay,az),(0.028,0.028,0.028),mat("atomC",(0.35,0.7,1.0),0.3,emit=(0.3,0.65,1.0),es=2.0),14); sph((ax+0.025,ay,az),(0.018,0.018,0.018),mat("atomC2",(0.7,0.85,1.0),0.3,emit=(0.6,0.8,1.0),es=2.0),12)
     # electrons: bright points on straight flight paths from an atom to a grain wall point
     for i in range(10 if not fast else 24):
         ph=(U*(2.2 if not fast else 4.5)+i/ (10 if not fast else 24))%1.0
         sx=rr.uniform(-1.5,1.5); sz=rr.uniform(-1.1,1.1); ex=sx+rr.uniform(-0.6,0.6); ez=sz+rr.uniform(-0.6,0.6)
-        p=(wv(sx,ex,ph),wv(-0.1,1.38,ph),wv(sz,ez,ph)); spark(p,0.03,(1.0,0.95,0.7),14)
+        p=(wv(sx,ex,ph),wv(-0.1,1.38,ph),wv(sz,ez,ph)); spark(p,0.02,(1.0,0.95,0.7),10)
         for q in (0.12,0.24,0.36):
-            pp=(wv(sx,ex,max(0,ph-q)),wv(-0.1,1.38,max(0,ph-q)),wv(sz,ez,max(0,ph-q))); spark(pp,0.03*(1-q*2),(0.6,0.85,1.0),6*(1-q*2))
+            pp=(wv(sx,ex,max(0,ph-q)),wv(-0.1,1.38,max(0,ph-q)),wv(sz,ez,max(0,ph-q))); spark(pp,0.02*(1-q*2),(0.6,0.85,1.0),5*(1-q*2))
     l=light('POINT',(0,0.5,0),25 if not steady else 40,(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.5,-1.5,1.5),160,(1.0,0.85,0.7),size=2.0); aim(l2,(0,1.2,0))
     cp=lerp((0.5,-3.3,0.3),(0.2,-2.6,0.15),eo(U)); camera(cp,(0,0.6,0.0),lens=40,fstop=8.0)
 elif SCN==6:   # the tube end is sealed in a flame: gas stays in
