@@ -20,6 +20,11 @@ def dim(k,wk=None):
         for n in d.data.materials[0].node_tree.nodes:
             if n.type=='EMISSION': n.inputs[1].default_value=0.75*k
     S.world.node_tree.nodes["Background"].inputs[1].default_value=0.35*k if wk is None else wk
+def pemit(name,col,es):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    e=nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=es
+    o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(e.outputs[0],o.inputs[0]); return m
 def emat(name,col,es,rough=0.5):
     return mat(name,col,rough,emit=col,es=es)
 def wall(y=5.5,w=40,h=14):
@@ -80,7 +85,7 @@ def gas_cyl(loc,rz=0.0,H=3.4,R=0.55):
     cyl((loc[0],loc[1]-R*0.97,loc[2]+H*0.45),0.34,0.03,mat("gasT6",(0.95,0.9,0.4),0.5),rot=(math.radians(90),0,0),seg=40)
     trefoil((loc[0],loc[1]-R*0.97-0.02,loc[2]+H*0.45),0.3,rot=(math.radians(90),0,0))
 def spark(c,r,col,es):
-    return sph(c,(r,r,r),mat("elecE",col,0.2,emit=col,es=es),10)
+    return sph(c,(r,r,r),pemit("elecE",col,es),10)
 def macro_set(glowk=0.5):
     d=bpy.data.objects.get('dome')
     if d: d.hide_render=True
@@ -94,105 +99,11 @@ def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
     rr=random.Random(seed); gs=[]
     om=mat("grainE_o",(0.55,0.22,0.04),0.8,noise=0.6,nscale=900)
     for i in range(n):
-        x=rr.uniform(-L,L); z=zc+rr.uniform(-Lz,Lz); s=rr.uniform(0.014,0.032); y=R+rr.uniform(-0.05,0.04)
+        x=rr.uniform(-L,L); z=zc+rr.uniform(-Lz,Lz); s=rr.uniform(0.022,0.046); y=R+rr.uniform(-0.05,0.04)
         gl=glowfun(i)
-        if gl>0.03: m_=mat("grainE%d"%i,(0.1,0.6,0.06),0.7,emit=(0.04,0.95,0.08),es=gl*0.38,noise=0.6,nscale=900)
+        if gl>0.03: m_=pemit("grainE%d"%i,(0.06,0.9,0.1),gl*float(os.environ.get("GES","1.2")))
         else: m_=om
         o=sph((x,y,z),(s*rr.uniform(0.8,1.25),s*0.7,s*rr.uniform(0.8,1.2)),m_,10); o.rotation_euler=(rr.uniform(0,3),rr.uniform(0,3),rr.uniform(0,3))
-        gs.append((x,y,z,s))
-    return gs
-# ---------------- scenes ----------------")[0].replace("XD=os.path.dirname(os.path.abspath(__file__)); FD=os.path.join(XD,'..','fivesec')","XD=%r; FD=os.path.join(XD,'..','fivesec')"%os.path.join(XD,'..','fish'))
-exec(_h)
-GLOSS_OK=GLOSS_OK+("tubeG","tubeP","tubeE","tubeB","glow","lampR","lampB","gasY","gasT","wallB","panelG","exitG","exitW","cubeC","clockF","flame","atomC","elecE","grainE")
-random.seed(23)
-def ss2(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
-def wv(a,b,t): return a+(b-a)*t
-GREEN=(0.25,1.0,0.35)
-# ---------------- helpers ----------------
-def dim(k,wk=None):
-    """k = how bright the room is (1 = lit studio, 0 = dark room)"""
-    d=bpy.data.objects.get('dome')
-    if d:
-        for n in d.data.materials[0].node_tree.nodes:
-            if n.type=='EMISSION': n.inputs[1].default_value=0.75*k
-    S.world.node_tree.nodes["Background"].inputs[1].default_value=0.35*k if wk is None else wk
-def emat(name,col,es,rough=0.5):
-    return mat(name,col,rough,emit=col,es=es)
-def wall(y=5.5,w=40,h=14):
-    m=pm("wallB",(0.52,0.70,0.86),0.85,bumps=(('noise',22,0.35,None),('noise',160,0.18,None),('noise',900,0.10,None)))
-    box("wall",(0,y,h/2-0.5),(w,0.4,h),m,0.0)
-    # skirting + a few plaster cracks/stains as real micro-detail
-    box("skirt",(0,y-0.25,0.35),(w,0.2,0.7),pm("wallB2",(0.82,0.80,0.74),0.7,bumps=(('noise',60,0.3,None),)),0.02)
-def glass_tube(loc=(0,0,0),H=3.2,R=0.34,fill=1.0,glow=0.0,powder=True,open_top=True,tip=0.0,name="tb"):
-    """vertical glass tube with a phosphor coating on the inside wall. glow 0..1 = green light of the coating. returns root"""
-    root=bpy.data.objects.new(name,None); bpy.context.collection.objects.link(root); root.location=loc
-    G=bpy.data.materials.get("tubeG") or pm("tubeG",(0.95,0.99,1.0),0.03,trans=1.0,ior=1.5)
-    top=H
-    if open_top: prof=[(0.0,R),(top,R)]
-    else: prof=[(0.0,R),(top-0.5,R),(top-0.25,R*0.55),(top-0.05,R*max(0.10,0.55-0.45*tip)),(top,R*max(0.0,0.10-0.10*tip))]
-    o=lathe_m(name+"g",prof,G,seg=64); o.parent=root
-    if open_top:
-        bpy.ops.mesh.primitive_torus_add(location=(0,0,top),major_radius=R,minor_radius=0.022,major_segments=48,minor_segments=8); t=bpy.context.object; t.data.materials.append(G); t.parent=root
-    if powder:
-        pc=wv(0.0,1.0,glow); col=(0.82*(1-pc)+0.10*pc,0.26*(1-pc)+0.75*pc,0.03*(1-pc)+0.08*pc)
-        PM=mat("tubeP%d"%random.randint(0,99999),col,0.9,emit=(0.15,1.0,0.2) if glow>0 else None,es=glow*1.5,noise=0.7,nscale=260)
-        c=lathe_m(name+"p",[(0.06,R-0.04),(H*0.97*fill,R-0.04)],PM,seg=64); c.parent=root
-    return root
-def base_stand(loc=(0,0,0),R=0.62):
-    m=pm("baseK",(0.03,0.03,0.035),0.55,bumps=(('noise',80,0.3,None),('noise',500,0.2,None)))
-    lathe_m("stand",[(0.0,R),(0.16,R),(0.2,R*0.8),(0.34,R*0.72),(0.38,R*0.55),(0.40,0.0)],m,loc=loc,seg=64)
-def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
-    """red desk lamp: round base, jointed arm, cone shade, warm-white-red bulb. on 0..1 changes the bulb and the spot light"""
-    R_=pm("lampR",(0.50,0.02,0.02),0.45,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
-    x,y,z=loc
-    lathe_m("lbase",[(0.0,0.7),(0.14,0.7),(0.22,0.55),(0.3,0.0)],R_,loc=(x,y,z),seg=48)
-    tube("larm1",[(x,y,0.3),(x,y,1.9),(x-0.4,y-0.3,3.2)],0.07,K)
-    tube("larm2",[(x-0.4,y-0.3,3.2),(x-0.9,y-0.6,4.0)],0.07,K)
-    sh=lathe_m("lshade",[(0.0,0.0),(0.1,0.12),(0.45,0.62),(0.5,0.68),(0.46,0.68),(0.42,0.62),(0.08,0.1)],R_,loc=(x-0.9,y-0.6,3.95),rot=(math.radians(150),0,math.radians(30)),seg=48)
-    b=sph((x-0.98,y-0.7,3.55),(0.16,0.16,0.2),mat("tubeE_l",(1.0,0.9,0.8),0.2,emit=(1.0,0.75,0.55),es=30*on),20)
-    if on>0.02:
-        l=light('AREA',(x-1.0,y-0.8,3.5),2600*on,(1.0,0.55,0.4),size=1.2); aim(l,aimat)
-def powder_grains(c,n,spread,seed=1,size=0.012,zr=(0,0.3)):
-    size=min(size,0.016); n=int(n*2.2); spread=spread*1.1
-    m=mat("tubeB",(0.95,0.42,0.08),0.7,noise=0.4,nscale=500); grains(c,n,spread,m,seed=seed,zr=zr,size=size)
-def trefoil(loc,r,rot=(math.radians(90),0,0)):
-    K=mat("gasT",(0.02,0.02,0.02),0.5)
-    bd=bpy.data.objects.new("tref",None); bpy.context.collection.objects.link(bd); bd.location=loc; bd.rotation_euler=rot
-    for k in range(3):
-        a0=math.radians(30+120*k); bm=bmesh.new(); vs=[bm.verts.new((0,0,0))]
-        N=14
-        for i in range(N+1):
-            a=a0+math.radians(60)*i/N; vs.append(bm.verts.new((r*0.82*math.cos(a),r*0.82*math.sin(a),0)))
-        for i in range(1,N+1): bm.faces.new((vs[0],vs[i],vs[i+1]))
-        me=bpy.data.meshes.new("tw"); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new("tw",me); bpy.context.collection.objects.link(o); me.materials.append(K); o.parent=bd
-        sd=o.modifiers.new("s","SOLIDIFY"); sd.thickness=0.01
-    c=cyl((0,0,0),r*0.16,0.02,K,seg=24); c.parent=bd
-def gas_cyl(loc,rz=0.0,H=3.4,R=0.55):
-    Y=mat("gasY",(0.95,0.72,0.04),0.45,noise=0.35,nscale=40)
-    lathe_m("gcyl",[(0.0,R*0.98),(0.06,R),(H*0.82,R),(H*0.92,R*0.7),(H*0.97,R*0.3),(H,R*0.25)],Y,loc=loc,seg=64)
-    cap=mat("gasT2",(0.07,0.07,0.07),0.4,metal=1.0)
-    cyl((loc[0],loc[1],loc[2]+H+0.1),0.1,0.22,cap,seg=24)
-    b=cyl((loc[0]+0.14,loc[1],loc[2]+H+0.18),0.07,0.18,mat("gasT3",(0.65,0.45,0.1),0.35,metal=1.0),rot=(0,math.radians(90),0),seg=20)
-    cyl((loc[0],loc[1]-R*0.97,loc[2]+H*0.45),0.34,0.03,mat("gasT6",(0.95,0.9,0.4),0.5),rot=(math.radians(90),0,0),seg=40)
-    trefoil((loc[0],loc[1]-R*0.97-0.02,loc[2]+H*0.45),0.3,rot=(math.radians(90),0,0))
-def spark(c,r,col,es):
-    return sph(c,(r,r,r),mat("elecE",col,0.2,emit=col,es=es),10)
-def macro_set(glowk=0.5):
-    d=bpy.data.objects.get('dome')
-    if d: d.hide_render=True
-    nt=S.world.node_tree; nt.nodes.clear(); out=nt.nodes.new("ShaderNodeOutputWorld"); bg=nt.nodes.new("ShaderNodeBackground")
-    bg.inputs[0].default_value=(0.004,0.02,0.018,1); bg.inputs[1].default_value=1.0; nt.links.new(bg.outputs[0],out.inputs[0])
-    l=light('AREA',(-3,-4,3),120,(0.7,0.9,1.0),size=3); aim(l,(0,0,0))
-def hotpoint(m_,k):
-    pass
-def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
-    """phosphor grains lining a glass wall seen from inside (a wall plane at y=+R behind the action). glowfun(i)-> 0..1"""
-    rr=random.Random(seed); gs=[]
-    for i in range(n):
-        x=rr.uniform(-L,L); z=zc+rr.uniform(-L*0.75,L*0.75); s=rr.uniform(0.05,0.11); y=R+rr.uniform(-0.03,0.05)
-        gl=glowfun(i)
-        col=(0.95*(1-gl)+0.2*gl,0.45*(1-gl)+1.0*gl,0.1*(1-gl)+0.3*gl)
-        o=sph((x,y,z),(s,s*0.8,s*0.9),mat("grainE%d"%i,col,0.7,emit=(0.2,1.0,0.3) if gl>0.02 else None,es=gl*22.0,noise=0.5,nscale=200),12)
         gs.append((x,y,z,s))
     return gs
 # ---------------- scenes ----------------
@@ -241,8 +152,8 @@ elif SCN in (4,5):   # macro inside the tube: tritium atoms decay, electrons fly
     def glowfun(i):
         ph=(U*(3.0 if not fast else 6.0)+i*0.37)%1.0
         base=0.45 if steady else 0.0
-        return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%9==0 or steady) else 0.0)
-    gs=tube_wall_grains(6500,2.0,2.0,9,0.0,U,glowfun,Lz=4.0)
+        return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%6==0 or steady) else 0.0)
+    gs=tube_wall_grains(7000,2.0,2.0,9,0.0,U,glowfun,Lz=4.0)
     # glass wall behind the grains: faint reflective plane (the tube inner surface)
     box("gwall",(0,2.1,0),(14,0.04,14),mat("tubeG2",(0.03,0.05,0.04),0.6),0.0)
     # tritium atoms in the gas: pale cyan clusters drifting; each decays: electron leaves toward a grain
