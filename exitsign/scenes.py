@@ -150,15 +150,19 @@ def tape_roll(loc):
     tube("ttail",[(x+0.40,y-0.12,0.2),(x+0.62,y-0.42,0.05),(x+0.95,y-0.55,0.012)],0.12,TP)
 def screwdriver(loc,rz=0.4):
     x,y,z=loc; ax=Vector((math.cos(rz),math.sin(rz),0))
-    HD=worn("sdH",(0.70,0.28,0.04),0.8,dark=(0.14,0.06,0.02),scale=22,chip=0.1,chipcol=(0.12,0.10,0.09),bumps=(('wave',60,0.6,'X'),('noise',900,0.5,None)))
+    HD=pm("sdH",(0.62,0.20,0.03),0.55,bumps=(('noise',500,0.12,None),('noise',2500,0.1,None)))
+    HK=pm("sdHK",(0.03,0.03,0.035),0.6,bumps=(('noise',700,0.2,None),))
     ST=worn("sdS",(0.50,0.50,0.52),0.42,dark=(0.20,0.20,0.21),scale=60,chip=0.0,bumps=(('noise',400,0.5,None),('wave',300,0.6,'Y')),metal=0.9)
     base=Vector((x,y,0.14))
-    prof=[(0.0,0.1),(0.12,0.17),(0.3,0.2),(0.7,0.21),(1.15,0.17),(1.55,0.12),(1.6,0.1)]
-    lathe_m("sdh",prof,HD,loc=tuple(base),rot=(0,math.radians(90),rz),seg=28)
+    prof=[(0.0,0.09),(0.04,0.16),(0.3,0.20)]
+    for i in range(6): h0=0.45+i*0.17; prof+=[(h0,0.215),(h0+0.06,0.185),(h0+0.11,0.215)]
+    prof+=[(1.55,0.17),(1.62,0.12),(1.66,0.1)]
+    ho=lathe_m("sdh",prof,HD,loc=tuple(base),rot=(0,math.radians(90),rz),seg=40); ho.data.shade_smooth()
+    lathe_m("sdhk",[(0.0,0.1),(0.04,0.165),(0.3,0.205),(0.32,0.205),(0.32,0.17)],HK,loc=tuple(base),rot=(0,math.radians(90),rz),seg=40)
     for i in range(10):
         a=2*math.pi*i/10; ofs=Vector((0,0,0))
     lathe_m("sds",[(1.55,0.045),(2.7,0.045),(2.72,0.03),(3.2,0.03),(3.2,0.0)],ST,loc=tuple(base),rot=(0,math.radians(90),rz),seg=14)
-    cyl(tuple(base+ax*1.62),0.12,0.08,ST,rot=(0,math.radians(90),rz),seg=18)
+    cyl(tuple(base+ax*1.66),0.12,0.08,ST,rot=(0,math.radians(90),rz),seg=18)
 def setdress():
     """lived-in table: mug, plant, pencil, notebook, power cable, wall shelf; all matte and worn"""
     desk_props(cx=0.7,cy=0.0,skip=('phone','pencil','book','plant'))
@@ -243,6 +247,15 @@ def gem(name,col,es):
     mc=nt.nodes.new("ShaderNodeMath"); mc.operation='MULTIPLY'; mc.inputs[1].default_value=es*0.75; nt.links.new(mb.outputs[0],mc.inputs[0])
     e=nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value=(*col,1); nt.links.new(mc.outputs[0],e.inputs[1])
     o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(e.outputs[0],o.inputs[0]); return m
+def comet_mat(name,col,es):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"],sp.inputs[0])
+    r=nt.nodes.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value=0.0; r.inputs["From Max"].default_value=1.0; nt.links.new(sp.outputs[0],r.inputs["Value"])
+    pw=nt.nodes.new("ShaderNodeMath"); pw.operation='POWER'; pw.inputs[1].default_value=2.2; nt.links.new(r.outputs[0],pw.inputs[0])
+    e=nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=es
+    t=nt.nodes.new("ShaderNodeBsdfTransparent"); mx=nt.nodes.new("ShaderNodeMixShader"); nt.links.new(pw.outputs[0],mx.inputs[0]); nt.links.new(t.outputs[0],mx.inputs[1]); nt.links.new(e.outputs[0],mx.inputs[2])
+    o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(mx.outputs[0],o.inputs[0]); return m
 def flame_mat(name,col,es,alpha):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
     for n in list(nt.nodes): nt.nodes.remove(n)
@@ -327,7 +340,9 @@ elif SCN in (4,5):   # macro inside the tube: real irregular phosphor grains, sh
     bx=wv(-1.7,1.7,(U*(1.3 if not steady else 2.6))%1.0); bz=0.5*math.sin(U*6.28*2)-0.15; by=0.55
     sph((bx,by,bz),(0.055,0.055,0.055),pemit("atomBlue",(0.3,0.6,1.0),4.0),24)
     sph((bx,by,bz),(0.11,0.11,0.11),flame_mat("atomHalo",(0.2,0.45,1.0),2.0,0.35),20)
-    for j in range(1,16): sph((bx-0.05*j,by,bz-0.008*j),(0.045/(1+0.17*j),0.045/(1+0.17*j),0.045/(1+0.17*j)),pemit("atomBt%d"%j,(0.2,0.45,1.0),max(0.4,2.6-0.2*j)),12)
+    sph((bx-0.42,by,bz-0.05),(0.45,0.016,0.016),comet_mat("atomTr",(0.25,0.5,1.0),3.5),20)
+    tr_=random.Random(int(U*1000)); 
+    for j in range(8): sph((bx-tr_.uniform(0.1,0.9),by+tr_.uniform(-0.04,0.04),bz+tr_.uniform(-0.08,0.08)),(0.011,0.011,0.011),pemit("atomSp%d"%j,(0.5,0.8,1.0),3.0),6)
     for i in range(7 if not steady else 14):
         ph=(U*(2.2 if not steady else 4.5)+i/(7 if not steady else 14))%1.0
         sx=rr.uniform(-1.4,1.4); sz=rr.uniform(-2.2,2.2); ex=sx+rr.uniform(-0.5,0.5); ez=sz+rr.uniform(-0.5,0.5)
@@ -343,16 +358,19 @@ elif SCN==6:   # the tube end is sealed in a flame: gas stays in
     # burner: worn steel nozzle on the right with a knurled grip + hose, a big layered flame (blue core, yellow, orange, soft outer) licking the neck of the tube
     ff=1.0+0.07*math.sin(U*61)+0.04*math.sin(U*113)
     nz=2.35; ly=1.0
-    rf=random.Random(8); FM=[flame_mat("fp%d"%i,c,e_,0.42) for i,(c,e_) in enumerate((((1.0,0.22,0.02),1.3),((1.0,0.45,0.05),2.0),((1.0,0.72,0.15),3.2),((0.45,0.65,1.0),5.0)))]
+    rf=random.Random(8); FM=[flame_mat("fp%d"%i,c,e_,al) for i,(c,e_,al) in enumerate((((1.0,0.12,0.005),0.9,0.5),((1.0,0.26,0.01),1.3,0.55),((1.0,0.45,0.03),1.8,0.6),((0.3,0.5,1.0),4.0,0.9)))]
     Lf=nz-0.1
-    for i in range(70):
-        t_=(i/69.0); x_=nz-0.1-t_*Lf
-        wdt=(0.03+0.36*math.sin(min(1.0,t_*2.8)*math.pi*0.5)**0.7*(1-t_)**0.8)*ff*(1+0.15*math.sin(t_*14+U*45))
-        ci=3 if t_<0.2 else (2 if t_<0.45 else (1 if t_<0.75 else 0))
-        for rep_ in range(3):
-            y_=rf.uniform(-0.5,0.5)*wdt*(0.9 if ci>1 else 1.3); z_=3.95+t_*0.25+rf.uniform(-0.5,0.5)*wdt*(0.9 if ci>1 else 1.3)
-            rr_=wdt*rf.uniform(0.5,0.9)*(0.5 if ci==3 else 1.0)
-            sph((x_,y_,z_),(rr_*1.5,rr_,rr_),FM[ci],14)
+    for i in range(110):
+        t_=(i/109.0); x_=nz-0.1-t_*Lf
+        wdt=(0.025+0.30*math.sin(min(1.0,t_*3.5)*math.pi*0.5)**0.8*(1-t_)**1.1)*ff*(1+0.25*math.sin(t_*23+U*52+i))
+        ci=3 if t_<0.18 else (2 if t_<0.42 else (1 if t_<0.7 else 0))
+        for rep_ in range(2):
+            sp_=0.38 if ci==3 else 0.7
+            y_=rf.uniform(-0.5,0.5)*wdt*sp_; z_=3.95+t_*0.22*(1+0.4*math.sin(U*40+i))+rf.uniform(-0.5,0.5)*wdt*sp_
+            rr_=wdt*rf.uniform(0.45,0.8)*(0.55 if ci==3 else 1.0)
+            sph((x_,y_,z_),(rr_*2.6,rr_,rr_*1.15),FM[ci],14)
+    for q in range(7):    # licking tongues at the tip
+        t_=rf.uniform(0.55,0.95); sph((nz-0.1-t_*Lf,rf.uniform(-0.05,0.05),3.95+t_*0.2+rf.uniform(-0.06,0.12)),(0.28,0.03,0.045),FM[0 if q%2 else 1],10)
     NS=worn("nozS",(0.42,0.42,0.44),0.45,dark=(0.12,0.12,0.13),scale=40,bumps=(('noise',300,0.6,None),),metal=0.9)
     cyl((nz+0.5,0,3.95),0.16,1.1,NS,rot=(0,math.radians(90),0),seg=28)
     cyl((nz,0,3.95),0.11,0.22,NS,rot=(0,math.radians(90),0),seg=28)
