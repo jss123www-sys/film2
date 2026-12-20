@@ -1,8 +1,8 @@
 # SIX HANDSHAKES (queue item 2) - draft 20.12, NOT approved. Remake of the 2.7M reel "you know everyone in the world through six people", own graphics, own wording.
 
 ## Hebrew script (~38 s, one take)
-1. אתם מכירים בערך מאה אנשים אישית. ובכל זאת, אתם קרובים לכל אדם בעולם בשש לחיצות יד, אולי פחות.
-2. ב-1967 סטנלי מילגרם נתן מכתבים ל-296 אנשים בנברסקה, ואמר: תגיעו לאיש בבוסטון, אבל תעבירו רק למי שאתם מכירים אישית.
+1. מכתב נעלם ב-1967, והוכיח משהו מטורף על כולנו. (HOOK B, picked by Levi 20.12; replaces old line 1 which becomes line 2 below)
+2. סטנלי מילגרם נתן מכתבים למאות אנשים, ואמר: תגיעו לאיש בבוסטון, אבל תעבירו רק למי שאתם מכירים אישית. (fix by Levi: starters were not all in Nebraska)
 3. רק 64 מכתבים הגיעו. ובממוצע, הם עברו דרך כחמישה אנשים באמצע.
 4. כל אחד מכיר עוד מאות. מאה כפול מאה זה עשרת אלפים. עוד צעד: מיליון. עוד צעד: מאה מיליון.
 5. כבר בשישה צעדים עוברים את מספר האנשים בכל העולם.
