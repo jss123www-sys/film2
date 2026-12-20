@@ -90,7 +90,7 @@ def setdress():
     desk_props(cx=-1.0,cy=-1.0,skip=('phone','pencil','book','mug'))
     desk_props(cx=-0.3,cy=0.0,skip=('phone','mug','book','plant'))
     desk_props(cx=0.7,cy=0.2,skip=('phone','mug','pencil','plant'))
-    shelf()
+    shelf(x=-5.5)
     PB=pm("cableK",(0.04,0.04,0.045),0.7,bumps=(('noise',300,0.3,None),))
     tube("cabl",[(-2.9,0.9,0.05),(-3.4,2.2,0.04),(-3.0,4.0,0.04),(-3.2,5.3,0.9)],0.035,PB)
     box("outlet",(-3.2,5.28,0.9),(0.5,0.05,0.5),pm("outletM",(0.9,0.88,0.82),0.6,bumps=(('noise',120,0.3,None),)),0.02)
@@ -142,6 +142,7 @@ def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
 # ---------------- scenes ----------------
 if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the glass tube; the level rises
     desk(w=40,dd=26); wall(); setdress(); sunblinds(1.0); lights(0.45,cx=0,cy=0); dim(0.8)
+    lamp((-2.4,0.8,0),on=1.0,aimat=(0,0,2.0))
     base_stand((0,0,0)); fill=eo(U)*0.55+0.08
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=fill,glow=0.0,name="t1")
     F=mat("tubeB2",(0.88,0.82,0.62),0.8,noise=0.5,nscale=120)
@@ -152,7 +153,7 @@ if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the 
     powder_grains((0.0,0.0,0.45),160,0.55,seed=2,size=0.035,zr=(0.0,0.08))
     # a little heap of spilled powder + a spoon on the desk
     spoon((2.2,-0.8,0.0),rz=0.6,fill=0.8)
-    cp=lerp((2.6,-6.2,3.0),(1.9,-5.0,2.8),eo(U)); camera(cp,(0,0,2.3),lens=45,fstop=5.0)
+    cp=lerp((1.9,-8.2,3.2),(1.2,-7.0,3.0),eo(U)); camera(cp,(-0.6,0,2.4),lens=36,fstop=5.5)
 elif SCN==2:   # red lamp over the tube: glows; the lamp goes off, the tube keeps a short green glow, then fades
     desk(w=40,dd=26); wall(); setdress(); sunblinds(1.0 if U<0.45 else 0.0)
     on=1.0 if U<0.45 else 0.0; gl=0.0 if U<0.45 else (1.0-ss2((U-0.62)/0.38)*0.85 if U>0.62 else 1.0)
@@ -251,6 +252,7 @@ elif SCN==8:   # time passes: wall clock spins, the room lights die, the tube ke
     box("hm",(cx+0.55*math.sin(a_m),4.98,cz+0.55*math.cos(a_m)),(0.07,0.03,1.1),mat("clockK2",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_m,0))
     box("hh",(cx+0.35*math.sin(a_h),4.98,cz+0.35*math.cos(a_h)),(0.1,0.03,0.7),mat("clockK3",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_h,0))
     l=light('POINT',(0.8,-0.6,2.2),150,(0.3,1.0,0.4),size=0.4)
+    digits('YEAR 2',(0.3,4.9,7.6),1.6,col=(1.0,0.95,0.85),rot=(math.radians(90),0,0),es=0.0)
     cp=lerp((1.5,-8.2,3.4),(1.0,-7.2,3.3),eo(U)); camera(cp,(0.1,2.0,3.3),lens=34,fstop=6.0)
 elif SCN==9:   # dark room: the green exit sign (running man + arrow) glows, coloured cubes beside it catch the green
     desk(w=40,dd=26); wall(h=14); lights(0.0); dim(0.02,0.03)
