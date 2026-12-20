@@ -365,7 +365,7 @@ def real_person(loc,s,rz,name):
     k=_REAL["n"]; _REAL["n"]+=1
     ch=("man","woman")[k%2]; clip,fr=(("82_08",30),("40_10",60),("79_69",90),("82_08",60))[k%4]
     lib=os.environ.get("HLIB","/home/user/film2-out")
-    rig=hload.load_character(ch,lib=lib,location=loc,yaw=math.degrees(rz),scale=0.8*s,suffix="%s_%d"%(ch,k))
+    rig=hload.load_character(ch,lib=lib,location=loc,yaw=math.degrees(rz)+180.0,scale=0.8*s,suffix="%s_%d"%(ch,k))
     hload.hold(rig,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","humans","mocap",clip+".bvh"),fr)
     return (loc[0],loc[1],loc[2]+1.1*s)
 def person(loc,col,s=1.0,name="pp",rz=0.0,arm=0.0,skin=(0.78,0.56,0.42),hair=(0.1,0.07,0.05),pants=(0.12,0.14,0.22),shades=False,arm2=0.0):
