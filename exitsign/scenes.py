@@ -221,7 +221,7 @@ elif SCN==6:   # the tube end is sealed in a flame: gas stays in
     l=light('POINT',(0.5,-0.4,3.9),70,(1.0,0.5,0.2),size=0.3)
     cp=lerp((1.1,-6.8,4.1),(0.9,-5.4,3.9),eo(U)); camera(cp,(0.8,0,3.7),lens=34,fstop=6.0)
 elif SCN==7:   # dozens of tubes behind a plastic panel: the panel slides away, then back, tubes glowing
-    desk(w=40,dd=26); wall(); lights(0.4); dim(0.18)
+    desk(w=40,dd=26); wall(); setdress(); sunblinds(0.35); lights(0.4); dim(0.18)
     G_=pm("tubeG3",(0.95,0.99,1.0),0.03,trans=1.0,ior=1.5)
     rows=5; cols=12
     for r_ in range(rows):
@@ -237,7 +237,7 @@ elif SCN==7:   # dozens of tubes behind a plastic panel: the panel slides away, 
     cp=lerp((-1.5,-7.6,2.6),(1.5,-7.2,2.5),eo(U)); camera(cp,(0.5,0,1.9),lens=38,fstop=6.0)
     light('POINT',(0.5,-1.5,2.0),50,(0.3,1.0,0.4),size=1.0)
 elif SCN==8:   # time passes: wall clock spins, the room lights die, the tube keeps glowing
-    desk(w=40,dd=26); wall(); k=1.0-ss2((U-0.2)/0.45); lights(max(0.0,k)*0.9); dim(0.05+0.8*k)
+    desk(w=40,dd=26); wall(); k=1.0-ss2((U-0.2)/0.45); setdress(); sunblinds(max(0.0,k)); lights(max(0.0,k)*0.9); dim(0.05+0.8*k)
     lamp((-3.0,1.4,0),on=max(0.0,k) if U<0.55 else 0.0,aimat=(0,0,2.0))
     base_stand((0.8,0,0)); glass_tube((0.8,0,0.4),H=3.6,R=0.36,fill=0.6,glow=0.85,name="t8")
     powder_grains((0.8,0.0,0.45),140,0.55,seed=2,size=0.035,zr=(0.0,0.08))
@@ -281,6 +281,11 @@ elif SCN==9:   # dark room: the green exit sign (running man + arrow) glows, col
     # coloured cubes in front of the wall (catch the green light)
     for (cx_,cy_,cz_,sz_,col) in ((-2.6,2.2,0.45,0.9,(0.85,0.12,0.1)),(-1.5,2.7,0.38,0.76,(0.12,0.3,0.85)),(2.1,2.4,0.5,1.0,(0.95,0.75,0.05)),(3.0,2.0,0.34,0.68,(0.9,0.4,0.05))):
         box("cb",(cx_,cy_,cz_),(sz_,sz_,sz_),mat("cubeC",col,0.75,noise=0.45,nscale=150),0.05,rot=(0,0,math.radians(15*cy_)))
+    rr9=random.Random(3)
+    for i in range(9):
+        c=[(0.85,0.12,0.1),(0.12,0.3,0.85),(0.95,0.75,0.05),(0.2,0.6,0.25),(0.9,0.4,0.05)][i%5]; q=rr9.uniform(0.35,0.55)
+        box("cb2_%d"%i,(rr9.uniform(-4.5,4.5),rr9.uniform(0.5,2.0),q/2),(q,q,q),mat("cubeC2",c,0.75,noise=0.5,nscale=150),0.03,rot=(0,0,rr9.uniform(0,3)))
+    box("rug",(0.0,1.2,0.012),(9,5,0.02),pm("rugM",(0.22,0.2,0.18),0.95,bumps=(('noise',200,0.9,None),('noise',1400,0.6,None))),0.0)
     l=light('AREA',(sx,3.2,sz),700,(0.2,1.0,0.35),size=5.0); aim(l,(0,3.5,0.5))
     cp=lerp((0.4,-7.5,2.2),(0.4,-5.2,2.6),eo(U)); camera(cp,(0.0,4.0,2.4),lens=30,fstop=6.0)
 def clear_shadows2():
