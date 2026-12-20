@@ -48,8 +48,9 @@ def glass_tube(loc=(0,0,0),H=3.2,R=0.34,fill=1.0,glow=0.0,powder=True,open_top=T
         c=lathe_m(name+"p",[(0.06,R-0.04),(H*0.97*fill,R-0.04)],PM,seg=64); c.parent=root
     return root
 def base_stand(loc=(0,0,0),R=0.62):
-    m=pm("baseK",(0.03,0.03,0.035),0.55,bumps=(('noise',80,0.3,None),('noise',500,0.2,None)))
+    m=pm("baseK",(0.035,0.035,0.04),0.72,bumps=(('noise',40,0.7,None),('noise',300,0.5,None),('noise',1600,0.35,None)))
     lathe_m("stand",[(0.0,R),(0.16,R),(0.2,R*0.8),(0.34,R*0.72),(0.38,R*0.55),(0.40,0.0)],m,loc=loc,seg=64)
+    cyl((loc[0],loc[1],loc[2]+0.41),R*0.55,0.03,pm("standRing",(0.5,0.5,0.52),0.45,bumps=(('noise',200,0.4,None),)),seg=64)
 def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
     """red desk lamp: round base, jointed arm, cone shade, warm-white-red bulb. on 0..1 changes the bulb and the spot light"""
     R_=pm("lampR",(0.50,0.02,0.02),0.45,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
@@ -64,6 +65,38 @@ def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
 def powder_grains(c,n,spread,seed=1,size=0.012,zr=(0,0.3)):
     size=min(size,0.016); n=int(n*2.2); spread=spread*1.1
     m=mat("tubeB",(0.95,0.42,0.08),0.7,noise=0.4,nscale=500); grains(c,n,spread,m,seed=seed,zr=zr,size=size)
+
+def sunblinds(k=1.0):
+    """warm window sun through venetian blinds: sharp stripe shadows on the table and wall (blinds are invisible to the camera, shadows stay)"""
+    l=bpy.data.lights.new("sun","SUN"); l.energy=3.2*k; l.color=(1.0,0.86,0.66); l.angle=math.radians(0.9)
+    o=bpy.data.objects.new("sun",l); bpy.context.collection.objects.link(o); o.rotation_euler=(math.radians(58),math.radians(6),math.radians(-38))
+    if k>0.05:
+        d=Vector((0,0,-1)); d.rotate(o.rotation_euler)
+        for i in range(9):
+            b=box("blind%d"%i,(-4.5+0.0,-9.0,5.5+i*0.55),(14,0.05,0.23),pm("blindM",(0.9,0.9,0.88),0.6),0.0,rot=(math.radians(-20),0,0))
+            b.visible_camera=False
+def shelf(x=-1.8,z=5.6):
+    W_=pm("shelfW",(0.38,0.22,0.12),0.75,bumps=(('noise',40,0.5,None),('noise',300,0.3,None)))
+    box("shelf",(x,5.15,z),(4.2,0.7,0.14),W_,0.02)
+    rr=random.Random(11)
+    xx=x-1.8
+    for i in range(7):
+        w=rr.uniform(0.18,0.34); h=rr.uniform(0.7,1.1); col=[(0.45,0.12,0.1),(0.12,0.25,0.4),(0.75,0.65,0.3),(0.2,0.35,0.2),(0.55,0.5,0.45)][i%5]
+        box("bk%d"%i,(xx+w/2,5.1,z+0.07+h/2),(w,0.5,h),pm("bookM%d"%i,col,0.8,bumps=(('noise',80,0.4,None),('noise',500,0.25,None))),0.015,rot=(0,rr.uniform(-0.03,0.03),0))
+        xx+=w+0.02
+def setdress():
+    """lived-in table: mug, plant, pencil, notebook, power cable, wall shelf; all matte and worn"""
+    desk_props(cx=0.7,cy=0.0,skip=('phone','pencil','book','plant'))
+    desk_props(cx=-1.0,cy=-1.0,skip=('phone','pencil','book','mug'))
+    desk_props(cx=-0.3,cy=0.0,skip=('phone','mug','book','plant'))
+    desk_props(cx=0.7,cy=0.2,skip=('phone','mug','pencil','plant'))
+    shelf()
+    PB=pm("cableK",(0.04,0.04,0.045),0.7,bumps=(('noise',300,0.3,None),))
+    tube("cabl",[(-2.9,0.9,0.05),(-3.4,2.2,0.04),(-3.0,4.0,0.04),(-3.2,5.3,0.9)],0.035,PB)
+    box("outlet",(-3.2,5.28,0.9),(0.5,0.05,0.5),pm("outletM",(0.9,0.88,0.82),0.6,bumps=(('noise',120,0.3,None),)),0.02)
+    # dust and fine scratches on the table: a few paper scraps
+    PP=pm("scrap",(0.9,0.88,0.8),0.85,bumps=(('noise',200,0.5,None),))
+    for i,(x,y,r) in enumerate(((1.5,-1.6,0.4),(-0.8,-1.9,1.2))): box("scr%d"%i,(x,y,0.01),(0.7,0.5,0.01),PP,0.0,rot=(0,0,r))
 def trefoil(loc,r,rot=(math.radians(90),0,0)):
     K=mat("gasT",(0.02,0.02,0.02),0.5)
     bd=bpy.data.objects.new("tref",None); bpy.context.collection.objects.link(bd); bd.location=loc; bd.rotation_euler=rot
@@ -108,7 +141,7 @@ def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
     return gs
 # ---------------- scenes ----------------
 if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the glass tube; the level rises
-    desk(w=40,dd=26); wall(); lights(0.75,cx=0,cy=0); dim(0.8)
+    desk(w=40,dd=26); wall(); setdress(); sunblinds(1.0); lights(0.45,cx=0,cy=0); dim(0.8)
     base_stand((0,0,0)); fill=eo(U)*0.55+0.08
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=fill,glow=0.0,name="t1")
     F=mat("tubeB2",(0.88,0.82,0.62),0.8,noise=0.5,nscale=120)
@@ -121,7 +154,7 @@ if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the 
     spoon((2.2,-0.8,0.0),rz=0.6,fill=0.8)
     cp=lerp((2.6,-6.2,3.0),(1.9,-5.0,2.8),eo(U)); camera(cp,(0,0,2.3),lens=45,fstop=5.0)
 elif SCN==2:   # red lamp over the tube: glows; the lamp goes off, the tube keeps a short green glow, then fades
-    desk(w=40,dd=26); wall(); 
+    desk(w=40,dd=26); wall(); setdress(); sunblinds(1.0 if U<0.45 else 0.0)
     on=1.0 if U<0.45 else 0.0; gl=0.0 if U<0.45 else (1.0-ss2((U-0.62)/0.38)*0.85 if U>0.62 else 1.0)
     lights(0.9*(1.0 if U<0.45 else 0.0)+0.0); dim(0.9 if U<0.45 else 0.04+0.05*(1-ss2((U-0.45)/0.2)))
     lamp((-1.9,0.9,0),on=on,aimat=(0,0,2.0))
@@ -131,7 +164,7 @@ elif SCN==2:   # red lamp over the tube: glows; the lamp goes off, the tube keep
         l=light('POINT',(0,-0.5,2.0),90*max(0.0,gl)*(0.6+0.4*ss2((U-0.45)/0.15)),(0.3,1.0,0.4),size=0.4)
     cp=lerp((1.2,-8.2,3.0),(0.9,-7.0,2.9),eo(U)); camera(cp,(-0.9,0,2.5),lens=32,fstop=6.0)
 elif SCN==3:   # yellow gas cylinder with the radioactive trefoil feeds tritium through a hose into the tube; the tube glows brighter
-    desk(w=40,dd=26); wall(); lights(0.5); dim(0.3)
+    desk(w=40,dd=26); wall(); setdress(); sunblinds(0.7); lights(0.35); dim(0.3)
     gas_cyl((2.4,0.3,0.0),H=3.6)
     base_stand((-1.0,0,0)); gl=0.15+0.8*ss2(U)
     glass_tube((-1.0,0,0.4),H=3.6,R=0.36,fill=0.6,glow=gl,name="t3")
@@ -144,33 +177,37 @@ elif SCN==3:   # yellow gas cylinder with the radioactive trefoil feeds tritium 
         sph(tuple(p),(0.05,0.05,0.05),mat("tubeE_g",(0.55,1.0,0.65),0.3,emit=(0.4,1.0,0.5),es=6),10)
     l=light('POINT',(-1.0,-0.6,2.0),160*gl,(0.3,1.0,0.4),size=0.4)
     cp=lerp((0.3,-9.0,3.4),(0.5,-7.6,3.0),eo(U)); camera(cp,(0.7,0,2.4),lens=34,fstop=7.0)
-elif SCN in (4,5):   # macro inside the tube: tritium atoms decay, electrons fly out and hit the phosphor grains on the wall -> green flashes
-    macro_set()
-    fast=(SCN==5); n=34 if not fast else 70; steady=(SCN==5)
-    rr=random.Random(5)
-    hits=[(rr.uniform(-1.5,1.5),rr.uniform(-1.1,1.1)) for _ in range(n)]
+elif SCN in (4,5):   # macro inside the tube: orange powder balls, a blue tritium ball races, electron hits make green flashes on the phosphor wall
+    macro_set(); steady=(SCN==5); rr=random.Random(5)
+    nb=70 if steady else 55
     def glowfun(i):
-        ph=(U*(3.0 if not fast else 6.0)+i*0.37)%1.0
-        base=0.45 if steady else 0.0
-        return min(1.0,base+(0.55 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(7.0 if not steady else 2.6)))*(1.0 if (i%6==0 or steady) else 0.0)
-    gs=tube_wall_grains(7000,2.0,2.0,9,0.0,U,glowfun,Lz=4.0)
-    # glass wall behind the grains: faint reflective plane (the tube inner surface)
-    box("gwall",(0,2.1,0),(14,0.04,14),mat("tubeG2",(0.03,0.05,0.04),0.6),0.0)
-    # tritium atoms in the gas: pale cyan clusters drifting; each decays: electron leaves toward a grain
-    for i in range(18 if not fast else 30):
-        ax=rr.uniform(-1.6,1.6)+0.1*math.sin(U*6+i); az=rr.uniform(-1.2,1.2)+0.1*math.cos(U*5+i); ay=rr.uniform(-0.2,1.5)
-        sph((ax,ay,az),(0.028,0.028,0.028),mat("atomC",(0.35,0.7,1.0),0.3,emit=(0.3,0.65,1.0),es=2.0),14); sph((ax+0.025,ay,az),(0.018,0.018,0.018),mat("atomC2",(0.7,0.85,1.0),0.3,emit=(0.6,0.8,1.0),es=2.0),12)
-    # electrons: bright points on straight flight paths from an atom to a grain wall point
-    for i in range(10 if not fast else 24):
-        ph=(U*(2.2 if not fast else 4.5)+i/ (10 if not fast else 24))%1.0
-        sx=rr.uniform(-1.5,1.5); sz=rr.uniform(-1.1,1.1); ex=sx+rr.uniform(-0.6,0.6); ez=sz+rr.uniform(-0.6,0.6)
-        p=(wv(sx,ex,ph),wv(0.2,1.93,ph),wv(sz,ez,ph)); spark(p,0.02,(1.0,0.95,0.7),10)
-        for q in (0.12,0.24,0.36):
-            pp=(wv(sx,ex,max(0,ph-q)),wv(0.2,1.93,max(0,ph-q)),wv(sz,ez,max(0,ph-q))); spark(pp,0.02*(1-q*2),(0.6,0.85,1.0),5*(1-q*2))
-    l=light('POINT',(0,1.6,0),10 if not steady else 16,(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.5,-0.5,1.5),160,(1.0,0.85,0.7),size=2.0); aim(l2,(0,2.0,0))
-    cp=lerp((0.5,-1.4,0.3),(0.25,-0.7,0.15),eo(U)); camera(cp,(0,2.0,0.0),lens=40,fstop=7.0)
+        ph=(U*(5.0 if steady else 2.5)+i*0.37)%1.0
+        base=0.28 if steady else 0.0
+        return min(1.0,base+(0.5 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(3.0 if steady else 7.0)))*(1.0 if (i%5==0 or steady) else 0.0)
+    gs=tube_wall_grains(5200,2.2,2.4,9,0.0,U,glowfun,Lz=4.0)          # dim phosphor bed far behind (out of focus)
+    box("gwall",(0,2.45,0),(14,0.04,14),mat("tubeG2",(0.03,0.05,0.04),0.6),0.0)
+    # foreground balls: orange powder balls with noise bump + slight sheen, at several depths; the ones hit by electrons light up green
+    OB=mat("grainO",(0.85,0.32,0.04),0.55,noise=0.35,nscale=400,coat=0.25)
+    for i in range(nb):
+        d=rr.uniform(0.2,1.8); x=rr.uniform(-1.4,1.4); z=rr.uniform(-2.4,2.4)+0.15*math.sin(U*6.28*(1+i%3)+i)
+        y=wv(0.2,1.85,d/1.8)+0.0; r=0.05+0.05*(1-d/1.8)
+        hitg=glowfun(i*5)
+        if hitg>0.03: m_=pemit("grainE%d"%i,(0.06,0.9,0.1),hitg*1.6)
+        else: m_=OB
+        sph((x,y,z),(r,r,r),m_,28)
+    # blue tritium ball racing across with a trail; electrons leave it
+    bx=wv(-1.8,1.8,(U*(1.3 if not steady else 2.6))%1.0); bz=0.9*math.sin(U*6.28*2)-0.2
+    BM=pemit("atomBlue",(0.25,0.55,1.0),3.5)
+    sph((bx,0.35,bz),(0.07,0.07,0.07),BM,32)
+    for q in range(1,9): sph((bx-q*0.07,0.35,bz+0.0),(0.07*(1-q/10),)*3,pemit("atomBt%d"%q,(0.2,0.45,1.0),3.5*(1-q/9)),16)
+    for i in range(10 if not steady else 22):
+        ph=(U*(2.2 if not steady else 4.5)+i/(10 if not steady else 22))%1.0
+        sx=rr.uniform(-1.4,1.4); sz=rr.uniform(-2.2,2.2); ex=sx+rr.uniform(-0.6,0.6); ez=sz+rr.uniform(-0.6,0.6)
+        spark((wv(sx,ex,ph),wv(0.3,1.9,ph),wv(sz,ez,ph)),0.025,(1.0,0.95,0.7),8)
+    l=light('POINT',(0,1.5,0),(14 if not steady else 40),(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.8,-0.6,1.8),220,(1.0,0.85,0.7),size=2.0); aim(l2,(0,1.2,0))
+    cp=lerp((0.5,-1.6,0.35),(0.25,-1.0,0.2),eo(U)); camera(cp,(0,1.4,0.0),lens=40,fstop=4.5)
 elif SCN==6:   # the tube end is sealed in a flame: gas stays in
-    desk(w=40,dd=26); wall(); lights(0.5); dim(0.2)
+    desk(w=40,dd=26); wall(); setdress(); sunblinds(0.3); lights(0.4); dim(0.2)
     base_stand((0,0,0)); k=ss2(U*1.15)
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=0.6,glow=0.25+0.5*k,open_top=False,tip=k,name="t6")
     powder_grains((0.0,0.0,0.45),140,0.55,seed=2,size=0.035,zr=(0.0,0.08))
@@ -234,9 +271,16 @@ elif SCN==9:   # dark room: the green exit sign (running man + arrow) glows, col
     box("door",(sx+0.5,4.96,sz),(0.9,0.02,1.5),WH,0.0); box("door2",(sx+0.5,4.95,sz),(0.55,0.02,1.2),EW,0.0)
     box("ar1",(sx+2.0,4.96,sz),(1.2,0.02,0.22),WH,0.0)
     for s_ in (1,-1): box("ar2",(sx+2.55,4.96,sz+s_*0.17),(0.6,0.02,0.2),WH,0.0,rot=(0,s_*math.radians(40),0))
+    # housing details: screws, conduit with a clamp, a hanging cable, dust line on the top edge
+    MS=pm("screwM",(0.45,0.45,0.47),0.45,bumps=(('noise',300,0.4,None),))
+    for sxx in (-3.3,3.3):
+        for szz in (-1.0,1.0): cyl((sx+sxx,5.0,sz+szz*0.8),0.05,0.04,MS,rot=(math.radians(90),0,0),seg=12)
+    cyl((sx+2.9,5.3,sz+3.5),0.09,7.0,pm("conduit",(0.55,0.55,0.55),0.5,bumps=(('noise',60,0.4,None),('noise',500,0.3,None))),seg=20)
+    box("clamp",(sx+2.9,5.2,sz+1.6),(0.3,0.1,0.18),MS,0.02)
+    tube("cable9",[(sx-3.0,5.2,sz+1.15),(sx-3.4,5.1,sz+2.2),(sx-3.2,5.2,sz+3.4)],0.03,pm("cableK2",(0.03,0.03,0.035),0.7))
     # coloured cubes in front of the wall (catch the green light)
     for (cx_,cy_,cz_,sz_,col) in ((-2.6,2.2,0.45,0.9,(0.85,0.12,0.1)),(-1.5,2.7,0.38,0.76,(0.12,0.3,0.85)),(2.1,2.4,0.5,1.0,(0.95,0.75,0.05)),(3.0,2.0,0.34,0.68,(0.9,0.4,0.05))):
-        box("cb",(cx_,cy_,cz_),(sz_,sz_,sz_),mat("cubeC",col,0.55,noise=0.2,nscale=120),0.05,rot=(0,0,math.radians(15*cy_)))
+        box("cb",(cx_,cy_,cz_),(sz_,sz_,sz_),mat("cubeC",col,0.75,noise=0.45,nscale=150),0.05,rot=(0,0,math.radians(15*cy_)))
     l=light('AREA',(sx,3.2,sz),700,(0.2,1.0,0.35),size=5.0); aim(l,(0,3.5,0.5))
     cp=lerp((0.4,-7.5,2.2),(0.4,-5.2,2.6),eo(U)); camera(cp,(0.0,4.0,2.4),lens=30,fstop=6.0)
 def clear_shadows2():
