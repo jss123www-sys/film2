@@ -126,3 +126,6 @@
 - Mistake: I drew the phosphor as a solid orange column filling the tube. Root cause: I built from the paraphrased shot list instead of the physics. A tritium tube is a sealed glass tube with tritium gas and only a THIN phosphor film (zinc sulfide) on the inner wall; the glow comes from that film. The original also shows the powder falling inside and sticking to the wall.
 - Rule: before modelling a scientific object, write 2 lines of how it really is built (what is solid, what is empty, what glows) and check the model against them. A thin film = patchy see-through coating, never a filled volume.
 - Also: the first seconds must never be static. Split a long shot into a moving wide plus a close-up cut (pour2/lamp2 here); a push or orbit in every shot.
+
+## Script rule: tell a story a 6th grader follows (Levi 20.12 22:13)
+- Introduce every name, say what happened and WHY at each step, never leave a fact unexplained, and the hook must be answered inside the video. Visuals show each story step (object per step), not a lecture.
