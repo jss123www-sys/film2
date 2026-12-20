@@ -110,3 +110,10 @@
 ## No "still image + slow drift" shots (Levi, 14.12.2026)
 - Solar heater was the example: same static picture while the narrator talks, camera creeps one way, maybe zooms, then a sudden cut. He called it unprofessional and boring.
 - Every shot: something in the frame moves because of what is being said (part turns, water flows, arrow grows, cover opens), the camera follows that motion on purpose, and no stretch over 3 s without a new event. Shot list gets a "what moves in frame" column; a blank cell rejects the shot. Cuts land on motion (match cut), never a jump from a static frame.
+
+## Exit sign stills rejected (20.12, Levi) — root causes and rules
+- "Copy 1:1" = match what is ON SCREEN at each second of the original (same objects, actions, framing, cut points), rebuilt in OUR style (our desk, our backdrop) with much better graphics, shadows, depth, texture, small details and correct sizes. It does NOT mean "same idea, simplified".
+- I wrote shots from a text paraphrase, never from frames of the original. RULE: before any scene code, get the original's frames (or a second-by-second shot list) and map every shot to its timestamp. If frames can't be had (YouTube blocked in the sandbox, VideoDB free uploads used up), ask for them; do not invent shots.
+- Result was plastic-smooth props and bare rooms. RULE per prop: matte material with wear (scratches, dust, edge wear, fingerprints), real-world size and a lived-in set (clutter, cables, shelves, floor texture), never a lone object in an empty room.
+- Macro scenes (atoms, electrons) were flat spheres. RULE: for any microscopic scene collect real reference imagery first, add depth layers, grain/crystal structure, caustics/glow falloff, shallow DOF.
+- Process bug: a Python slice-by-marker edit duplicated code and silently used stale definitions, so fixes did nothing for 3 rounds. RULE: after any scripted edit, grep that each def/marker exists once; debug rendering locally (pip install bpy==5.3.0 works here) instead of cycling GitHub runs.
