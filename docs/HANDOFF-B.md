@@ -1,0 +1,8 @@
+# Handoff line B (20.12 ~23:55) - read first in a fresh session
+Rules: Hebrew replies to Levi only via send_message to session_01GfmpUSiKdxpL4u12EL8bSt; never touch levimtrenk-jpg/bunker3d (line A) unless Levi explicitly allows reading humans/; no uploads; approval ladder script->stills->10s sample->full; dev branch claude/great-clarke-h9jvqs; commit trailers per session.
+## Exit sign v3 (in flight)
+- Commit pushed: re-voice (voice_v1.mp3/words_v1.json now = niqqud take A, old kept as *_old), film.py new boundaries, scenes: funnel spout enters tube, beam+spot on lamp shot, light-off at start of lamp2, halo.
+- Frames run 50696824897 (fish-frames.yml slot, 71 shards x10, res75 smp20). When done: dispatch fish-compose.yml with runs=<id>, dur=49, branch=exitsign-final3 (look at last exitsign compose inputs), fetch branch, send exitsign.mp4 to Levi. Listen/verify pronunciation not possible (no audio); ask someone to listen.
+## Handshakes (rebuild needed, Levi: round 3 = worst yet)
+Levi 23:46: people look blocky, should be the approved human characters used in every video (repo levimtrenk-jpg/bunker3d humans/ per the other session's note - needs access); needs real photo references per shot; envelope text must be printed ink texture (decal), not floating; house/street/square/star scene far more detailed/realistic; more shots per line; self-review each still vs reference before sending.
+State: handshakes/scenes.py (round 3, blocky people helper person()), earth texture ok (US centered via lon+136 offset, auto ZROT). contact_r3.jpg committed. Script in handshakes/SCRIPT.md. Voice voice_v1.mp3 done. No sample/render yet.
