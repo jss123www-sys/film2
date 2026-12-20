@@ -323,7 +323,7 @@ def pawn(loc,col,s=1.0,name="pawn",rz=0.0):
 def envelope(loc,rz=0.0,s=1.0,name="env",stamp=True,namebar=False,tilt=0.0):
     E=PM((0.93,0.9,0.78),"envP")
     box(name,loc,(0.9*s,0.62*s,0.03*s),E,0.004,rot=(tilt,0,rz))
-    for sg in (1,-1): box(name+"f",(loc[0]+sg*0.0,loc[1]+0.06*s,loc[2]+0.02*s),(0.5*s,0.012*s,0.012*s),PM((0.55,0.5,0.4),"envF"),0.0,rot=(tilt,0,rz-sg*math.radians(18)))
+    for sg in (): box(name+"f",(loc[0]+sg*0.0,loc[1]+0.06*s,loc[2]+0.02*s),(0.5*s,0.012*s,0.012*s),PM((0.55,0.5,0.4),"envF"),0.0,rot=(tilt,0,rz-sg*math.radians(18)))
     if stamp: box(name+"s",(loc[0]+0.3*s*math.cos(rz),loc[1]+0.3*s*math.sin(rz),loc[2]+0.035*s),(0.14*s,0.17*s,0.01*s),PM((0.7,0.1,0.08),"stampR"),0.0,rot=(0,0,rz))
 def usmap(cx=0,cy=0,sc=1.0,z=0.0):
     pts=[(-4.0,1.2),(-3.9,2.0),(-3.2,2.3),(-1.5,2.4),(0,2.2),(1.5,2.3),(2.2,2.0),(3.0,2.3),(3.6,1.5),(3.9,0.4),(3.2,-0.6),(3.0,-1.6),(2.6,-2.2),(2.2,-1.4),(1.6,-0.9),(0.8,-1.2),(0.2,-2.0),(-0.4,-1.6),(-1.2,-1.9),(-2.0,-1.5),(-3.0,-1.4),(-3.6,-0.4),(-3.9,0.4)]
@@ -360,75 +360,216 @@ def diag(n,x0,y0,x1,y1,s=1.1,cols=None,rz0=0.0,sw=0.45):
         f=i/max(1,n-1); x=wv(x0,x1,f)+sw*math.sin(i*1.9); y=wv(y0,y1,f)
         pawn((x,y,0.07),(cols or HC)[i%len(cols or HC)],s,"c%d"%i,rz=rz0+i); out.append((x,y))
     return out
+def nodesk():
+    for o in list(bpy.data.objects): o.hide_render=True; o.hide_viewport=True
+def world(col,es):
+    nt=S.world.node_tree; nt.nodes["Background"].inputs[0].default_value=(*col,1); nt.nodes["Background"].inputs[1].default_value=es
+def ground(w=80,d=80,y=0.0,col=(0.1,0.1,0.11),rough=0.9,z=-0.05,name="gr",bump=0.4,sc=300):
+    box(name,(0,y,z),(w,d,0.1),pm(name+"M",col,rough,bumps=(('noise',sc,bump,None),('noise',sc*5,bump,None))),0.0)
+def winmat(name,col_on,col_off,es,sc=(1,1,1)):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs[3].default_value=(1.0,1.0,0.8)
+    br=nt.nodes.new("ShaderNodeTexBrick"); br.inputs["Color1"].default_value=(*col_on,1); br.inputs["Color2"].default_value=(*col_off,1); br.inputs["Mortar"].default_value=(0.02,0.025,0.04,1)
+    br.inputs["Scale"].default_value=2.2; br.inputs["Mortar Size"].default_value=0.28; br.inputs["Brick Width"].default_value=1.4; br.inputs["Row Height"].default_value=1.8
+    e=nt.nodes.new("ShaderNodeEmission"); e.inputs[1].default_value=es
+    bd=nt.nodes.new("ShaderNodeBsdfDiffuse"); bd.inputs[0].default_value=(0.04,0.045,0.07,1)
+    mx=nt.nodes.new("ShaderNodeMixShader"); o=nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(tc.outputs["Object"],mp.inputs[0]); nt.links.new(mp.outputs[0],br.inputs[0]); nt.links.new(br.outputs[0],e.inputs[0])
+    nt.links.new(br.outputs[1],mx.inputs[0]); nt.links.new(bd.outputs[0],mx.inputs[1]); nt.links.new(e.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],o.inputs[0]); return m
+def prism(loc,w,d,h,m,name="rf"):
+    bm=bmesh.new(); x,y,z=loc
+    v=[bm.verts.new(p) for p in [(x-w/2,y-d/2,z),(x+w/2,y-d/2,z),(x+w/2,y+d/2,z),(x-w/2,y+d/2,z),(x,y-d/2,z+h),(x,y+d/2,z+h)]]
+    for f in [(0,1,4),(2,3,5),(1,2,5,4),(3,0,4,5),(0,3,2,1)]: bm.faces.new([v[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob=bpy.data.objects.new(name,me); S.collection.objects.link(ob); ob.data.materials.append(m)
+def house(x,y,w,d,h,col,roof=(0.3,0.12,0.1)):
+    box("hs",(x,y,h/2),(w,d,h),pm("hsW",col,0.85,bumps=(('wave',60,0.5,'Z'),('noise',500,0.4,None))),0.03)
+    prism((x,y,h),w*1.08,d*1.08,h*0.45,pm("hsR",roof,0.9,bumps=(('noise',400,0.5,None),)))
+    WM=pm("hsWin",(0.15,0.25,0.4),0.1,emit=(0.9,0.75,0.4),es=0.6) if False else emat("hsWin",(1.0,0.8,0.45),1.2)
+    for i in (-1,1): box("hw",(x+i*w*0.25,y-d/2-0.01,h*0.55),(w*0.18,0.04,h*0.25),WM,0.0)
+    box("hd",(x,y-d/2-0.01,h*0.25),(w*0.16,0.05,h*0.45),pm("hsDr",(0.3,0.15,0.08),0.7),0.0)
+def tree(x,y,s=1.0):
+    cyl((x,y,0.5*s),0.09*s,1.0*s,pm("trk",(0.25,0.15,0.08),0.9,bumps=(('noise',400,0.7,None),)),seg=10)
+    for dz,r in ((1.3,0.55),(1.7,0.42),(1.0,0.5)): sph((x+0.1*dz%0.2,y,dz*s),(r*s,r*s,r*s),pm("lv",(0.12,0.4,0.12),0.9,bumps=(('noise',60,0.6,None),('noise',600,0.4,None))),14)
+def street_set(dusk=False):
+    world((0.45,0.68,1.0) if not dusk else (0.95,0.5,0.3),2.4 if not dusk else 1.6)
+    ground(80,5,0.0,(0.1,0.1,0.11),0.9,name="road"); ground(80,1.6,3.3,(0.55,0.54,0.5),0.85,name="walk",z=0.0,sc=120)
+    ground(80,5,6.6,(0.16,0.4,0.14),0.95,name="lawn",z=0.0,sc=80)
+    for x in range(-30,30,3): box("rl",(x,0,0.01),(1.4,0.1,0.01),pm("rlM",(0.9,0.85,0.4),0.8),0.0)
+    rr=random.Random(4)
+    for i,x in enumerate(range(-9,10,5)): house(x+rr.uniform(-0.4,0.4),9.5,3.6,3.0,3.0+rr.random(),[(0.85,0.75,0.6),(0.7,0.4,0.35),(0.55,0.65,0.75),(0.9,0.88,0.8)][i%4])
+    for x in (-8,-3,4,9): tree(x+0.5,6.2,1.5)
+    S2=light('SUN',(0,0,10),7.0 if not dusk else 5.0,(1.0,0.95,0.85) if not dusk else (1.0,0.6,0.35)); S2.rotation_euler=(math.radians(50),0,math.radians(-30))
+def mailbox(x,y,rz=0.0):
+    MB=PM((0.1,0.2,0.6),"mbx"); cyl((x,y,0.45),0.07,0.9,pm("mbp",(0.3,0.3,0.32),0.6),seg=10)
+    box("mbb",(x,y,1.05),(0.7,1.0,0.55),MB,0.05,rot=(0,0,rz)); cyl((x,y,1.3),0.35,1.0,MB,rot=(math.radians(90),0,rz+math.radians(90)),seg=20)
+    box("mbf",(x,y-0.55,1.1),(0.5,0.02,0.4),pm("mbfm",(0.08,0.15,0.45),0.8),0.0)
+def redx(loc,k=1.0):
+    R=pemit("xred",(1.0,0.1,0.08),3.0)
+    for s_ in (1,-1): box("xb",loc,(1.4*k,0.1,0.25*k),R,0.03,rot=(0,s_*math.radians(42),0))
+def squig(x0,y,z,n,sc,m,name="sq"):
+    pts=[(x0+i*0.065*sc,y+0.05*math.sin(i*0.9)*sc,z+0.16*sc*abs(math.sin(i*0.55))*(1 if i%5 else 0.4)+0.04*math.sin(i*2.3)*sc) for i in range(n)]
+    tube(name,pts,0.016*sc,m)
+US=[(-124.7,48.4),(-124.1,46.2),(-124.4,43.0),(-124.2,40.4),(-123.8,39.0),(-122.5,37.5),(-121.9,36.6),(-120.6,34.6),(-118.5,34.0),(-117.1,32.5),(-114.7,32.7),(-111.0,31.3),(-108.2,31.3),(-106.5,31.8),(-104.5,29.6),(-103.1,29.0),(-101.4,29.8),(-99.5,27.5),(-97.2,25.9),(-97.4,27.8),(-95.0,29.2),(-93.8,29.7),(-91.0,29.2),(-89.4,29.0),(-89.4,30.2),(-88.0,30.3),(-86.5,30.4),(-85.0,29.7),(-83.0,29.0),(-82.7,27.8),(-81.8,26.1),(-80.4,25.2),(-80.1,26.8),(-80.6,28.5),(-81.4,30.7),(-80.9,32.0),(-79.0,33.5),(-76.5,34.7),(-75.5,35.3),(-76.0,36.9),(-75.1,38.4),(-74.0,39.8),(-74.0,40.6),(-72.0,41.0),(-70.0,41.7),(-70.6,42.6),(-69.0,44.0),(-67.0,44.8),(-67.8,47.1),(-69.2,47.4),(-70.4,45.7),(-71.5,45.0),(-74.7,45.0),(-76.5,44.0),(-79.0,43.3),(-83.0,42.0),(-82.5,43.6),(-82.5,45.3),(-84.5,46.5),(-88.0,48.0),(-89.5,48.0),(-94.6,48.7),(-95.2,49.0),(-123.0,49.0),(-122.8,48.2)]
+def usmap2(cx,cy,sc,z=0.0):
+    k=0.17*sc; pr=lambda lo,la:(cx+(lo+96)*0.79*k,cy+(la-38)*k)
+    box("sea",(cx,cy,z+0.01),(9.6*sc,6.0*sc,0.04),pm("seaM",(0.15,0.35,0.55),0.85,bumps=(('noise',200,0.3,None),)),0.02)
+    bm=bmesh.new(); vs=[bm.verts.new((*pr(lo,la),z+0.03)) for lo,la in US]; bm.faces.new(vs)
+    r=bmesh.ops.extrude_face_region(bm,geom=list(bm.faces)); vv=[e for e in r['geom'] if isinstance(e,bmesh.types.BMVert)]
+    bmesh.ops.translate(bm,vec=(0,0,0.07),verts=vv); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    me=bpy.data.meshes.new("us2"); bm.to_mesh(me); bm.free(); ob=bpy.data.objects.new("us2",me); S.collection.objects.link(ob)
+    ob.data.materials.append(pm("us2M",(0.78,0.7,0.45),0.9,bumps=(('noise',150,0.5,None),('noise',1200,0.5,None)))); return pr
+def post_set():
+    world((0.08,0.06,0.05),0.4)
+    ground(40,40,0,(0.35,0.22,0.12),0.6,name="pfl",z=-0.05,sc=60)
+    for ix in range(-10,10):
+        for iy in range(-4,16):
+            if (ix+iy)%2==0: box("tl",(ix*1.0+0.5,iy*1.0,0.001),(1.0,1.0,0.01),pm("tlM",(0.5,0.45,0.35),0.5),0.0)
+    WD=worn("pwood",(0.30,0.16,0.08),0.55,dark=(0.14,0.07,0.03),scale=20,bumps=(('wave',80,0.5,'X'),('noise',700,0.4,None)))
+    box("pwall",(0,6.5,3.0),(14,0.3,6.0),pm("pwallM",(0.55,0.5,0.4),0.9,bumps=(('noise',200,0.4,None),)),0.0)
+    for ix in range(10):
+        for iz in range(6):
+            box("ph",(-4.5+ix*1.0,6.2,0.9+iz*0.8),(0.9,0.6,0.72),pm("phM",(0.05,0.035,0.03),0.9),0.0)
+            box("phf",(-4.5+ix*1.0,5.88,0.9+iz*0.8+0.34),(0.95,0.03,0.05),WD,0.0)
+            if (ix*7+iz*3)%5==0: box("phl",(-4.5+ix*1.0,5.9,0.9+iz*0.8-0.15),(0.45,0.04,0.3),PM((0.93,0.9,0.78),"envP"),0.0)
+    box("ctr",(0,1.5,0.5),(7.5,1.2,1.0),WD,0.04); box("ctt",(0,1.5,1.03),(7.9,1.4,0.08),worn("ctop",(0.4,0.22,0.1),0.4,dark=(0.2,0.1,0.05),scale=25),0.02)
+    for x in (): cyl((x,5.0,3.9),0.08,1.5,pm("lmpc",(0.2,0.2,0.2),0.5),seg=8); sph((x,5.0,3.1),(0.35,0.35,0.35),emat("lmp",(1.0,0.82,0.5),6.0),14)
+    l=light('AREA',(0,-2,6),700,(1.0,0.85,0.65),size=5.0); aim(l,(0,2.5,0.8))
+    l=light('AREA',(0,3.0,5.0),500,(1.0,0.8,0.55),size=5.0); aim(l,(0,5.5,2.5))
 if SCN==1:      # envelope on our desk; it lifts, spins away and vanishes
     hset(); k=eo(max(0.0,(U-0.45)/0.55))
     envelope((0.0,-0.2+1.0*k,0.02+3.0*k),rz=0.2+3.0*k,s=2.0*(1-0.8*k),tilt=1.2*k)
     for i in range(14): sph((0.4*math.sin(i*2.1)*k,-0.2+1.0*k+0.2*math.cos(i),0.1+1.5*k+0.2*i/14),(0.02,0.02,0.02),pemit("dm%d"%i,(1.0,0.95,0.7),2.0),6)
     camera(lerp((1.2,-6.0,4.6),(0.6,-5.0,4.9),eo(U)),(0,0.0,1.0+0.8*U),32,5.0)
-elif SCN==2:    # a pawn with a clipboard hands letters to ordinary pawns spread over a map of America
-    hset(); usmap(0,0.6,0.62,0.0); clipboard((-1.9,-1.9,0.75)); pawn((-1.9,-1.7,0.06),(0.15,0.15,0.18),1.2,"boss")
-    rr=random.Random(5); pts=[(-1.3,0.9),(-0.5,0.2),(0.2,1.3),(0.8,0.3),(1.4,1.1),(-0.2,2.1),(-1.5,-0.2),(0.5,2.3),(1.7,-0.1),(-0.9,1.9)]
-    for i,(x,y) in enumerate(pts):
-        if i/len(pts)<=U*1.3+0.1:
-            pawn((x,y,0.07),HC[i%7],0.8,"p%d"%i,rz=rr.uniform(0,6)); envelope((x+0.05,y-0.42,0.34),rz=0.4*i,s=0.5,name="e%d"%i)
-    camera(lerp((-1.6,-6.5,5.6),(0.0,-6.0,5.4),eo(U)),(0.0,0.5,0.3),34,5.0)
-elif SCN==3:    # close-up of a letter: one name line, no address
-    hset(); envelope((0,0.0,0.02),rz=0.0,s=2.4,stamp=True); P=PM((0.12,0.12,0.14),"ink")
-    box("namebar",(0.0,-0.1,0.065),(1.5,0.12,0.01),P,0.0)
-    box("stamp2",(1.0,0.5,0.065),(0.36,0.45,0.01),PM((0.7,0.1,0.08),"stampR"),0.0)
+elif SCN==2:    # a pawn with a clipboard hands letters to pawns over a real-shaped map of the USA (home table)
+    hset(); pr=usmap2(0,0.8,0.8,0.0); clipboard((-2.9,-1.9,0.75)); pawn((-2.9,-1.7,0.06),(0.15,0.15,0.18),1.1,"boss")
+    cities=[(-122.3,47.6),(-118.2,34.0),(-112.0,40.8),(-104.9,39.7),(-97.5,35.4),(-96.8,32.8),(-93.3,45.0),(-87.6,41.9),(-84.4,33.7),(-81.7,41.5),(-77.0,38.9),(-74.0,40.7),(-71.1,42.4),(-80.2,25.8)]
+    for i,(lo,la) in enumerate(cities):
+        if i/len(cities)<=U*1.35+0.15:
+            x,y=pr(lo,la); pawn((x,y,0.1),HC[i%7],0.62,"p%d"%i,rz=i); envelope((x+0.05,y-0.32,0.28),rz=0.4*i,s=0.4,name="e%d"%i)
+    camera(lerp((-1.0,-4.2,7.8),(0.4,-3.4,7.6),eo(U)),(0.2,0.8,0.0),30,6.0)
+elif SCN==3:    # close-up of a letter: ONE handwritten name, nothing else (no address)
+    hset(); envelope((0,0.0,0.02),rz=0.0,s=2.4,stamp=True); P=pm("inkM",(0.05,0.05,0.12),0.5)
+    squig(-0.8,-0.05,0.08,24,1.0,P,"nm")
+    box("ul",(0.0,-0.22,0.066),(1.9,0.012,0.006),PM((0.5,0.5,0.55),"ulM"),0.0)
     camera(lerp((0.3,-4.8,6.0),(0.1,-3.9,5.2),eo(U)),(0.0,0.0,0.0),42,6.0)
-elif SCN==4:    # mailbox with a red X: not allowed to post; the pawn hands the letter to a friend instead
-    hset(); MB=PM((0.16,0.3,0.62),"mbx")
-    box("mbb",(-1.7,0.8,0.55),(1.0,1.5,1.0),MB,0.05); cyl((-1.7,0.8,1.05),0.5,1.5,MB,rot=(math.radians(90),0,0),seg=28)
-    R=pemit("xred",(1.0,0.12,0.1),3.0)
-    for s_ in (1,-1): box("xb",(-1.7,0.0,2.3),(1.1,0.12,0.22),R,0.03,rot=(0,s_*math.radians(40),0))
+elif SCN==4:    # a real street: mailbox with a red X (not allowed to post); the pawn hands the letter to a friend
+    nodesk()
+    street_set(); mailbox(-1.9,3.4); redx((-1.9,2.6,2.9),0.9)
     k=eo(min(1.0,max(0.0,(U-0.3)/0.5)))
-    pawn((0.2,-1.0,0.07),HC[0],1.2,"me",rz=0.3); pawn((1.7,0.4,0.07),HC[1],1.2,"fr",rz=2.8)
-    envelope((wv(0.6,1.3,k),wv(-0.8,0.1,k),0.9+0.2*math.sin(k*3.14)),rz=0.3,s=0.7,name="ep")
-    camera(lerp((-0.6,-6.0,4.6),(0.2,-5.2,4.4),eo(U)),(0.0,0.0,0.9),32,5.0)
-elif SCN==5:    # a chain of pawns passing the letter hand to hand (diagonal into depth)
-    hset(); pts=diag(6,-1.6,-2.0,1.6,2.4,1.1,sw=0.4)
-    f=eo(U)*(len(pts)-1); i0=min(len(pts)-2,int(f)); t=f-i0; ex=wv(pts[i0][0],pts[i0+1][0],t); ey=wv(pts[i0][1],pts[i0+1][1],t)
-    envelope((ex,ey-0.35,0.9+0.25*math.sin(t*3.14)),rz=0.3,s=0.6,name="ep")
-    camera(lerp((-0.4,-8.0,4.8),(0.8,-7.6,4.6),eo(U)),(0.0,0.3,0.8),32,6.0)
-elif SCN==6:    # most letters vanish on the way, a few arrive at the target; six pawns between
-    hset(); pts=diag(6,-1.5,-2.2,1.2,1.8,1.0,sw=0.35); pawn((1.9,2.8,0.07),(0.95,0.72,0.12),1.3,"tg")
-    for j in range(8):
-        a=j/8; f=(U*0.7+a*0.3)%1.0; ok=(j%4==0)
-        if ok or f<0.5: envelope((wv(-1.8,1.6,f)+0.2*j%0.5,wv(-2.4,2.6,f),0.45+0.05*j),rz=j,s=0.45,name="l%d"%j)
-    camera(lerp((-1.2,-7.0,4.6),(1.0,-6.6,4.4),eo(U)),(0.2,0.3,0.7),32,6.5)
-elif SCN in (7,17):   # growth: 1 -> 100 -> 10 000 -> a million -> the world (dots; globe at the end)
-    hset()
-    if SCN==7:
-        n1=100; pawn((0,-1.2,0.07),HC[0],1.4,"me")
-        for i in range(n1):
-            f=min(1.0,max(0.0,(U*2.2-0.15)))
-            if i/n1<=f: a=i*2.399; r=0.8+1.6*math.sqrt(i/n1); sph((r*math.cos(a)*1.0,r*math.sin(a)*0.9+0.9,0.08),(0.07,0.07,0.07),PM(HC[i%7],"dd"),8)
-        g=max(0.0,(U-0.55)/0.45)
-        for i in range(int(900*g)):
-            a=i*2.399; r=0.4+3.0*math.sqrt(i/900); sph((r*math.cos(a),r*math.sin(a)*0.9+0.9,0.03),(0.035,0.035,0.035),PM(HC[i%7],"dd2"),6)
-        camera(lerp((0.0,-6.0,6.0),(0.0,-4.6,7.2),eo(U)),(0,0.9,0.1),32,6.5)
-    else:
-        GL=worn("globeM",(0.12,0.3,0.5),0.8,dark=(0.04,0.12,0.25),scale=7,bumps=(('noise',60,0.3,None),('noise',500,0.2,None)))
-        sph((0,0.8,2.0),(1.6,1.6,1.6),GL,48); rr=random.Random(11)
-        for i in range(500):
-            u_=rr.uniform(-1,1); t_=rr.uniform(0,6.283); r_=math.sqrt(1-u_*u_)*1.62; sph((r_*math.cos(t_),0.8+r_*math.sin(t_),2.0+u_*1.62),(0.03,0.03,0.03),pemit("wd%d"%(i%3),(1.0,0.8,0.3),3.0),6)
-        camera(lerp((0.0,-8.0,4.2),(0.0,-6.2,3.9),eo(U)),(0,0.8,1.9),32,6.5)
-elif SCN==8:    # a network: dots joined by lines; the short path between two people lights up
-    hset(); rr=random.Random(9); pts=[(rr.uniform(-2.3,2.3),3.0,rr.uniform(1.0,6.2)) for i in range(30)]
-    L=pm("netL",(0.5,0.52,0.56),0.7)
+    pawn((0.2,3.2,0.07),HC[0],1.3,"me",rz=0.3); pawn((1.9,3.6,0.07),HC[1],1.3,"fr",rz=2.8)
+    envelope((wv(0.6,1.4,k),wv(3.0,3.4,k),1.0+0.2*math.sin(k*3.14)),rz=0.3,s=0.7,name="ep")
+    camera(lerp((-1.0,-2.0,2.2),(0.4,-1.4,2.0),eo(U)),(0.0,3.4,1.0),30,5.0)
+elif SCN==5:    # a city plaza at dusk: a chain of pawns passes the letter hand to hand
+    nodesk()
+    world((0.9,0.45,0.3),1.0); ground(120,80,6,(0.5,0.47,0.42),0.85,name="plz",z=-0.05,sc=100)
+    W1=winmat("win1",(1.0,0.8,0.45),(0.08,0.1,0.18),3.0); rr=random.Random(2)
+    for i in range(-6,7):
+        h=rr.uniform(8,22); box("bd",(i*6.0,34+rr.uniform(-3,3),h*1.4/2),(5.2,5.0,h*1.4),W1,0.0)
+    for i in (): box("bd2",(i*4.5+2,12,3),(3.5,2.5,6),pm("bd2M",(0.2,0.22,0.28),0.9),0.0)
+    l=light('SUN',(0,0,10),5.0,(1.0,0.6,0.35)); l.rotation_euler=(math.radians(70),0,math.radians(-25))
+    pts=diag(6,-1.6,-1.0,1.6,3.6,1.1,sw=0.4)
+    f=eo(U)*(len(pts)-1); i0=min(len(pts)-2,int(f)); t=f-i0
+    envelope((wv(pts[i0][0],pts[i0+1][0],t),wv(pts[i0][1],pts[i0+1][1],t)-0.35,0.9+0.25*math.sin(t*3.14)),rz=0.3,s=0.6,name="ep")
+    camera(lerp((-0.6,-5.0,2.6),(0.8,-4.6,2.4),eo(U)),(0.0,2.2,1.4),30,5.0)
+elif SCN==6:    # post office: most letters vanish on the way, a few arrive
+    nodesk()
+    post_set(); pawn((-2.2,2.6,1.05),(0.7,0.09,0.07),1.0,"clerk")
+    for j in range(10):
+        a=j/10; f=(U*0.8+a*0.3)%1.0; ok=(j%5==0)
+        if ok or f<0.45: envelope((wv(-3.0,3.2,f)+0.15*(j%3),1.45+0.2*(j%2),1.12+0.05*j),rz=j,s=0.5,name="l%d"%j)
+    for i in range(3): pawn((-2.5+i*2.5,-0.2,0.07),HC[i],1.1,"q%d"%i)
+    camera(lerp((-1.6,-2.6,2.4),(1.0,-2.4,2.2),eo(U)),(0.0,3.2,1.6),30,6.0)
+elif SCN==7:    # growth 1 -> 100 -> 10 000: dark stage, one spot-lit pawn, then rings of people
+    nodesk()
+    world((0.01,0.012,0.02),0.2); ground(60,60,0,(0.05,0.05,0.06),0.5,name="stg",sc=200)
+    l=light('SPOT' if False else 'AREA',(0,-1.0,9),900,(1.0,0.95,0.85),size=3.5); aim(l,(0,0.5,0))
+    l=light('AREA',(-5,-5,5),150,(0.5,0.6,1.0),size=4); aim(l,(0,0.5,0))
+    pawn((0,-1.4,0.0),HC[0],1.5,"me")
+    for i in range(100):
+        f=min(1.0,max(0.0,(U*2.2-0.15)))
+        if i/100<=f: a=i*2.399; r=1.0+1.9*math.sqrt(i/100); pawn((r*math.cos(a),r*math.sin(a)*0.9+0.6,0.0),HC[i%7],0.5,"d%d"%i,rz=i)
+    g=max(0.0,(U-0.55)/0.45); n=int(1400*g)
+    for i in range(n):
+        a=i*2.399; r=0.6+4.8*math.sqrt(i/1400); sph((r*math.cos(a),r*math.sin(a)*0.9+0.6,0.06),(0.06,0.06,0.06),emat("pd%d"%(i%5),HC[i%7],1.2),6)
+    camera(lerp((0.0,-7.0,6.5),(0.0,-5.0,9.0),eo(U)),(0,0.6,0.0),30,6.0)
+elif SCN==17:   # the world in space: after a million, a hundred million, everyone
+    nodesk()
+    world((0.0,0.0,0.004),0.1); rr=random.Random(11)
+    for i in range(400):
+        u_=rr.uniform(-1,1); t_=rr.uniform(0,6.283); r_=math.sqrt(1-u_*u_)*60; sph((r_*math.cos(t_),r_*math.sin(t_)+20,u_*60),(0.08,0.08,0.08),emat("star%d"%(i%3),(0.9,0.93,1.0),6.0),4)
+    EM=bpy.data.materials.new("earthM"); EM.use_nodes=True; nt=EM.node_tree; pb=nt.nodes["Principled BSDF"]
+    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs[2].default_value=2.4; nz.inputs[3].default_value=7
+    tc=nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tc.outputs["Object"],nz.inputs[0])
+    cr=nt.nodes.new("ShaderNodeValToRGB"); el=cr.color_ramp.elements; el[0].position=0.0; el[0].color=(0.01,0.05,0.22,1); el[1].position=0.55; el[1].color=(0.35,0.3,0.15,1)
+    e1=el.new(0.5); e1.color=(0.02,0.12,0.3,1); e2=el.new(0.52); e2.color=(0.08,0.3,0.08,1); e3=el.new(0.75); e3.color=(0.3,0.22,0.1,1); e4=el.new(0.9); e4.color=(0.9,0.9,0.92,1)
+    nt.links.new(nz.outputs[0],cr.inputs[0]); nt.links.new(cr.outputs[0],pb.inputs[0]); pb.inputs[2].default_value=0.7
+    sph((0,0,2.0),(2.0,2.0,2.0),EM,64)
+    CL=bpy.data.materials.new("cloudM"); CL.use_nodes=True; nt=CL.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc=nt.nodes.new("ShaderNodeTexCoord"); nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs[2].default_value=3.0; nz.inputs[3].default_value=8
+    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position=0.5; cr.color_ramp.elements[1].position=0.62
+    bd=nt.nodes.new("ShaderNodeBsdfDiffuse"); bd.inputs[0].default_value=(0.95,0.95,0.97,1); tr=nt.nodes.new("ShaderNodeBsdfTransparent"); mx=nt.nodes.new("ShaderNodeMixShader"); o=nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(tc.outputs["Object"],nz.inputs[0]); nt.links.new(nz.outputs[0],cr.inputs[0]); nt.links.new(cr.outputs[0],mx.inputs[0]); nt.links.new(tr.outputs[0],mx.inputs[1]); nt.links.new(bd.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],o.inputs[0])
+    sph((0,0,2.0),(2.04,2.04,2.04),CL,48)
+    AT=bpy.data.materials.new("atmoM"); AT.use_nodes=True; nt=AT.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    lw=nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=0.35; em=nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value=(0.25,0.55,1.0,1); em.inputs[1].default_value=3.0
+    tr=nt.nodes.new("ShaderNodeBsdfTransparent"); mx=nt.nodes.new("ShaderNodeMixShader"); o=nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(lw.outputs["Facing"],mx.inputs[0]); nt.links.new(em.outputs[0],mx.inputs[2]); nt.links.new(tr.outputs[0],mx.inputs[1]); nt.links.new(mx.outputs[0],o.inputs[0])
+    sph((0,0,2.0),(2.2,2.2,2.2),AT,48)
+    G=pemit("gArc",(1.0,0.75,0.2),4.0); pts=[]
+    for i in range(24):
+        u_=rr.uniform(-0.6,0.6); t_=rr.uniform(-1.2,1.2)+1.57; r_=math.sqrt(1-u_*u_)*2.01; pts.append((r_*math.cos(t_),-r_*math.sin(t_),2.0+u_*2.01))
+    C_=Vector((0,0,2.0))
+    for i in range(0,24,2):
+        k=min(1.0,max(0.0,U*1.6-i/40))
+        if k>0.05:
+            a_=Vector(pts[i]); b_=Vector(pts[i+1]); line=[]
+            for j in range(11):
+                t=j/10*k; q=(a_*(1-t)+b_*t-C_).normalized()*(2.0+0.45*math.sin(math.pi*t))+C_; line.append(tuple(q))
+            tube("arc%d"%i,line,0.014,G)
+    for p in pts: sph(p,(0.035,0.035,0.035),G,6)
+    l=light('SUN',(5,-6,4),4.5,(1.0,0.95,0.85)); aim(l,(0,0,2.0)); l.rotation_euler=(math.radians(60),0,math.radians(35))
+    camera(lerp((0.0,-9.5,3.0),(0.0,-7.8,2.7),eo(U)),(0,0,2.0),34,6.0)
+elif SCN==8:    # a network: glowing people joined by lines; the short path between two people lights up gold
+    nodesk()
+    world((0.003,0.006,0.02),0.2); rr=random.Random(9); pts=[(2.4*math.tanh(rr.gauss(0,1.6)/2.4),rr.gauss(2.0,1.3),3.3+3.0*math.tanh(rr.gauss(0,2.0)/3.0)) for i in range(150)]
+    L=pemit("netL",(0.25,0.4,0.8),1.0)
     for i,p in enumerate(pts):
-        sph(p,(0.1,0.1,0.1),PM(HC[i%7],"nn"),10)
-        q=min((j for j in range(len(pts)) if j!=i),key=lambda j:(pts[j][0]-p[0])**2+(pts[j][2]-p[2])**2)
-        tube("ne%d"%i,[p,pts[q]],0.012,L)
-    path=[(-2.0,2.9,1.3),(-0.7,2.9,2.8),(0.6,2.9,4.2),(1.9,2.9,5.6)]; E=pemit("pathE",(1.0,0.75,0.15),2.5)
-    for a_,b_ in zip(path[:-1],path[1:]): tube("pa",[a_,b_],0.04,E)
-    for p in path: sph(p,(0.2,0.2,0.2),E,12)
-    camera(lerp((0.0,-8.0,3.4),(0.0,-6.4,3.5),eo(U)),(0,3.0,3.4),32,7.5)
-elif SCN==9:    # a golden star pawn far away, a chain of friends leads to it
-    hset(); usmap(0,1.0,0.6,0.0); star_pawn((1.2,2.6,0.07),1.2)
-    pts=diag(5,-1.5,-2.0,0.7,1.6,1.0,sw=0.35)
-    camera(lerp((-1.8,-6.8,4.6),(0.6,-6.4,4.0),eo(U)),(0.0,0.6,0.9),32,6.5)
+        sph(p,(0.07,0.07,0.07),emat("nd%d"%(i%6),HC[i%7],3.0),8)
+        ds=sorted(range(len(pts)),key=lambda j:(pts[j][0]-p[0])**2+(pts[j][1]-p[1])**2+(pts[j][2]-p[2])**2)[1:4]
+        for j in ds:
+            if j>i: tube("ne",[p,pts[j]],0.007,L)
+    A=min(pts,key=lambda p:p[0]+p[2]); B=max(pts,key=lambda p:p[0]+p[2])
+    path=[Vector(A)]; 
+    for t in (0.33,0.66): 
+        q=Vector(A)*(1-t)+Vector(B)*t; path.append(Vector(min(pts,key=lambda p:(Vector(p)-q).length)))
+    path.append(Vector(B)); E=pemit("pathE",(1.0,0.75,0.15),8.0)
+    n_=int(1+3*min(1.0,U*1.5))
+    for a_,b_ in list(zip(path[:-1],path[1:]))[:n_]: tube("pa",[a_,b_],0.03,E)
+    for p in path: sph(p,(0.16,0.16,0.16),E,12)
+    camera(lerp((-0.8,-7.6,3.4),(0.8,-7.2,3.6),eo(U)),(0,2.0,3.3),32,3.5)
+elif SCN==9:    # a famous golden star on a red carpet, flashes, a chain of friends leads to them
+    nodesk()
+    world((0.01,0.008,0.012),0.15); ground(60,60,0,(0.07,0.06,0.07),0.6,name="stg2")
+    box("rc",(0,4.0,0.02),(2.4,16,0.04),pm("carpet",(0.55,0.04,0.06),0.95,bumps=(('noise',600,0.6,None),)),0.0)
+    for y in range(-2,12,2):
+        for x in (-1.5,1.5): cyl((x,y,0.35),0.04,0.7,pm("stn",(0.8,0.65,0.2),0.35),seg=10); sph((x,y,0.72),(0.09,0.09,0.09),pm("stnb",(0.8,0.65,0.2),0.35),10)
+    box("pod",(0,10.0,0.25),(2.0,2.0,0.5),pm("podM",(0.5,0.4,0.1),0.4),0.03)
+    star_pawn((0,10.0,0.5),2.6)
+    l=light('AREA',(0,6.0,5.0),1500,(1.0,0.9,0.7),size=2.0); aim(l,(0,10.0,2.0))
+    pts=diag(5,-0.2,-1.2,0.2,7.4,1.2,sw=0.35)
+    FL=emat("flash",(1.0,1.0,1.0),30.0); rr=random.Random(int(U*6))
+    for i in range(26):
+        x=rr.choice((-1,1))*rr.uniform(2.0,4.5); y=rr.uniform(3,11)
+        pawn((x,y,0.0),(0.1,0.1,0.12),0.9,"cr%d"%i,rz=rr.random())
+        if rr.random()<0.35: sph((x*0.9,y-0.3,1.0),(0.09,0.09,0.09),FL,6)
+    for sx in (-6,6):
+        l=light('AREA',(sx,4,8),1800,(1.0,0.9,0.7),size=2.0); aim(l,(0,9.0,1.0))
+    l=light('AREA',(0,-1,6),500,(1.0,0.75,0.5),size=3.0); aim(l,(0,4.0,0.5))
+    camera(lerp((-1.0,-3.0,1.6),(0.8,-2.6,1.4),eo(U)),(0.0,8.0,1.5),30,4.5)
 def clear_shadows2():
     for m in bpy.data.materials:
         if not m.use_nodes or not any(m.name.startswith(n) for n in ("tubeG","glassT")): continue
