@@ -129,3 +129,8 @@
 
 ## Script rule: tell a story a 6th grader follows (Levi 20.12 22:13)
 - Introduce every name, say what happened and WHY at each step, never leave a fact unexplained, and the hook must be answered inside the video. Visuals show each story step (object per step), not a lecture.
+
+## Stills rule: write the script line next to each still (Levi 20.12 23:19)
+- Every still sent for approval is captioned with the exact script line it belongs to (Hebrew, on the contact sheet), so he can judge without knowing the script.
+- Levi's repeated complaint: scenes too basic/simple (plain window, circle moon, bare street). Every scene needs real detail and realism: frames, reflections, props, depth; people figures not toy pawns.
+- Moving elements (lines on a globe) must be built to move in the render (comets along arcs driven by the frame parameter), not static strokes; make the key location (America) face the camera.
