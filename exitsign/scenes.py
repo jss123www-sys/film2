@@ -120,6 +120,13 @@ def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
     b=sph((x-0.98,y-0.7,3.55),(0.16,0.16,0.2),mat("tubeE_l",(1.0,0.9,0.8),0.2,emit=(1.0,0.75,0.55),es=30*on),20)
     if on>0.02:
         l=light('AREA',(x-1.0,y-0.8,3.5),2600*on,(1.0,0.55,0.4),size=1.2); aim(l,aimat)
+def beam(x0,tgt,k):
+    """visible light cone from the bulb to the tube (fades with k)"""
+    if k<0.02: return
+    v=Vector(tgt)-Vector(x0); L=v.length
+    m=flame_mat("beamM",(1.0,0.75,0.5),1.1*k,0.5)
+    bpy.ops.mesh.primitive_cone_add(vertices=40,radius1=0.02,radius2=0.5,depth=L,location=tuple(Vector(x0)+v*0.5)); c=bpy.context.object
+    c.rotation_mode='QUATERNION'; c.rotation_quaternion=v.to_track_quat('Z','Y'); c.data.materials.append(m)
 def powder_grains(c,n,spread,seed=1,size=0.012,zr=(0,0.3)):
     size=min(size,0.016); n=int(n*2.2); spread=spread*1.1
     m=mat("tubeB",(0.88,0.80,0.52),0.8,noise=0.4,nscale=500); grains(c,n,spread,m,seed=seed,zr=zr,size=size*0.7)
@@ -295,13 +302,19 @@ def pour_set(f0,f1,U_,cam):
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=fill,glow=0.0,name="t1")
     F=worn("tubeB2",(0.50,0.40,0.26),0.9,dark=(0.26,0.2,0.12),scale=18,bumps=(('noise',300,0.9,None),('noise',1500,0.8,None)))
     fz=4.3+0.08*math.sin(U_*20)
-    lathe_m("funnel",[(0.0,0.05),(0.5,0.42),(1.2,0.8),(1.3,0.82),(1.25,0.82),(1.15,0.78),(0.45,0.38),(-0.02,0.0)],F,loc=(0.04*math.sin(U_*9),0,fz),seg=48)
-    cyl((0,0,fz-0.35),0.05,0.5,F,seg=16)
-    # falling grains (several streams) that splash against the inner wall and stay stuck
+    fz=4.18+0.05*math.sin(U_*9)
+    lathe_m("funnel",[(-0.62,0.12),(-0.6,0.20),(0.0,0.20),(0.9,0.9),(1.0,0.96),(0.97,0.96),(0.88,0.86),(0.02,0.16),(-0.58,0.16),(-0.6,0.12)],F,loc=(0.0,0.0,fz),seg=48)
+    # powder heap inside the bowl (the pour comes from it) and a few grains clinging to the rim
+    rh=random.Random(4)
     DM=mat("tubeB3",(0.88,0.80,0.52),0.8)
+    for k in range(90):
+        r_=0.45*math.sqrt(rh.random()); a_=rh.uniform(0,6.283); zz=fz+0.42-0.2*(r_/0.45)**1.5+rh.uniform(0,0.04)
+        sph((r_*math.cos(a_),r_*math.sin(a_),zz),(0.03,0.03,0.025),DM,6)
+    # powder stream: leaves the spout tip, thin at first, fans out and lands on the inner wall
+    tip=fz-0.6
     for k in range(260):
-        f=(U_*2.0+k/260)%1.0; z=4.0-f*3.5
-        a_=k*2.4; rr_=0.015+0.09*f*((k%5)/4)
+        f=(U_*2.0+k/260)%1.0; z=tip-f*(tip-0.5)
+        a_=k*2.4; rr_=0.012+0.10*f*((k%5)/4)
         sph((rr_*math.sin(a_),rr_*math.cos(a_),z),(0.011,0.011,0.011),DM,6)
     powder_grains((0.0,0.0,0.45),160,0.55,seed=2,size=0.035,zr=(0.0,0.08))
     spoon((2.2,-0.8,0.0),rz=0.6,fill=0.8)
@@ -313,18 +326,24 @@ elif SCN==11:   # close-up on the pour: tight on the funnel mouth and the rim of
 elif SCN==2:   # lamp wide, moving: red lamp shines on the coated tube; the powder soaks up light
     desk(w=40,dd=26); setdress(); sunblinds(1.0); lights(0.9); rimstrips(0.6); dim(0.9)
     gl=0.0
-    lamp((-1.9,0.9,0),on=1.0,aimat=(0,0,2.0))
+    lamp((-1.9,0.9,0),on=1.0,aimat=(0,0,2.0)); on_=ss2(U/0.2)
+    beam((-2.88,0.1,3.5),(0,0,2.2),on_)
+    l_=light('SPOT',(-2.9,0.1,3.5),9000*on_,(1.0,0.7,0.5),size=0.3); aim(l_,(0,0,2.1)); l_.data.spot_size=math.radians(24); l_.data.spot_blend=0.4
     base_stand((0,0,0)); glass_tube((0,0,0.4),H=3.6,R=0.36,fill=0.97,glow=0.0,name="t2")
     powder_grains((0.0,0.0,0.45),160,0.55,seed=2,size=0.035,zr=(0.0,0.08))
     cp=lerp((-2.0,-7.4,3.2),(0.2,-6.9,3.1),eo(U)); camera(cp,lerp((-0.6,0,2.6),(0,0,2.1),eo(U)),lens=32,fstop=6.0)
 elif SCN==12:   # lamp close-up: the lamp snaps off, the tube keeps a green glow that slowly fades (camera pushes in on the glow)
-    desk(w=40,dd=26); setdress(); k=1.0-ss2((U-0.18)/0.16)
+    desk(w=40,dd=26); setdress(); k=1.0-ss2((U-0.02)/0.07)
     sunblinds(max(0.0,k)); lights(0.9*max(0.0,k)); dim(0.06+0.84*max(0.0,k))
     lamp((-1.9,0.9,0),on=max(0.0,k),aimat=(0,0,2.0))
-    gl=ss2((U-0.2)/0.3)*(1.0-0.35*ss2((U-0.7)/0.3))
+    gl=ss2((U-0.06)/0.22)*(1.0-0.35*ss2((U-0.7)/0.3))
     base_stand((0,0,0)); glass_tube((0,0,0.4),H=3.6,R=0.36,fill=0.97,glow=gl,name="t12")
     powder_grains((0.0,0.0,0.45),160,0.55,seed=2,size=0.035,zr=(0.0,0.08))
     light('POINT',(0,-0.6,2.0),110*gl,(0.3,1.0,0.4),size=0.4)
+    if gl>0.02:    # soft halo around the glowing tube
+        for hr,ha,he in ((0.5,0.25,0.9),(0.65,0.22,0.7),(0.8,0.2,0.5),(1.0,0.18,0.35),(1.25,0.15,0.25),(1.6,0.12,0.15)):
+            hm=flame_mat("halo%d"%int(hr*10),(0.25,1.0,0.35),he*gl,ha)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=1.0,location=(0,0,2.2)); h_=bpy.context.object; h_.scale=(hr,hr,2.1+hr*0.4); h_.data.materials.append(hm)
     cp=lerp((-1.6,-4.6,3.2),(0.2,-3.8,2.5),eo(U)); camera(cp,lerp((-1.0,0.4,3.0),(0,0,2.3),eo(U)),lens=50,fstop=3.2)
 elif SCN==3:   # yellow gas cylinder with the radioactive trefoil feeds tritium through a hose into the tube; the tube glows brighter
     desk(w=40,dd=26); setdress(); sunblinds(0.7); lights(0.35); rimstrips(0.5); dim(0.3)
