@@ -1,7 +1,7 @@
 # (handshakes, line B, 20.12.2026; helpers reused from exitsign)  Self-glowing exit sign ("שלט בלי חשמל. איך?"), line B, 20.12.2026. Remake of builditups "How an exit sign works without power".
 # Units: 1 = 10 cm, desk top z=0. Set: channel desk + light-blue plaster wall, white/clear glass tube on a black base, red desk lamp,
 # yellow gas cylinder, macro of atoms/electrons/phosphor grains, a plastic panel with dozens of tubes, a dark room with the green sign.
-import bpy, bmesh, math, os, random
+import bpy, bmesh, math, os, random, sys
 from mathutils import Vector, Matrix, Euler
 XD=os.path.dirname(os.path.abspath(__file__)); FD=os.path.join(XD,'..','fish')
 _f=open(os.path.join(FD,'scenes.py')).read()
@@ -356,7 +356,21 @@ HC=[(0.7,0.09,0.07),(0.07,0.25,0.6),(0.85,0.5,0.04),(0.08,0.42,0.16),(0.42,0.12,
 def chain_row(n,x0,x1,y,tgt_phase,hero_col=None):
     for i in range(n):
         x=lerp(x0,x1,i/max(1,n-1)); pawn((x,y+0.3*math.sin(i*1.7),0.06),HC[i%7],1.0,"c%d"%i,rz=i)
+_REAL={"n":0}
+def real_person(loc,s,rz,name):
+    """approved realistic human (man/woman from humans/): idle or relaxed poses from mocap, scaled to the scene's pawn height"""
+    sys_path=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","humans")
+    if sys_path not in sys.path: sys.path.insert(0,sys_path)
+    import hload
+    k=_REAL["n"]; _REAL["n"]+=1
+    ch=("man","woman")[k%2]; clip,fr=(("82_08",30),("40_10",60),("79_69",90),("82_08",60))[k%4]
+    lib=os.environ.get("HLIB","/home/user/film2-out")
+    rig=hload.load_character(ch,lib=lib,location=loc,yaw=math.degrees(rz),scale=0.8*s,suffix="%s_%d"%(ch,k))
+    hload.hold(rig,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","humans","mocap",clip+".bvh"),fr)
+    return (loc[0],loc[1],loc[2]+1.1*s)
 def person(loc,col,s=1.0,name="pp",rz=0.0,arm=0.0,skin=(0.78,0.56,0.42),hair=(0.1,0.07,0.05),pants=(0.12,0.14,0.22),shades=False,arm2=0.0):
+    if os.environ.get("REAL","1")=="1" and s>=0.9 and not name.startswith(("bg","d","sp")):
+        return real_person(loc,s,rz,name)
     x,y,z=loc; c,sn=math.cos(rz),math.sin(rz)
     def at(dx,dy,dz): return (x+(dx*c-dy*sn)*s, y+(dx*sn+dy*c)*s, z+dz*s)
     PT=PM(pants,"pnt"); TM=PM(col,"tor"); SK=PM(skin,"skn"); HR=PM(hair,"hr"); SH=PM((0.05,0.05,0.06),"shoe")

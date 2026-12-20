@@ -12,3 +12,8 @@ State: handshakes/scenes.py (round 3, blocky people helper person()), earth text
 - Character .blend files are NOT in git (too big): man.blend / woman.blend are in /home/user/film2-out/ (source: bunker3d branch humans-lib, `git show FETCH_HEAD:man.blend`; boy.blend, girl.blend also there). For GitHub renders the workflow must fetch them (public repo, anonymous) from branch humans-lib.
 - Tested: hload.load_character("man", lib="/home/user/film2-out") + hload.hold(rig,"humans/mocap/82_08.bvh",30) renders a realistic man in a gray jacket (Cycles, 4 s at 360x640 16 spl).
 - Next: rebuild handshakes scenes with real humans (person() -> hload), reference-driven houses/street/square/post office/red carpet/earth, envelope with ink-printed texture, then stills + captions. Send only when all pass.
+
+## Update 00:10 - real humans wired into handshakes/scenes.py
+- person() now calls real_person() (man/woman alternating, mocap idle poses, scale 0.8*s) when s>=0.9 and name not bg*/d*/sp*; REAL=0 env disables. HLIB env = dir with man.blend/woman.blend (default /home/user/film2-out).
+- Verified stills: street (310), plaza chain (400): realistic humans render. Problems: humans face AWAY from camera (yaw sign: try rz+pi), star scene 920 OOM-killed when 5 renders ran in parallel (run <=2 at once, humans are 37-72 MB each), house/street/envelope are still the weak cartoon versions.
+- TODO list: fix facing; envelope ink texture decal (image texture of handwritten name on paper material, no floating squiggle); house/street realism (siding texture, windows with reflections, roof shingles, lawn grass, real trees); more shots per line; references from web (Firecrawl) if downloads possible; GitHub render needs humans-lib blends fetched in the workflow.
