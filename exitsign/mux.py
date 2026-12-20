@@ -52,7 +52,7 @@ def push(im,name,u):
 # labels: (shot, from u, to u, text, colour, strike at u)
 LAB=[("pour",0.45,1.0,"אבקה",YEL,None),("lamp",0.55,1.0,"זוהר",YEL,None),("gas",0.30,0.95,"טריטיום",(255,255,255),None),
      ("atoms",0.30,0.95,"אלקטרונים",YEL,None),("flash",0.15,0.9,"אור יציב",(255,255,255),None),("seal",0.25,0.95,"אטום",(255,255,255),None),
-     ("panel",0.30,0.95,"עשרות",(255,255,255),None),("time",0.45,1.0,"שנים",YEL,None),("sign",0.30,1.0,"בלי חשמל",YEL,None)]
+     ("panel",0.30,0.95,"עשרות",(255,255,255),None),("time",0.40,1.0,"אחרי שנתיים",YEL,None),("sign",0.30,1.0,"בלי חשמל",YEL,None)]
 G=[];cur=[]
 for i,(w,t0,t1) in enumerate(words):
     cur.append(i)

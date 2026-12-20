@@ -9,6 +9,7 @@ _h=_f.split("\n# ---------------- scenes ----------------")[0].replace("XD=os.pa
 exec(_h)
 GLOSS_OK=GLOSS_OK+("tubeG","tubeP","tubeE","tubeB","glow","lampR","lampB","gasY","gasT","wallB","panelG","exitG","exitW","cubeC","clockF","flame","atomC","elecE","grainE")
 random.seed(23)
+S.view_settings.exposure=-1.0
 def ss2(x): x=max(0.0,min(1.0,x)); return x*x*(3-2*x)
 def wv(a,b,t): return a+(b-a)*t
 GREEN=(0.25,1.0,0.35)
@@ -45,6 +46,17 @@ def glass_tube(loc=(0,0,0),H=3.2,R=0.34,fill=1.0,glow=0.0,powder=True,open_top=T
     if powder:
         pc=wv(0.0,1.0,glow); col=(0.82*(1-pc)+0.10*pc,0.26*(1-pc)+0.75*pc,0.03*(1-pc)+0.08*pc)
         PM=mat("tubeP%d"%random.randint(0,99999),col,0.9,emit=(0.15,1.0,0.2) if glow>0 else None,es=glow*1.5,noise=0.7,nscale=260)
+        nt=PM.node_tree; b_=nt.nodes["Principled BSDF"]
+        vo=nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value=70; vo.feature='F1'
+        tcn=nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tcn.outputs["Object"],vo.inputs["Vector"])
+        bp2=nt.nodes.new("ShaderNodeBump"); bp2.inputs["Strength"].default_value=0.9; bp2.inputs["Distance"].default_value=0.02; nt.links.new(vo.outputs["Distance"],bp2.inputs["Height"])
+        if b_.inputs["Normal"].is_linked:
+            nt.links.remove(b_.inputs["Normal"].links[0])
+        nt.links.new(bp2.outputs["Normal"],b_.inputs["Normal"])
+        cm=nt.nodes.new("ShaderNodeMix"); cm.data_type='RGBA'; cm.blend_type='MULTIPLY'; cm.inputs["Factor"].default_value=1.0
+        cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color=(0.55,0.5,0.5,1); cr.color_ramp.elements[1].color=(1.2,1.1,1.0,1); nt.links.new(vo.outputs["Distance"],cr.inputs[0])
+        if not b_.inputs["Emission Strength"].default_value>0.01:
+            cm.inputs["A"].default_value=(*col,1); nt.links.new(cr.outputs[0],cm.inputs["B"]); nt.links.new(cm.outputs[2],b_.inputs["Base Color"])
         c=lathe_m(name+"p",[(0.06,R-0.04),(H*0.97*fill,R-0.04)],PM,seg=64); c.parent=root
     return root
 def base_stand(loc=(0,0,0),R=0.62):
@@ -53,7 +65,7 @@ def base_stand(loc=(0,0,0),R=0.62):
     cyl((loc[0],loc[1],loc[2]+0.41),R*0.55,0.03,pm("standRing",(0.5,0.5,0.52),0.45,bumps=(('noise',200,0.4,None),)),seg=64)
 def lamp(loc=(-2.2,1.6,0),on=1.0,aimat=(0,0,1.5)):
     """red desk lamp: round base, jointed arm, cone shade, warm-white-red bulb. on 0..1 changes the bulb and the spot light"""
-    R_=pm("lampR",(0.50,0.02,0.02),0.45,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
+    R_=pm("lampR",(0.30,0.008,0.008),0.55,bumps=(('noise',200,0.2,None),)); K=pm("lampB",(0.05,0.05,0.055),0.5)
     x,y,z=loc
     lathe_m("lbase",[(0.0,0.7),(0.14,0.7),(0.22,0.55),(0.3,0.0)],R_,loc=(x,y,z),seg=48)
     tube("larm1",[(x,y,0.3),(x,y,1.9),(x-0.4,y-0.3,3.2)],0.07,K)
@@ -66,6 +78,11 @@ def powder_grains(c,n,spread,seed=1,size=0.012,zr=(0,0.3)):
     size=min(size,0.016); n=int(n*2.2); spread=spread*1.1
     m=mat("tubeB",(0.95,0.42,0.08),0.7,noise=0.4,nscale=500); grains(c,n,spread,m,seed=seed,zr=zr,size=size)
 
+def rimstrips(k=1.0,cx=0.0):
+    """two tall soft strips left/right-behind: bright edge lines on the glass, volume on every cylinder"""
+    for sx_,col in ((-5.0,(1.0,0.92,0.8)),(5.2,(0.75,0.9,1.0))):
+        l=light('AREA',(cx+sx_,-1.5,3.0),1500*k,col,size=1.0); l.data.shape='RECTANGLE'; l.data.size=0.7; l.data.size_y=5.0; aim(l,(cx,0,2.0))
+    l=light('AREA',(cx+0.5,5.0,4.5),1800*k,(1.0,0.95,0.85),size=3.0); aim(l,(cx,0,2.0))     # back rim
 def sunblinds(k=1.0):
     """warm window sun through venetian blinds: sharp stripe shadows on the table and wall (blinds are invisible to the camera, shadows stay)"""
     l=bpy.data.lights.new("sun","SUN"); l.energy=3.2*k; l.color=(1.0,0.86,0.66); l.angle=math.radians(0.9)
@@ -90,10 +107,14 @@ def setdress():
     desk_props(cx=-1.0,cy=-1.0,skip=('phone','pencil','book','mug'))
     desk_props(cx=-0.3,cy=0.0,skip=('phone','mug','book','plant'))
     desk_props(cx=0.7,cy=0.2,skip=('phone','mug','pencil','plant'))
-    shelf(x=-5.5)
     PB=pm("cableK",(0.04,0.04,0.045),0.7,bumps=(('noise',300,0.3,None),))
-    tube("cabl",[(-2.9,0.9,0.05),(-3.4,2.2,0.04),(-3.0,4.0,0.04),(-3.2,5.3,0.9)],0.035,PB)
-    box("outlet",(-3.2,5.28,0.9),(0.5,0.05,0.5),pm("outletM",(0.9,0.88,0.82),0.6,bumps=(('noise',120,0.3,None),)),0.02)
+    tube("cabl",[(-2.9,0.9,0.05),(-3.5,2.0,0.04),(-3.9,3.6,0.04)],0.035,PB)
+    JG=bpy.data.materials.get("tubeG") or pm("tubeG",(0.95,0.99,1.0),0.03,trans=1.0,ior=1.5)
+    lathe_m("jar",[(0.0,0.42),(0.9,0.42),(0.95,0.3),(1.05,0.3)],JG,loc=(2.3,0.4,0.0),seg=48)
+    cyl((2.3,0.4,0.35),0.38,0.7,mat("tubeB4",(0.9,0.35,0.05),0.85,noise=0.5,nscale=300),seg=40)
+    cyl((2.3,0.4,1.1),0.33,0.12,pm("jarLid",(0.1,0.1,0.11),0.5,bumps=(('noise',300,0.4,None),)),seg=40)
+    cyl((1.25,-1.5,0.12),0.35,0.24,pm("tapeM",(0.5,0.42,0.22),0.8,bumps=(('noise',400,0.4,None),)),seg=36)
+    cyl((-0.2,-2.0,0.12),0.07,1.4,pm("screwY",(0.9,0.5,0.08),0.55,bumps=(('noise',200,0.4,None),)),rot=(0,math.radians(90),0.4),seg=14)
     # dust and fine scratches on the table: a few paper scraps
     PP=pm("scrap",(0.9,0.88,0.8),0.85,bumps=(('noise',200,0.5,None),))
     for i,(x,y,r) in enumerate(((1.5,-1.6,0.4),(-0.8,-1.9,1.2))): box("scr%d"%i,(x,y,0.01),(0.7,0.5,0.01),PP,0.0,rot=(0,0,r))
@@ -110,7 +131,7 @@ def trefoil(loc,r,rot=(math.radians(90),0,0)):
         sd=o.modifiers.new("s","SOLIDIFY"); sd.thickness=0.01
     c=cyl((0,0,0),r*0.16,0.02,K,seg=24); c.parent=bd
 def gas_cyl(loc,rz=0.0,H=3.4,R=0.55):
-    Y=mat("gasY",(0.95,0.72,0.04),0.45,noise=0.35,nscale=40)
+    Y=mat("gasY",(0.78,0.48,0.02),0.6,noise=0.8,nscale=60)
     lathe_m("gcyl",[(0.0,R*0.98),(0.06,R),(H*0.82,R),(H*0.92,R*0.7),(H*0.97,R*0.3),(H,R*0.25)],Y,loc=loc,seg=64)
     cap=mat("gasT2",(0.07,0.07,0.07),0.4,metal=1.0)
     cyl((loc[0],loc[1],loc[2]+H+0.1),0.1,0.22,cap,seg=24)
@@ -141,11 +162,11 @@ def tube_wall_grains(n,R,L,seed,zc,u,glowfun,Lz=2.8):
     return gs
 # ---------------- scenes ----------------
 if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the glass tube; the level rises
-    desk(w=40,dd=26); wall(); setdress(); sunblinds(1.0); lights(0.45,cx=0,cy=0); dim(0.8)
+    desk(w=40,dd=26); setdress(); sunblinds(0.65); lights(0.35,cx=0,cy=0); rimstrips(0.5); dim(0.8)
     lamp((-2.4,0.8,0),on=1.0,aimat=(0,0,2.0))
     base_stand((0,0,0)); fill=eo(U)*0.55+0.08
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=fill,glow=0.0,name="t1")
-    F=mat("tubeB2",(0.88,0.82,0.62),0.8,noise=0.5,nscale=120)
+    F=mat("tubeB2",(0.42,0.34,0.22),0.85,noise=0.7,nscale=160)
     lathe_m("funnel",[(0.0,0.05),(0.5,0.42),(1.2,0.8),(1.3,0.82),(1.25,0.82),(1.15,0.78),(0.45,0.38),(-0.02,0.0)],F,loc=(0,0,4.3),seg=48)
     cyl((0,0,4.3-0.35),0.05,0.5,F,seg=16)
     for k in range(70):
@@ -155,7 +176,7 @@ if SCN==1:     # a hand-held paper funnel pours orange phosphor powder into the 
     spoon((2.2,-0.8,0.0),rz=0.6,fill=0.8)
     cp=lerp((1.9,-8.2,3.2),(1.2,-7.0,3.0),eo(U)); camera(cp,(-0.6,0,2.4),lens=36,fstop=5.5)
 elif SCN==2:   # red lamp over the tube: glows; the lamp goes off, the tube keeps a short green glow, then fades
-    desk(w=40,dd=26); wall(); setdress(); sunblinds(1.0 if U<0.45 else 0.0)
+    desk(w=40,dd=26); setdress(); sunblinds(1.0 if U<0.45 else 0.0)
     on=1.0 if U<0.45 else 0.0; gl=0.0 if U<0.45 else (1.0-ss2((U-0.62)/0.38)*0.85 if U>0.62 else 1.0)
     lights(0.9*(1.0 if U<0.45 else 0.0)+0.0); dim(0.9 if U<0.45 else 0.04+0.05*(1-ss2((U-0.45)/0.2)))
     lamp((-1.9,0.9,0),on=on,aimat=(0,0,2.0))
@@ -165,7 +186,7 @@ elif SCN==2:   # red lamp over the tube: glows; the lamp goes off, the tube keep
         l=light('POINT',(0,-0.5,2.0),90*max(0.0,gl)*(0.6+0.4*ss2((U-0.45)/0.15)),(0.3,1.0,0.4),size=0.4)
     cp=lerp((1.2,-8.2,3.0),(0.9,-7.0,2.9),eo(U)); camera(cp,(-0.9,0,2.5),lens=32,fstop=6.0)
 elif SCN==3:   # yellow gas cylinder with the radioactive trefoil feeds tritium through a hose into the tube; the tube glows brighter
-    desk(w=40,dd=26); wall(); setdress(); sunblinds(0.7); lights(0.35); dim(0.3)
+    desk(w=40,dd=26); setdress(); sunblinds(0.7); lights(0.35); rimstrips(0.5); dim(0.3)
     gas_cyl((2.4,0.3,0.0),H=3.6)
     base_stand((-1.0,0,0)); gl=0.15+0.8*ss2(U)
     glass_tube((-1.0,0,0.4),H=3.6,R=0.36,fill=0.6,glow=gl,name="t3")
@@ -184,7 +205,7 @@ elif SCN in (4,5):   # macro inside the tube: orange powder balls, a blue tritiu
     def glowfun(i):
         ph=(U*(5.0 if steady else 2.5)+i*0.37)%1.0
         base=0.28 if steady else 0.0
-        return min(1.0,base+(0.5 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(3.0 if steady else 7.0)))*(1.0 if (i%5==0 or steady) else 0.0)
+        return min(1.0,base+(0.5 if steady else 1.0)*max(0.0,1.0-abs(ph-0.5)*(3.0 if steady else 7.0)))*(1.0 if ((i%5<2) if steady else (i%5==0)) else 0.0)
     gs=tube_wall_grains(5200,2.2,2.4,9,0.0,U,glowfun,Lz=4.0)          # dim phosphor bed far behind (out of focus)
     box("gwall",(0,2.45,0),(14,0.04,14),mat("tubeG2",(0.03,0.05,0.04),0.6),0.0)
     # foreground balls: orange powder balls with noise bump + slight sheen, at several depths; the ones hit by electrons light up green
@@ -200,7 +221,8 @@ elif SCN in (4,5):   # macro inside the tube: orange powder balls, a blue tritiu
     bx=wv(-1.8,1.8,(U*(1.3 if not steady else 2.6))%1.0); bz=0.9*math.sin(U*6.28*2)-0.2
     BM=pemit("atomBlue",(0.25,0.55,1.0),3.5)
     sph((bx,0.35,bz),(0.07,0.07,0.07),BM,32)
-    for q in range(1,9): sph((bx-q*0.07,0.35,bz+0.0),(0.07*(1-q/10),)*3,pemit("atomBt%d"%q,(0.2,0.45,1.0),3.5*(1-q/9)),16)
+    sph((bx-0.2,0.35,bz),(0.2,0.012,0.012),pemit("atomBt",(0.2,0.45,1.0),2.0),24)
+    sph((bx,0.35,bz),(0.1,0.1,0.1),pemit("atomHalo",(0.1,0.3,1.0),0.5),24)
     for i in range(10 if not steady else 22):
         ph=(U*(2.2 if not steady else 4.5)+i/(10 if not steady else 22))%1.0
         sx=rr.uniform(-1.4,1.4); sz=rr.uniform(-2.2,2.2); ex=sx+rr.uniform(-0.6,0.6); ez=sz+rr.uniform(-0.6,0.6)
@@ -208,7 +230,7 @@ elif SCN in (4,5):   # macro inside the tube: orange powder balls, a blue tritiu
     l=light('POINT',(0,1.5,0),(14 if not steady else 40),(0.25,1.0,0.4),size=0.3); l2=light('AREA',(-1.8,-0.6,1.8),220,(1.0,0.85,0.7),size=2.0); aim(l2,(0,1.2,0))
     cp=lerp((0.5,-1.6,0.35),(0.25,-1.0,0.2),eo(U)); camera(cp,(0,1.4,0.0),lens=40,fstop=4.5)
 elif SCN==6:   # the tube end is sealed in a flame: gas stays in
-    desk(w=40,dd=26); wall(); setdress(); sunblinds(0.3); lights(0.4); dim(0.2)
+    desk(w=40,dd=26); setdress(); sunblinds(0.3); lights(0.4); rimstrips(0.5,cx=0.5); dim(0.2)
     base_stand((0,0,0)); k=ss2(U*1.15)
     glass_tube((0,0,0.4),H=3.6,R=0.36,fill=0.6,glow=0.25+0.5*k,open_top=False,tip=k,name="t6")
     powder_grains((0.0,0.0,0.45),140,0.55,seed=2,size=0.035,zr=(0.0,0.08))
@@ -222,7 +244,7 @@ elif SCN==6:   # the tube end is sealed in a flame: gas stays in
     l=light('POINT',(0.5,-0.4,3.9),70,(1.0,0.5,0.2),size=0.3)
     cp=lerp((1.1,-6.8,4.1),(0.9,-5.4,3.9),eo(U)); camera(cp,(0.8,0,3.7),lens=34,fstop=6.0)
 elif SCN==7:   # dozens of tubes behind a plastic panel: the panel slides away, then back, tubes glowing
-    desk(w=40,dd=26); wall(); setdress(); sunblinds(0.35); lights(0.4); dim(0.18)
+    desk(w=40,dd=26); setdress(); sunblinds(0.35); lights(0.4); dim(0.18)
     G_=pm("tubeG3",(0.95,0.99,1.0),0.03,trans=1.0,ior=1.5)
     rows=5; cols=12
     for r_ in range(rows):
@@ -238,22 +260,22 @@ elif SCN==7:   # dozens of tubes behind a plastic panel: the panel slides away, 
     cp=lerp((-1.5,-7.6,2.6),(1.5,-7.2,2.5),eo(U)); camera(cp,(0.5,0,1.9),lens=38,fstop=6.0)
     light('POINT',(0.5,-1.5,2.0),50,(0.3,1.0,0.4),size=1.0)
 elif SCN==8:   # time passes: wall clock spins, the room lights die, the tube keeps glowing
-    desk(w=40,dd=26); wall(); k=1.0-ss2((U-0.2)/0.45); setdress(); sunblinds(max(0.0,k)); lights(max(0.0,k)*0.9); dim(0.05+0.8*k)
+    desk(w=40,dd=26); k=1.0-ss2((U-0.2)/0.45); setdress(); sunblinds(max(0.0,k)); lights(max(0.0,k)*0.9); dim(0.05+0.8*k)
     lamp((-3.0,1.4,0),on=max(0.0,k) if U<0.55 else 0.0,aimat=(0,0,2.0))
     base_stand((0.8,0,0)); glass_tube((0.8,0,0.4),H=3.6,R=0.36,fill=0.6,glow=0.85,name="t8")
     powder_grains((0.8,0.0,0.45),140,0.55,seed=2,size=0.035,zr=(0.0,0.08))
-    # clock on the wall
-    cx,cz=-0.6,5.8; Fc=mat("clockF",(0.93,0.9,0.82),0.5); lathe_m("clk",[(0.0,0.0),(0.0,1.6),(0.12,1.6),(0.12,1.5),(0.06,0.0)],Fc,loc=(cx,5.2,cz),rot=(math.radians(90),0,0),seg=48)
-    cyl((cx,5.1,cz),1.62,0.12,mat("clockR",(0.08,0.08,0.09),0.4),rot=(math.radians(90),0,0),seg=48)
-    cyl((cx,5.04,cz),1.5,0.04,Fc,rot=(math.radians(90),0,0),seg=48)
+    # desk alarm clock (hands race: time passes)
+    cx,cy=-1.6,1.0; Fc=mat("clockF",(0.93,0.9,0.82),0.6,noise=0.2,nscale=200)
+    cyl((cx,cy,0.82),0.86,0.46,pm("clockR",(0.3,0.04,0.03),0.65,bumps=(('noise',200,0.5,None),)),rot=(math.radians(90),0,0),seg=48)
+    for fx in (-0.5,0.5): cyl((cx+fx,cy,0.12),0.09,0.24,pm("clockFt",(0.5,0.5,0.52),0.45),seg=12)
+    cyl((cx,cy-0.24,0.82),0.74,0.04,Fc,rot=(math.radians(90),0,0),seg=48)
     for hh in range(12):
-        a=hh/12*2*math.pi; box("tk%d"%hh,(cx+1.3*math.sin(a),5.0,cz+1.3*math.cos(a)),(0.07,0.03,0.2),mat("clockK",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a,0))
+        a_=hh/12*2*math.pi; box("tk%d"%hh,(cx+0.62*math.sin(a_),cy-0.27,0.82+0.62*math.cos(a_)),(0.04,0.02,0.1),mat("clockK",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_,0))
     a_m=U*2*math.pi*6; a_h=U*2*math.pi*0.5
-    box("hm",(cx+0.55*math.sin(a_m),4.98,cz+0.55*math.cos(a_m)),(0.07,0.03,1.1),mat("clockK2",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_m,0))
-    box("hh",(cx+0.35*math.sin(a_h),4.98,cz+0.35*math.cos(a_h)),(0.1,0.03,0.7),mat("clockK3",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_h,0))
+    box("hm",(cx+0.28*math.sin(a_m),cy-0.28,0.82+0.28*math.cos(a_m)),(0.035,0.02,0.58),mat("clockK2",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_m,0))
+    box("hh",(cx+0.18*math.sin(a_h),cy-0.28,0.82+0.18*math.cos(a_h)),(0.05,0.02,0.36),mat("clockK3",(0.05,0.05,0.05),0.5),0.0,rot=(0,-a_h,0))
     l=light('POINT',(0.8,-0.6,2.2),150,(0.3,1.0,0.4),size=0.4)
-    digits('YEAR 2',(0.3,4.9,7.6),1.6,col=(1.0,0.95,0.85),rot=(math.radians(90),0,0),es=0.0)
-    cp=lerp((1.5,-8.2,3.4),(1.0,-7.2,3.3),eo(U)); camera(cp,(0.1,2.0,3.3),lens=34,fstop=6.0)
+    cp=lerp((1.2,-8.2,3.0),(0.8,-7.2,2.8),eo(U)); camera(cp,(-0.3,0.5,1.9),lens=34,fstop=6.0)
 elif SCN==9:   # dark room: the green exit sign (running man + arrow) glows, coloured cubes beside it catch the green
     desk(w=40,dd=26); wall(h=14); lights(0.0); dim(0.02,0.03)
     EW=emat("exitG",(0.05,0.75,0.12),1.9); WM=emat("exitW",(0.8,1.0,0.82),2.6)

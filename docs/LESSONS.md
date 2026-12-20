@@ -117,3 +117,7 @@
 - Result was plastic-smooth props and bare rooms. RULE per prop: matte material with wear (scratches, dust, edge wear, fingerprints), real-world size and a lived-in set (clutter, cables, shelves, floor texture), never a lone object in an empty room.
 - Macro scenes (atoms, electrons) were flat spheres. RULE: for any microscopic scene collect real reference imagery first, add depth layers, grain/crystal structure, caustics/glow falloff, shallow DOF.
 - Process bug: a Python slice-by-marker edit duplicated code and silently used stale definitions, so fixes did nothing for 3 rounds. RULE: after any scripted edit, grep that each def/marker exists once; debug rendering locally (pip install bpy==5.3.0 works here) instead of cycling GitHub runs.
+
+- (20.12, Levi, 2nd correction) "1:1" = keep the ORIGINAL'S IDEAS AND BEATS, not its literal look. Always use OUR fixed pine-green studio backdrop and OUR wooden desk full of props; never a new wall/table. I built a blue wall and a table of my own: a miss that checking against the skill's set rules before round 1 would have caught. Rule: first line of every scene file = our `backdrop()` + `desk()`; no new rooms.
+- Text on screen must be Hebrew and drawn in mux (PIL/RAQM), never English and never Blender fonts ("YEAR 2" was a miss). Rule: grep every scene for any Latin text before the first still.
+- Volume comes from light: tall soft rim strips beside glass, a back rim light, sun through blinds for shadows, exposure -1.0. Flat pastel = overlit.
