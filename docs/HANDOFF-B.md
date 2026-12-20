@@ -6,3 +6,9 @@ Rules: Hebrew replies to Levi only via send_message to session_01GfmpUSiKdxpL4u1
 ## Handshakes (rebuild needed, Levi: round 3 = worst yet)
 Levi 23:46: people look blocky, should be the approved human characters used in every video (repo levimtrenk-jpg/bunker3d humans/ per the other session's note - needs access); needs real photo references per shot; envelope text must be printed ink texture (decal), not floating; house/street/square/star scene far more detailed/realistic; more shots per line; self-review each still vs reference before sending.
 State: handshakes/scenes.py (round 3, blocky people helper person()), earth texture ok (US centered via lon+136 offset, auto ZROT). contact_r3.jpg committed. Script in handshakes/SCRIPT.md. Voice voice_v1.mp3 done. No sample/render yet.
+
+## Update 23:58 - Levi approved (via USiKdx) reading ONLY humans/ from bunker3d
+- Copied to film2/humans/ (code, tex, 8 mocap clips: 82_08 idle, 16_15 walk, 13_27 wave, 13_26 wave, 40_10 wait, 79_69 happy, 18_08 talk, 80_14 teach). Nothing else touched in bunker3d.
+- Character .blend files are NOT in git (too big): man.blend / woman.blend are in /home/user/film2-out/ (source: bunker3d branch humans-lib, `git show FETCH_HEAD:man.blend`; boy.blend, girl.blend also there). For GitHub renders the workflow must fetch them (public repo, anonymous) from branch humans-lib.
+- Tested: hload.load_character("man", lib="/home/user/film2-out") + hload.hold(rig,"humans/mocap/82_08.bvh",30) renders a realistic man in a gray jacket (Cycles, 4 s at 360x640 16 spl).
+- Next: rebuild handshakes scenes with real humans (person() -> hload), reference-driven houses/street/square/post office/red carpet/earth, envelope with ink-printed texture, then stills + captions. Send only when all pass.
