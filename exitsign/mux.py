@@ -50,7 +50,7 @@ def push(im,name,u):
     z0,z1=PUSH.get(name,(1.0,1.05)); z=z0+(z1-z0)*ss(u)
     big=im.resize((int(W*z),int(H*z)),Image.LANCZOS); x=int((W*z-W)/2); y=int((H*z-H)/2); return big.crop((x,y,x+W,y+H))
 # labels: (shot, from u, to u, text, colour, strike at u)
-LAB=[("pour",0.45,1.0,"אבקה",YEL,None),("lamp",0.55,1.0,"זוהר",YEL,None),("gas",0.30,0.95,"טריטיום",(255,255,255),None),
+LAB=[("pour2",0.35,1.0,"אבקה",YEL,None),("lamp",0.55,1.0,"זוהר",YEL,None),("gas",0.30,0.95,"טריטיום",(255,255,255),None),
      ("atoms",0.30,0.95,"אלקטרונים",YEL,None),("flash",0.15,0.9,"אור יציב",(255,255,255),None),("seal",0.25,0.95,"אטום",(255,255,255),None),
      ("panel",0.30,0.95,"עשרות",(255,255,255),None),("time",0.40,1.0,"אחרי שנתיים",YEL,None),("sign",0.30,1.0,"בלי חשמל",YEL,None)]
 G=[];cur=[]
