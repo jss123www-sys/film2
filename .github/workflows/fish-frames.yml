@@ -1,4 +1,4 @@
-name: fish-frames
+name: exitsign-frames
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ jobs:
       - run: |
           for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break; sleep 15; done
           pip install bpy==5.3.0 pillow numpy
-      - working-directory: fish
+      - working-directory: exitsign
         run: |
           mkdir -p out
           for k in $(seq 0 $(( ${{ inputs.count }} - 1 ))); do
@@ -49,6 +49,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: fr-${{ matrix.s }}
-          path: fish/out/*
+          path: exitsign/out/*
           retention-days: 3
           if-no-files-found: error
