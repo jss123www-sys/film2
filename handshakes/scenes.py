@@ -404,10 +404,14 @@ def person(loc,col,s=1.0,name="pp",rz=0.0,arm=0.0,skin=(0.78,0.56,0.42),hair=(0.
     return hand
 def pawn(loc,col,s=1.0,name="pawn",rz=0.0): return person(loc,col,s*0.95,name,rz)
 def diag(n,x0,y0,x1,y1,s=1.1,cols=None,rz0=0.0,sw=0.45,arm=0.0):
-    out=[]
+    out=[]; P=[]
     for i in range(n):
-        f=i/max(1,n-1); x=wv(x0,x1,f)+sw*math.sin(i*1.9); y=wv(y0,y1,f)
-        h=person((x,y,0.0),(cols or HC)[i%len(cols or HC)],s*0.95,"c%d"%i,rz=rz0,arm=arm); out.append((x,y,h))
+        f=i/max(1,n-1); P.append((wv(x0,x1,f)+sw*math.sin(i*1.9),wv(y0,y1,f)))
+    for i in range(n):
+        x,y=P[i]; j=i+1 if i<n-1 else i-1; dx,dy=P[j][0]-x,P[j][1]-y
+        rz=math.atan2(dx,-dy)+(0.0 if i<n-1 else math.pi)   # face the next person in the chain (last one turns back to the previous)
+        if os.environ.get("FACEOLD"): rz=rz0
+        h=person((x,y,0.0),(cols or HC)[i%len(cols or HC)],s*0.95,"c%d"%i,rz=rz,arm=arm); out.append((x,y,h))
     return out
 def world(col,es):
     nt=S.world.node_tree; nt.nodes["Background"].inputs[0].default_value=(*col,1); nt.nodes["Background"].inputs[1].default_value=es
