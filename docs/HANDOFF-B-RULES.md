@@ -40,3 +40,4 @@
 - Full spec now in film2: common/follow-card-v11/SPEC.md (copied from research/כרטיס-מעקב-חדש/follow-card-v11-FINAL.md), mockup v11-כרטיס-3-שלבים.jpg. Not readable from line B yet: get the file contents via the coordinator before implementing.
 - Summary: mid-video card like the real profile (Dan drawing with red "+", the.dan.studio, line "כל יום מסבירים פה משהו חדש."), no white line; flat single-colour red "תעקבו" button, no gloss, only a soft dark shadow below; narrator says the line then "תעקבו", button pressed on that word, turns flat grey "עוקב" with a check, two sounds, gone after ~1.5 s.
 - Use in handshakes and every next line B video (replaces common/follow_pop.py behaviour; checklist item 8).
+- END LINE (Levi 21.12 02:29): last second of every new video shows "עוד N סרטונים כאלה בפרופיל" (N = real profile video count at upload; main chat supplies N). Details in common/follow-card-v11/SPEC.md. Checklist item.

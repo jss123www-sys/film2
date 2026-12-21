@@ -38,3 +38,6 @@ Copied from the main project shared folder via the coordinator session. Replaces
 - Card once, at 35-50%; shared narration file; press lands on "תעקבו"; solid-colour button with only the soft shadow; real profile picture; text spelled exactly as above.
 - Profile picture not yet in film2: ask coordinator to send it encoded.
 - follow_line_v11.mp3 recorded 21.12 (eleven_v4, EILAI, one take, 2.88 s; T_tap = 2.16 s, words in common/follow_line_v11_words.json). Avatar still missing (common/follow-card-v11/avatar.jpg).
+
+## End line (Levi approved 21.12 02:29, every new video, both lines)
+- In the LAST second of every video, on screen (and in the caption/description): "עוד N סרטונים כאלה בפרופיל", N = the real number of videos on the profile at upload time. The main chat fills N when scheduling; render the line with a placeholder/parameter so N can be set at compose time. Uploaded videos stay as they are.
