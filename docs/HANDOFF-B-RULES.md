@@ -1,0 +1,31 @@
+# Line B - complete rules + state for a fresh session (21.12 ~00:05). READ THIS AND docs/HANDOFF-B.md, docs/LESSONS.md, docs/QUEUE-B-research.md FIRST.
+## Who/where
+- Channel the.dan.studio: Hebrew Blender-from-Python 3D explainer shorts. I am line B. Render ONLY in repo jss123www-sys/film2 (GitHub Actions), dev branch claude/great-clarke-h9jvqs. Never touch levimtrenk-jpg/bunker3d (line A) except the humans/ read Levi approved (done, copied to film2/humans/). No PR unless asked.
+- Talk to Levi ONLY via send_message to the live coordinator session (session_01GfmpUSiKdxpL4u12EL8bSt unless told otherwise), in HEBREW only. Message no other session. His words arrive as cited author="user" tags.
+- Commit trailers: Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com> + Claude-Session link.
+## Process
+- Approval ladder: script -> stills (one per scene + one contact sheet) -> 10 s sample (narration, captions, SFX, follow pop-up common/follow_pop.py) -> full render. While Levi is awake never advance without his explicit yes. No uploads by me (others upload). With each video supply English title + description (+manual/YouTube items) as text.
+- Max 2 videos at a time (one rendering, one in prep); up to 4 videos/day, 24/6 rendering, never idle. Fresh session per video (Levi approved 21.12). When queue ends propose topics (+3 hooks) from research files, avoiding line A topics.
+- Do NOT redo fish, vest, acne. Facts need 2+ sources.
+- One final file only (mp4 for all platforms).
+- Stills: only send after self-review of EVERY still against real photo references passes. Write the script line next to each still ONLY when Levi has not seen that script recently (not always).
+## Script rules
+- Story a 6th grader follows: introduce every name, explain each step, hook is answered in the video. Narration at NORMAL pace (SP=1.0), calmer camera moves, fewer/slower frame changes. Actions synced to the narration words (light on when it says shine, off exactly on the word, etc.).
+- Hebrew pronunciation: use niqqud in the TTS text for tricky words (e.g. שֶׁלֶט, זוֹהֵר); verify; no ears here, so have someone listen. Voice: ElevenLabs "EILAI - FRIENDLY" id 5ZuCTWWvxNUUVgzchR0n, model eleven_v4; speech result includes word timings (no STT); download needs the full signed fallback_download_url incl. response-content-disposition.
+## Look rules (Levi, repeatedly)
+- Realistic humans ALWAYS from humans/ (hload.load_character man/woman/boy/girl, mocap poses from humans/mocap), never blocky pawns. Photo reference per shot (real 1967 envelope, American suburban house, city square, post office, red carpet, Earth from space) and match shading/materials/micro-detail/real light.
+- Matte, worn, real materials; NO glossy/plastic/toy-smooth look; many props and details, depth, reflections, frames; no clipping (objects passing through people); text must be printed ON surfaces (texture/decal, ink on paper), never floating or shadowed objects; all on-screen text Hebrew drawn in mux (never English, never Blender text).
+- Home base: fixed pine-green studio backdrop + wooden desk full of props, but vary locations when the story needs it. More shots per script line where it helps (more frames/motion).
+- Parts that look separate must be one believable object/action (e.g. funnel spout enters the tube, powder pours from it).
+## Pipeline facts
+- film.py (EDL/shots from words json) -> scenes.py (bpy, SCN/CT) -> mux.py (captions, labels, SFX, loudness). 15 fps render, 30 fps compose. Local stills: cd <video>; F=<frame> RES=40 SMP=12 OUT=x.png python3 film.py. Run at most 2 renders in parallel (memory; humans are heavy). Montage helper was in scratchpad (mont.py: PIL horizontal montage).
+- GitHub render slot hack: exitsign workflows are copied OVER .github/workflows/fish-still/frames/compose.yml on the dev branch (new workflow files are not dispatchable until on main). For a new video, edit those YAMLs (working dir, files). Dispatch: gh api -X POST repos/jss123www-sys/film2/actions/workflows/fish-frames.yml/dispatches -f ref=claude/great-clarke-h9jvqs -f 'inputs[starts]=[0,10,..]' -f inputs[count]=10 -f inputs[res]=75 -f inputs[smp]=20; compose with inputs runs=<frames run id>, dur, branch. Fetch result branch: git fetch origin +refs/heads/<b>:refs/remotes/origin/<b>; raw link by commit SHA. Before merging the dev branch restore fish-* workflows (or push real ones to main only with permission).
+- Humans for GitHub renders: man.blend/woman.blend are not in git; fetch them in the workflow from bunker3d branch humans-lib (public, anonymous).
+- Blender 5.3 pitfalls: scene helper names in exitsign/scenes.py chain; sph() has no name arg; lerp tuples only (use wv for scalars); non-desk scenes call nodesk()+world(); earth texture needs lon+136 offset (see handshakes scenes).
+## Pre-send checklist
+1 script line synced to every visual beat; 2 realistic humans; 3 reference match per still; 4 no clipping, no floating text; 5 matte materials; 6 pronunciation (niqqud) ok; 7 hook answered; 8 follow pop-up present; 9 loudness -15 LUFS, TP<=-1.5, captions Hebrew; 10 English title/description ready; 11 frames count matches (no missing).
+## State
+- EXIT SIGN v3: re-voice committed (voice_v1.mp3 = niqqud take, old in *_old), film.py boundaries remapped, funnel/beam/halo done. Frames run 50696824897 (fish-frames.yml, 71 shards) was queued; when complete: dispatch fish-compose.yml runs=50696824897 dur=49 branch=exitsign-final3, fetch the branch, send exitsign.mp4 (+sheet) link to Levi with English text. Levi's note v2 was "almost perfect"; wanted more detail/frames/motion (partly done).
+- HANDSHAKES: REBUILD in progress, round 3 was judged worst. Real humans wired (handshakes/scenes.py real_person) but facing away from camera (fix: hmotion.hold_pose re-faces; rotate rig after hold). Still to do: ink-printed envelope texture, realistic house/street/square/post office/red carpet/earth with references, more shots per line, workflow fetch of human blends. Script approved (handshakes/SCRIPT.md), voice voice_v1.mp3 (67.4 s; Levi finds it long, question open).
+- Phone-charging script belongs to line A, not B.
+- Queue after: (3) atoms name IBM 1989, (4) manhole round, (5) sun disappears, (6) mirror flips, (7) hair straightening. docs/STATUS.md not yet updated.

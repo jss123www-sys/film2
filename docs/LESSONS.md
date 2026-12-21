@@ -134,3 +134,6 @@
 - Every still sent for approval is captioned with the exact script line it belongs to (Hebrew, on the contact sheet), so he can judge without knowing the script.
 - Levi's repeated complaint: scenes too basic/simple (plain window, circle moon, bare street). Every scene needs real detail and realism: frames, reflections, props, depth; people figures not toy pawns.
 - Moving elements (lines on a globe) must be built to move in the render (comets along arcs driven by the frame parameter), not static strokes; make the key location (America) face the camera.
+
+## 21.12 (line B) - Levi's quality complaints
+- Handshakes round 3 judged worst: blocky figures, floating shadowed envelope text, simple house. Always use humans/ characters, photo references per shot, printed-on text, matte real materials, more shots. Full list in docs/HANDOFF-B-RULES.md.
