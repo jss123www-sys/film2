@@ -59,3 +59,11 @@
 - PACING: a new shot about every 3-4 s (slightly faster than now, not overdone); every transition smooth and clear (match cut, push-in, cut on a word).
 - PINNED COMMENTS: rotate types (two-camp debate, confession, challenge, guess among 2-3 options, extra fact + question); log the type per video; never "comment X" and never trivia + generic question.
 - MUSIC TEST: line B's NEXT video only gets quiet background music: 15-20 dB under the voice, ducking under speech, never over key SFX, commercially safe license. Log as "ניסוי מוזיקה". All other videos stay without music. Compared to the median after 48 h. (Which video is "next" = the next line B video to render; confirm with the coordinator if handshakes or another.)
+
+## SOUND DESIGN (Levi approved 21.12 20:11) - CANCELS the music test and REPLACES the "3-6 SFX" count
+- NO background music in any video (music test cancelled).
+- Sound design at the "דגם" channel level, like a pro editor, not simple clicks: every visible action gets its own fitting, realistic sound (material, size, distance), layered when it helps; sounds change with the scene.
+- Volume follows the moment: quiet build, louder payoff, a beat of silence before the reveal.
+- Ambience that fits the place, never dead silence.
+- Transition sounds (whoosh, pop, riser, impact) only where they serve the cut, not a fixed list or count.
+- Master -14 LUFS, peak -1 dBTP stays.
