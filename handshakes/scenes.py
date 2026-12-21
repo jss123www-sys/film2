@@ -630,22 +630,27 @@ def post_set():
     l=light('AREA',(0,-2,6),700,(1.0,0.85,0.65),size=5.0); aim(l,(0,2.5,0.8))
     l=light('AREA',(0,3.0,5.0),500,(1.0,0.8,0.55),size=5.0); aim(l,(0,5.5,2.5))
 def wgrid(x,y,w,h,z0,rr,cols=4,rows=None):
-    L=emat("wlit",(1.0,0.8,0.45),2.6); D=pm("wdark",(0.05,0.07,0.12),0.2)
-    rows=rows or int(h/1.5)
+    """real windows: stone lintel+sill+frame, recessed glass (dark reflective or warm lit with curtain), mullions"""
+    L=emat("wlit",(1.0,0.74,0.4),0.9); D=pm("wdark",(0.05,0.07,0.1),0.06,coat=0.7); FR=pm("wfrm",(0.62,0.60,0.55),0.85,bumps=(('noise',300,0.4,None),)); CU=pm("wcur",(0.55,0.4,0.28),0.95,bumps=(('wave',500,0.7,'X'),))
+    rows=rows or int(h/1.5); cw=w/cols; rh=h/rows
     for r in range(rows):
         for c in range(cols):
-            wx=x-w/2+(c+0.5)*w/cols; wz=z0+(r+0.6)*h/rows
-            box("w",(wx,y,wz),(w/cols*0.55,0.06,h/rows*0.5),L if rr.random()<0.65 else D,0.0)
+            wx=x-w/2+(c+0.5)*cw; wz=z0+(r+0.6)*rh; ww=cw*0.5; wh=rh*0.52; lit=rr.random()<0.5
+            box("wf",(wx,y-0.01,wz),(ww+0.22,0.05,wh+0.22),FR,0.0)
+            box("wg",(wx,y-0.04,wz),(ww,0.02,wh),L if lit else D,0.0)
+            if lit: box("wc",(wx+rr.uniform(-0.1,0.1)*ww,y-0.06,wz+wh*0.12),(ww*0.5,0.01,wh*0.7),CU,0.0)
+            box("wm",(wx,y-0.065,wz),(0.045,0.03,wh),FR,0.0); box("wm2",(wx,y-0.065,wz+wh*0.1),(ww,0.03,0.04),FR,0.0)
+            box("ws",(wx,y-0.1,wz-wh/2-0.14),(ww+0.4,0.18,0.07),FR,0.0); box("wl",(wx,y-0.06,wz+wh/2+0.14),(ww+0.34,0.1,0.07),FR,0.0)
 def plaza():
     world((0.9,0.5,0.3),1.3); ground(120,90,10,(0.5,0.47,0.42),0.85,name="plz",z=-0.05,sc=100)
     for i in range(-20,20): box("sm",(i*2.2,10,0.001),(0.05,80,0.01),pm("seam",(0.32,0.3,0.28),0.9),0.0)
     rr=random.Random(2); BC=[(0.3,0.3,0.36),(0.45,0.36,0.3),(0.25,0.3,0.4),(0.5,0.48,0.44)]
     for i in range(-5,6):
         h=rr.uniform(10,26); w=5.0; yy=34+rr.uniform(-2,3)
-        box("bd",(i*5.6,yy,h/2),(w,4.5,h),pm("bdM%d"%(i%4),BC[i%4],0.85,bumps=(('noise',200,0.4,None),)),0.0); wgrid(i*5.6,yy-2.28,w,h,0.0,rr,4)
+        box("bd",(i*5.6,yy,h/2),(w,4.5,h),pm("bdM%d"%(i%4),BC[i%4],0.9,bumps=(('wave',60,0.6,'Z'),('wave',38,0.35,'X'),('noise',300,0.5,None))),0.0); wgrid(i*5.6,yy-2.28,w,h,0.0,rr,4)
         box("bdt",(i*5.6,yy,h+0.2),(w+0.3,4.8,0.4),pm("bdT",(0.2,0.2,0.22),0.8),0.0)
     for i in range(-3,4):
-        h=rr.uniform(3,5); box("bl",(i*8+3,19,h/2),(5.5,4,h),pm("blM%d"%(i%3),BC[(i+1)%4],0.85,bumps=(('noise',200,0.4,None),)),0.0); wgrid(i*8+3,16.98,5.5,h,0.0,rr,4,2)
+        h=rr.uniform(3,5); box("bl",(i*8+3,19,h/2),(5.5,4,h),pm("blM%d"%(i%3),BC[(i+1)%4],0.9,bumps=(('wave',60,0.6,'Z'),('wave',38,0.35,'X'),('noise',300,0.5,None))),0.0); wgrid(i*8+3,16.98,5.5,h,0.0,rr,4,2)
     BM=pm("fnt",(0.55,0.53,0.5),0.8,bumps=(('noise',100,0.5,None),)); cyl((3.0,7.0,0.18),1.8,0.36,BM,seg=40); cyl((3.0,7.0,0.3),1.55,0.2,pm("wtr",(0.2,0.4,0.55),0.05),seg=40)
     cyl((3.0,7.0,0.9),0.18,1.4,BM,seg=16); cyl((3.0,7.0,1.6),0.55,0.1,BM,seg=24)
     for i in range(34):
