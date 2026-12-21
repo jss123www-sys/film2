@@ -320,12 +320,26 @@ def pawn(loc,col,s=1.0,name="pawn",rz=0.0):
     prof=[(0,0.0),(0,0.32*s),(0.07*s,0.34*s),(0.17*s,0.26*s),(0.5*s,0.15*s),(0.6*s,0.22*s),(0.66*s,0.15*s),(0.74*s,0.13*s)]
     lathe_m(name,prof,M,loc=loc,rot=(0,0,rz),seg=28)
     sph((loc[0],loc[1],loc[2]+0.95*s),(0.21*s,0.21*s,0.21*s),M,20)
+_ENVM=[None]
+def env_paper():
+    """envelope paper with the name and stamp INK-PRINTED in the texture (env_tex.png), matte with fibre bump"""
+    if _ENVM[0] is None:
+        m=pm("envTex",(0.9,0.86,0.72),0.92,bumps=(('noise',900,0.35,None),('noise',120,0.15,None))); nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+        im=nt.nodes.new("ShaderNodeTexImage"); im.image=bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),"env_tex.png")); im.image.colorspace_settings.name="sRGB"
+        uv=nt.nodes.new("ShaderNodeUVMap"); nt.links.new(uv.outputs["UV"],im.inputs["Vector"]); nt.links.new(im.outputs["Color"],b.inputs["Base Color"])
+        _ENVM[0]=m
+    return _ENVM[0]
 def envelope(loc,rz=0.0,s=1.0,name="env",stamp=True,namebar=False,tilt=0.0):
     E=PM((0.93,0.9,0.78),"envP")
+    stamp=False
+    # decal plane with the ink-printed texture, lying 0.2 mm above the paper top, same transform as the body
+    R_=Euler((tilt,0,rz)).to_matrix(); hz=0.0155*s+0.0004*s
+    q=[R_@Vector((sx_*0.45*s,sy_*0.31*s,hz)) for sx_,sy_ in ((-1,-1),(1,-1),(1,1),(-1,1))]
+    me=bpy.data.meshes.new(name+"dec"); me.from_pydata([(loc[0]+v.x,loc[1]+v.y,loc[2]+v.z) for v in q],[],[(0,1,2,3)])
+    uvl=me.uv_layers.new(name="UVMap")
+    for li,uvp in zip(me.polygons[0].loop_indices,((0,0),(1,0),(1,1),(0,1))): uvl.data[li].uv=uvp
+    dob=bpy.data.objects.new(name+"dec",me); S.collection.objects.link(dob); dob.data.materials.append(env_paper())
     box(name,loc,(0.9*s,0.62*s,0.03*s),E,0.004,rot=(tilt,0,rz))
-    for sg in (1,-1):
-        ox,oy=-sg*0.225*s,0.155*s; ca,sa=math.cos(rz),math.sin(rz)
-        box(name+"f",(loc[0]+ox*ca-oy*sa,loc[1]+ox*sa+oy*ca,loc[2]+0.02*s),(0.546*s,0.012*s,0.012*s),PM((0.55,0.5,0.4),"envF"),0.0,rot=(tilt,0,rz-sg*math.radians(34.6)))
     if stamp: box(name+"s",(loc[0]+0.3*s*math.cos(rz),loc[1]+0.3*s*math.sin(rz),loc[2]+0.035*s),(0.14*s,0.17*s,0.01*s),PM((0.7,0.1,0.08),"stampR"),0.0,rot=(0,0,rz))
 def usmap(cx=0,cy=0,sc=1.0,z=0.0):
     pts=[(-4.0,1.2),(-3.9,2.0),(-3.2,2.3),(-1.5,2.4),(0,2.2),(1.5,2.3),(2.2,2.0),(3.0,2.3),(3.6,1.5),(3.9,0.4),(3.2,-0.6),(3.0,-1.6),(2.6,-2.2),(2.2,-1.4),(1.6,-0.9),(0.8,-1.2),(0.2,-2.0),(-0.4,-1.6),(-1.2,-1.9),(-2.0,-1.5),(-3.0,-1.4),(-3.6,-0.4),(-3.9,0.4)]
@@ -660,9 +674,7 @@ elif SCN==2:    # a man with a clipboard hands letters to people in cities over 
             sph((x,y+0.25,0.12),(0.05,0.05,0.07),pemit("pin%d"%i,(0.9,0.1,0.1),1.0),8)
     camera(lerp((-1.0,-4.2,7.8),(0.4,-3.4,7.6),eo(U)),(0.2,0.8,0.0),30,6.0)
 elif SCN==3:    # close-up of a letter: ONE handwritten name, nothing else (no address)
-    hset(); envelope((0,0.0,0.02),rz=0.0,s=2.4,stamp=True); P=pm("inkM",(0.05,0.05,0.12),0.5)
-    squig(-0.8,-0.05,0.08,24,1.0,P,"nm")
-    box("ul",(0.0,-0.22,0.066),(1.9,0.012,0.006),PM((0.5,0.5,0.55),"ulM"),0.0)
+    hset(); envelope((0,0.0,0.02),rz=0.0,s=2.4,stamp=True)
     camera(lerp((0.3,-4.8,6.0),(0.1,-3.9,5.2),eo(U)),(0.0,0.0,0.0),42,6.0)
 elif SCN==4:    # a real street: mailbox with a red X (not allowed to post); the man hands the letter to a friend instead
     nodesk(); street_set(); mailbox2(-0.6,4.6); redx((-0.6,3.65,1.6),0.5)
