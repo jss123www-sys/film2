@@ -44,3 +44,13 @@
 - FOLLOW CARD v11 IMPLEMENTED as common/follow_card_v11.py (FollowCard.apply(im,t), SFX, endline(im,t_left,N)); avatar common/follow-card-v11/avatar.png (copied from bunker3d commit 2cc7f12 with Levi's approval 21.12); line audio common/follow_line_v11.mp3 (T_TAP 2.16 s). Contact sheet: python3 common/follow_card_v11.py out.jpg. NOT yet wired into handshakes/mux.py (still follow_pop v6): needs film.py to pause the narration for the 2.88 s line at 35-50% and mux to mix the line + SFX + endline.
 - INSTAGRAM TRIAL VERSION (Levi 21.12 15:01, standing rule, every new video, starting with handshakes): besides the main video deliver a second file for Instagram with a DIFFERENT 2-3 s opening (other shot, other hook narration line, other cover); the rest identical; NEVER mirrored/flipped. Others upload both separately. Supply English title/description + cover for each. Pipeline: film.py/mux.py take an env OPENING=alt that swaps the first 2-3 s (shot + hook line + cover) and writes <name>_ig.mp4.
 - ASSET LIBRARY RULE (Levi 21.12 15:23, from the next video): a unified asset library is merged to main in repo anim-engine; follow its docs/LIBRARY.md section "חובה בכל סרטון": lock the library item versions each video uses, and send back to the library queue any item improved (objects, humans, textures, motion recipes). Only CC0 or own assets go in; CMU mocap is for videos only (never into the library). anim-engine is outside film2 scope: ask the coordinator for the section text before the next video.
+
+## NEW RULES from the next video (Levi approved 21.12 20:04; supersede older conflicting items, e.g. loudness)
+1. Setting: table + green backdrop ONLY for objects that sit on a table; places / inside things = full real-size world. Realism at least at the level of the "דגם" channel (analysis: Duet project files research/רמת-ריאליזם-מתחרה-21.12.md, outside film2: ask coordinator for the text).
+2. People = our realistic humans, never toy-like; hands with 5 fingers or no hand; same props across cuts, no morphing or artifacts.
+3. Calm pacing: hard cuts between scales, push-ins, match cuts, NO effect transitions.
+4. 3-6 SFX per video (whoosh/pop/riser/impact), light ambience, never dead silence; master -14 LUFS, peak -1 dBTP (replaces -15 LUFS / TP -1.5).
+5. Part labels: black pill, yellow frame, yellow text.
+6. Never the same topic twice with different numbers.
+7. YouTube title = a search question; cover = 3-word hook; specific hashtags; after posting, the biggest drop-off point is the next fix.
+- META-RULE (Levi): a rule (or skill text) must never stop me from doing something useful. If unsure, or something might help, ASK Levi (via the coordinator) instead of following the rule blindly or skipping the action.
