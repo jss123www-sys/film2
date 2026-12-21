@@ -37,3 +37,4 @@ Copied from the main project shared folder via the coordinator session. Replaces
 ## Gate before sending any video
 - Card once, at 35-50%; shared narration file; press lands on "תעקבו"; solid-colour button with only the soft shadow; real profile picture; text spelled exactly as above.
 - Profile picture not yet in film2: ask coordinator to send it encoded.
+- follow_line_v11.mp3 recorded 21.12 (eleven_v4, EILAI, one take, 2.88 s; T_tap = 2.16 s, words in common/follow_line_v11_words.json). Avatar still missing (common/follow-card-v11/avatar.jpg).
