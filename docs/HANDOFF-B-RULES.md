@@ -37,6 +37,6 @@
 - Still weak (not yet sent): red carpet scene (toy photographers, flat star, black upper backdrop), earth shot, plaza ground/sky, bg pawns, hydrant/trees, people still static idle poses (no handing gesture), nothing self-reviewed against real photo references. GitHub render needs the humans blends fetched in workflow.
 
 ## NEW FOLLOW CARD (Levi approved 21.12 02:20, replaces follow-button-v6; every new video in both lines; uploaded videos stay as is)
-- Spec lives in the main project shared folder (not in film2): research/כרטיס-מעקב-חדש/follow-card-v11-FINAL.md, mockup v11-כרטיס-3-שלבים.jpg. Not readable from line B yet: get the file contents via the coordinator before implementing.
+- Full spec now in film2: common/follow-card-v11/SPEC.md (copied from research/כרטיס-מעקב-חדש/follow-card-v11-FINAL.md), mockup v11-כרטיס-3-שלבים.jpg. Not readable from line B yet: get the file contents via the coordinator before implementing.
 - Summary: mid-video card like the real profile (Dan drawing with red "+", the.dan.studio, line "כל יום מסבירים פה משהו חדש."), no white line; flat single-colour red "תעקבו" button, no gloss, only a soft dark shadow below; narrator says the line then "תעקבו", button pressed on that word, turns flat grey "עוקב" with a check, two sounds, gone after ~1.5 s.
 - Use in handshakes and every next line B video (replaces common/follow_pop.py behaviour; checklist item 8).
