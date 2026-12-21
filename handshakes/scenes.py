@@ -438,22 +438,118 @@ def car(x,y,col,s=1.0):
 def lamppost(x,y,h=3.2):
     cyl((x,y,h/2),0.05,h,pm("lpP",(0.1,0.12,0.12),0.5),seg=8); sph((x,y,h+0.1),(0.22,0.22,0.22),emat("lpG",(1.0,0.85,0.55),5.0),12)
 def hydrant(x,y):
-    R=PM((0.7,0.08,0.06),"hyd"); cyl((x,y,0.3),0.14,0.6,R,seg=12); sph((x,y,0.62),(0.15,0.15,0.1),R,10); cyl((x,y,0.38),0.07,0.4,R,rot=(0,math.radians(90),0),seg=8)
+    R=worn("hyd",(0.62,0.07,0.05),0.55,chip=0.5,chipcol=(0.35,0.3,0.28),scale=30); cyl((x,y,0.3),0.14,0.6,R,seg=12); sph((x,y,0.62),(0.15,0.15,0.1),R,10); cyl((x,y,0.38),0.07,0.4,R,rot=(0,math.radians(90),0),seg=8)
 def clouds(seed=1):
     rr=random.Random(seed); C=emat("cld",(1.0,1.0,1.0),1.1)
     for i in range(7):
         cx=rr.uniform(-18,18); cz=rr.uniform(9,16)
         for k in range(5): sph((cx+k*1.4-3,40,cz+rr.uniform(-0.5,0.5)),(2.4,1.2,1.0),C,10)
+
+def house2(x,y,w,d,h,col,roof=(0.16,0.15,0.15),trim=(0.88,0.86,0.80),seed=1,door=(0.10,0.22,0.18)):
+    """front-gable American suburban house: real clapboard courses, shingled roof with fascia+gutter, 6-over-6 windows with shutters and curtains, porch with steps, railing, door lights, house number, doormat"""
+    rr=random.Random(seed); fy=y-d/2
+    WL=pm("hs2W%d"%seed,col,0.88,bumps=(('noise',400,0.3,None),('noise',60,0.25,None)))
+    TR=pm("hs2T%d"%seed,trim,0.8,bumps=(('noise',300,0.25,None),))
+    SH=pm("hs2S%d"%seed,tuple(c*0.55 for c in col),0.85,bumps=(('wave',260,0.5,'Z'),))
+    FD=pm("hs2F",(0.50,0.49,0.47),0.95,bumps=(('voro',22,0.8,None),('noise',300,0.5,None)))
+    GLs=pm("hs2G",(0.05,0.07,0.1),0.06,coat=0.6)
+    box("hs2",(x,y,h/2),(w,d,h),WL,0.0)
+    box("fnd",(x,y,0.12),(w+0.1,d+0.1,0.26),FD,0.0)
+    n=int(h/0.155)
+    for i in range(1,n): box("cl",(x,fy-0.018,0.26+i*0.155),(w+0.04,0.045,0.03),SH,0.0)          # shadow line under every board = clapboard courses
+    for sx in (-1,1): box("cnr",(x+sx*(w/2+0.02),fy,h/2),(0.1,0.1,h),TR,0.0)
+    # roof (front gable, ridge along y) with shingle courses
+    RM=pm("hs2R%d"%seed,roof,0.95,bumps=(('wave',170,0.9,'Z'),('noise',700,0.7,None),('voro',140,0.4,None)))
+    prism((x,y,h),w*1.12,d*1.1,h*0.5,RM)
+    for sx in (-1,1): box("fas",(x+sx*w*0.56,y,h+h*0.02),(0.06,d*1.12,0.09),TR,0.0,rot=(0,sx*math.atan2(h*0.5,w*0.56)*-1,0))
+    # gable: louvre vent + trim
+    box("gvt",(x,fy-0.03,h+h*0.17),(w*0.2,0.04,h*0.2),TR,0.01)
+    for k in range(5): box("gvl",(x,fy-0.06,h+h*0.09+k*h*0.035),(w*0.17,0.03,0.025),SH,0.0)
+    # chimney (brick)
+    BR=pm("brk2",(0.45,0.20,0.15),0.95,bumps=(('voro',60,0.9,None),('noise',300,0.5,None)))
+    box("chim",(x+w*0.3,y+d*0.2,h*1.35),(0.42,0.42,h*0.55),BR,0.0); box("chc",(x+w*0.3,y+d*0.2,h*1.63),(0.5,0.5,0.06),FD,0.0)
+    # windows
+    CUR=pm("hs2cur",(0.8,0.74,0.62),0.95,bumps=(('wave',400,0.6,'X'),))
+    for i in (-1,1):
+        wx=x+i*w*0.3; wz=h*0.6; ww=w*0.17; wh=h*0.36
+        box("wfr",(wx,fy-0.03,wz),(ww+0.16,0.05,wh+0.16),TR,0.01); box("wgl",(wx,fy-0.045,wz),(ww,0.02,wh),GLs,0.0)
+        box("win_in",(wx,fy+0.1,wz),(ww,0.01,wh),CUR,0.0)
+        for k in range(1,3): box("wmv",(wx-ww/2+k*ww/3,fy-0.06,wz),(0.025,0.03,wh),TR,0.0)
+        for k in range(1,6): box("wmh",(wx,fy-0.06,wz-wh/2+k*wh/6),(ww,0.03,0.022),TR,0.0)
+        box("wsl",(wx,fy-0.1,wz-wh/2-0.1),(ww+0.28,0.14,0.05),TR,0.0)
+        for sx in (-1,1):
+            box("shu",(wx+sx*(ww/2+0.2),fy-0.04,wz),(0.16,0.035,wh+0.12),pm("hs2sh",(0.10,0.20,0.17),0.85,bumps=(('wave',500,0.8,'Z'),)),0.0)
+    # porch: deck, steps, posts, roof, railing
+    WD=pm("hs2wd",(0.55,0.52,0.47),0.92,bumps=(('wave',90,0.6,'Y'),('noise',400,0.6,None)))
+    pw=w*0.38
+    box("pdk",(x,fy-0.55,0.3),(pw,1.0,0.1),WD,0.0)
+    for k in range(3): box("stp",(x,fy-1.2-k*0.25,0.08+(2-k)*0.09),(pw*0.55,0.28,0.18),FD,0.0)
+    for sx in (-1,1):
+        box("ppo",(x+sx*pw*0.47,fy-0.95,1.15),(0.09,0.09,1.7),TR,0.0)
+        for k in range(8): box("bal",(x+sx*pw*0.47-sx*(k+1)*pw*0.088*0.9*(1 if sx>0 else 1),fy-1.0,0.65),(0.03,0.03,0.55),TR,0.0) if False else None
+    box("prf2",(x,fy-0.6,h*0.62+0.12),(pw+0.3,1.3,0.06),pm("hs2pr",roof,0.95,bumps=(('wave',170,0.7,'Z'),)),0.0,rot=(math.radians(-8),0,0))
+    for sx in (-1,1):
+        for k in range(1,6): box("bal",(x+sx*pw*0.47*(1-k*0.0),fy-1.0+(k-3)*0.0,0.6),(0.03,0.03,0.5),TR,0.0) if False else None
+    for k in range(7):
+        bx=x-pw*0.47+k*(pw*0.94)/6
+        if abs(bx-x)>pw*0.26: box("bal",(bx,fy-1.02,0.66),(0.035,0.035,0.5),TR,0.0)
+    box("rail",(x-pw*0.37,fy-1.02,0.93),(pw*0.24,0.06,0.05),TR,0.0); box("rail",(x+pw*0.37,fy-1.02,0.93),(pw*0.24,0.06,0.05),TR,0.0)
+    # front door with lights, frame, number, doormat, porch lamp
+    DR=pm("hs2dr%d"%seed,door,0.55,coat=0.2,bumps=(('wave',300,0.4,'Z'),('noise',500,0.3,None)))
+    box("dfr",(x,fy-0.02,0.35+h*0.2),(w*0.16,0.06,h*0.42),TR,0.01); box("dr",(x,fy-0.05,0.35+h*0.2),(w*0.12,0.04,h*0.38),DR,0.01)
+    for k in range(3): box("dlt",(x,fy-0.075,0.35+h*0.33+k*0.17),(w*0.07,0.02,0.12),GLs,0.0)
+    box("dkn",(x+w*0.04,fy-0.085,0.35+h*0.2),(0.04,0.04,0.04),worn("brass",(0.55,0.42,0.18),0.35,metal=0.9),0.0)
+    box("mat",(x,fy-0.45,0.355),(w*0.14,0.2,0.02),pm("mat",(0.25,0.16,0.09),1.0,bumps=(('noise',900,0.9,None),)),0.0)
+    box("lamp",(x+w*0.12,fy-0.05,0.35+h*0.33),(0.07,0.07,0.16),emat("plamp",(1.0,0.8,0.45),1.3),0.0)
+    # garage-less side: porch is main; shrubs along foundation (lumpy, noise-displaced look)
+    BU=pm("bush2",(0.07,0.24,0.07),0.95,bumps=(('noise',45,0.9,None),('noise',400,0.7,None)))
+    for i in range(-3,4):
+        if abs(i)<=1: continue
+        r=rr.uniform(0.2,0.34)
+        for k in range(3): sph((x+i*w*0.14+rr.uniform(-0.1,0.1),fy-0.35+rr.uniform(-0.1,0.1),0.18+k*0.07),(r,r*0.9,r*0.8),BU,8)
+    MU=pm("mulch",(0.16,0.09,0.05),1.0,bumps=(('noise',700,1.0,None),))
+    box("mul",(x,fy-0.35,0.03),(w*1.0,0.7,0.05),MU,0.0)
+def tree2(x,y,s=1.0,seed=1,col=(0.09,0.30,0.08)):
+    rr=random.Random(seed)
+    cyl((x,y,0.9*s),0.14*s,1.8*s,pm("trk2",(0.20,0.14,0.09),0.97,bumps=(('noise',90,0.9,None),('wave',140,0.8,'Z'),('noise',500,0.6,None))),seg=10)
+    LM=pm("lv2_%d"%seed,col,0.92,bumps=(('noise',35,1.0,None),('noise',260,0.9,None),('voro',120,0.5,None)))
+    for i in range(16):
+        a=rr.uniform(0,6.28); r_=rr.uniform(0.0,0.85)*s; zz=rr.uniform(1.7,3.1)*s; q=rr.uniform(0.38,0.62)*s
+        sph((x+math.cos(a)*r_,y+math.sin(a)*r_*0.8,zz),(q,q,q*0.85),LM,8)
+def mailbox2(x,y,rz=0.0):
+    """US curbside mailbox: wooden post, black rounded-top steel box, red flag"""
+    K=pm("mbpost",(0.30,0.22,0.14),0.95,bumps=(('wave',120,0.7,'Z'),('noise',400,0.6,None)))
+    MB=worn("mbx2",(0.045,0.045,0.05),0.4,metal=0.5)
+    box("mbp",(x,y,0.65),(0.12,0.12,1.3),K,0.01); box("mbarm",(x,y-0.3,1.25),(0.1,0.7,0.07),K,0.0)
+    box("mbb",(x,y-0.45,1.52),(0.42,0.85,0.34),MB,0.02)
+    cyl((x,y-0.45,1.69),0.21,0.85,MB,rot=(math.radians(90),0,0),seg=24)
+    box("mbd",(x,y-0.88,1.55),(0.36,0.02,0.34),worn("mbd2",(0.03,0.03,0.035),0.35,metal=0.6),0.0)
+    box("mbfl",(x+0.23,y-0.55,1.62),(0.03,0.04,0.34),PM((0.8,0.09,0.06),"flag"),0.0); box("mbfl2",(x+0.23,y-0.66,1.78),(0.03,0.2,0.1),PM((0.8,0.09,0.06),"flag"),0.0)
+
+def grass_patch(cx,cy,w,d,count=60000,L=0.09,seed=1):
+    """real hair-particle grass blades (Cycles strands) over a lawn patch"""
+    GM=pm("grassB",(0.10,0.33,0.06),0.85,bumps=(('noise',600,0.3,None),))
+    me=bpy.data.meshes.new("gb"); me.from_pydata([(cx-w/2,cy-d/2,0.06),(cx+w/2,cy-d/2,0.06),(cx+w/2,cy+d/2,0.06),(cx-w/2,cy+d/2,0.06)],[],[(0,1,2,3)])
+    o=bpy.data.objects.new("grassbase",me); bpy.context.scene.collection.objects.link(o); o.data.materials.append(GM)
+    ps=o.modifiers.new("g","PARTICLE_SYSTEM"); st=ps.particle_system.settings
+    st.type="HAIR"; st.count=count; st.hair_length=L; st.use_advanced_hair=False; ps.particle_system.seed=seed;
+    st.render_type='PATH'; st.display_step=1; st.render_step=1; st.child_type='NONE'
+    st.use_modifier_stack=False; st.material=1
+    try: st.hair_step=2
+    except Exception: pass
+    st.normal_factor=L/4; st.brownian_factor=0.0; st.use_clump_noise=False
+    return o
 def street_set():
     world((0.45,0.68,1.0),2.6)
-    ground(90,6,0.0,(0.10,0.10,0.11),0.9,name="road"); ground(90,1.9,3.5,(0.6,0.58,0.54),0.85,name="walk",z=0.0,sc=120)
+    ground(90,6,0.0,(0.10,0.10,0.11),0.9,name="road"); ground(90,1.9,3.5,(0.62,0.60,0.56),0.9,name="walk",z=0.02,sc=120,bump=0.7)
+    for xj in range(-30,30,2): box("jt",(xj*0.8,3.5,0.075),(0.025,1.9,0.01),PM((0.25,0.25,0.24),"jtM"),0.0)
     box("curb",(0,2.5,0.04),(90,0.18,0.12),PM((0.7,0.68,0.64),"curbM"),0.0)
-    ground(90,6,7.0,(0.18,0.42,0.15),0.95,name="lawn",z=0.0,sc=60,bump=0.9)
+    ground(90,6,7.0,(0.13,0.30,0.08),0.95,name="lawn",z=0.03,sc=60,bump=0.9); grass_patch(1.5,5.6,16,3.2,count=int(os.environ.get("GRASSN","120000")),L=0.11)
     for x in range(-40,40,3): box("rl",(x,-0.2,0.012),(1.3,0.12,0.01),pm("rlM",(0.9,0.85,0.4),0.8),0.0)
     for k in range(7): box("cw",(-6.5+k*0.5,0.9,0.012),(0.28,3.2,0.01),PM((0.9,0.9,0.88),"cwM"),0.0)
     rr=random.Random(4); cols=[(0.85,0.75,0.6),(0.62,0.35,0.3),(0.5,0.62,0.74),(0.9,0.88,0.8),(0.45,0.6,0.5)]
-    for i,x in enumerate(range(-11,13,6)): house(x+rr.uniform(-0.3,0.3),10.5,4.2,3.4,3.0+rr.random()*0.6,cols[i%5],roof=[(0.3,0.12,0.1),(0.25,0.28,0.35),(0.35,0.25,0.15)][i%3])
-    for x in (-9,-3,3,9): tree(x+1.5,7.2,1.6)
+    for i,x in enumerate(range(-11,13,6)): house2(x+rr.uniform(-0.3,0.3),10.5,4.2,3.4,3.0+rr.random()*0.6,cols[i%5],roof=[(0.17,0.15,0.14),(0.14,0.16,0.19),(0.2,0.16,0.12)][i%3],seed=i+1)
+    for j,x in enumerate((-12,-7,8.5,12.5)): tree2(x,8.2,1.6,seed=j+3)
     car(4.5,1.3,(0.7,0.08,0.08)); car(-5.5,-1.2,(0.15,0.3,0.55),1.0)
     lamppost(3.5,3.3); lamppost(-8,3.3); hydrant(2.0,3.1)
     for hx,hz,hs in ((-30,60,14),(10,70,18),(35,60,12)): sph((hx,hz,-2),(hs*2,hs,hs*0.6),pm("hill%d"%hx,(0.25,0.4,0.25),0.95),12)
@@ -569,7 +665,7 @@ elif SCN==3:    # close-up of a letter: ONE handwritten name, nothing else (no a
     box("ul",(0.0,-0.22,0.066),(1.9,0.012,0.006),PM((0.5,0.5,0.55),"ulM"),0.0)
     camera(lerp((0.3,-4.8,6.0),(0.1,-3.9,5.2),eo(U)),(0.0,0.0,0.0),42,6.0)
 elif SCN==4:    # a real street: mailbox with a red X (not allowed to post); the man hands the letter to a friend instead
-    nodesk(); street_set(); mailbox(-0.6,4.0); redx((-0.6,3.3,1.4),0.7)
+    nodesk(); street_set(); mailbox2(-0.6,4.6); redx((-0.6,3.65,1.6),0.5)
     k=eo(min(1.0,max(0.0,(U-0.3)/0.5)))
     h1=person((1.2,3.2,0.0),HC[0],1.0,"me",rz=-1.3,arm=0.9+0.1*k); person((2.9,3.3,0.0),HC[1],1.0,"fr",rz=1.6,arm=0.5*k,arm2=0.0)
     envelope((wv(1.5,2.5,k),3.0,1.35+0.1*math.sin(k*3.14)),rz=0.3,s=0.4,name="ep")
