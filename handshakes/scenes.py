@@ -384,7 +384,7 @@ def real_person(loc,s,rz,name):
     hmotion.apply_bvh(rig,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","humans","mocap",clip+".bvh"),frame_start=1,src_start=fr,src_end=fr,in_place=True,yaw=math.degrees(rz))
     return (loc[0],loc[1],loc[2]+1.1*s)
 def person(loc,col,s=1.0,name="pp",rz=0.0,arm=0.0,skin=(0.78,0.56,0.42),hair=(0.1,0.07,0.05),pants=(0.12,0.14,0.22),shades=False,arm2=0.0):
-    if os.environ.get("REAL","1")=="1" and s>=0.9 and not name.startswith(("bg","d","sp")):
+    if os.environ.get("REAL","1")=="1" and s>=0.9 and not name.startswith(("bg","d","sp")) and _REAL["n"]<int(os.environ.get("REALMAX","5")):
         return real_person(loc,s,rz,name)
     x,y,z=loc; c,sn=math.cos(rz),math.sin(rz)
     def at(dx,dy,dz): return (x+(dx*c-dy*sn)*s, y+(dx*sn+dy*c)*s, z+dz*s)
