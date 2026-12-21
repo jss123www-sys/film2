@@ -67,3 +67,9 @@
 - Ambience that fits the place, never dead silence.
 - Transition sounds (whoosh, pop, riser, impact) only where they serve the cut, not a fixed list or count.
 - Master -14 LUFS, peak -1 dBTP stays.
+
+## Handshakes stills round 4 (22.12 ~01:45 IL) - NOT sent, self-review FAILED on several
+- film.py now splits shots into ~3.5 s sub-shots (LIST=1 prints STILLS frames, 19 total); scenes.py camera() wrapper orbits per VAR env (VAR/NV set by film.py). Local render of all 19 at RES60 SMP24 took ~10 min with 2 parallel (memory limit: 3 parallel gets OOM-killed). contact_r4_a.jpg / contact_r4_b.jpg.
+- PASS-ish: desk envelope shots (1-3), street (house/grass/human), plaza buildings, post office.
+- FAIL (toy look, violates rules): USA map shot (toy pawns), growth rings (pawn blobs/dots), red carpet (toy photographers, flat star, black backdrop), earth (flat cartoon texture, no photo reference), network (abstract dots - acceptable as infographic? ask Levi), plaza far people are pawns, humans all static idle poses (no handing gesture).
+- TODO next: replace pawns with real humans (cap REALMAX memory: use fewer, farther, or instance meshes), realistic red-carpet set (backdrop, photographers as humans with cameras), earth with real texture/atmosphere, handing gesture poses (mocap), then re-review each still vs references, then send sheet.

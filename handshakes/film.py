@@ -35,8 +35,14 @@ def shot_of(F):
 if __name__=="__main__":
     if os.environ.get("LIST"):
         for i,(n,d,sc) in enumerate(SHOTS): print(i,n,sc,round(d,2),START[i],NFR[i])
-        print("TOTAL",TOTAL,round(TOTAL/RFPS,2),"pop at",round(POP_AT,2)); raise SystemExit
+        print("TOTAL",TOTAL,round(TOTAL/RFPS,2),"pop at",round(POP_AT,2))
+        fs=[]
+        for i,(n,d,sc) in enumerate(SHOTS):
+            nv=max(1,round(d/3.5))
+            for k in range(nv): fs.append(START[i]+int((k+0.5)/nv*(NFR[i]-1)))
+        print("STILLS",len(fs),",".join(map(str,fs))); raise SystemExit
     F=int(os.environ.get("F","0")); i,(name,D,scn),u=shot_of(F)
+    NV=max(1,round(D/3.5)); os.environ["NV"]=str(NV); os.environ["VAR"]=str(min(NV-1,int(u*NV)))
     te=RA[i]+(F-START[i])/RFPS*SP
     os.environ["SCN"]=str(scn); os.environ["CT"]=f"{u:.4f}"; os.environ["TV"]=f"{V(te):.3f}"
     runpy.run_path(os.path.join(HERE,"scenes.py"),run_name="__main__")

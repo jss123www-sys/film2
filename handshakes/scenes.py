@@ -309,6 +309,16 @@ def pour_set(f0,f1,U_,cam):
 
 # ======================= handshakes =======================
 PC={}
+_cam0=camera
+_VARS=[(0,1.0,0.0),(26,0.82,0.15),(-24,1.12,0.25),(12,0.62,-0.05),(-38,0.9,0.35),(40,1.2,0.4)]
+def camera(loc,tgt,lens=35,fstop=4.0,focus=None):
+    """multi-angle coverage: VAR picks an orbit/dolly variant around the target (new shot every ~3.5 s, same action)"""
+    k=int(os.environ.get("VAR","0"))
+    if k>0:
+        yaw,ds,dz=_VARS[k%len(_VARS)]; L=Vector(loc); T=Vector(tgt); v=L-T
+        v=Matrix.Rotation(math.radians(yaw),3,'Z')@v; v*=ds; v.z+=dz*v.length*0.35
+        loc=T+v
+    return _cam0(loc,tgt,lens,fstop,focus)
 def PM(col,name="pw"):
     k=(name,col)
     if k not in PC: PC[k]=pm("%s%d"%(name,len(PC)),tuple(c*0.9 for c in col),0.88,bumps=(('noise',700,0.35,None),('noise',3000,0.3,None)))
