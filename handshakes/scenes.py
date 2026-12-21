@@ -604,6 +604,16 @@ def usmap2(cx,cy,sc,z=0.0):
     bmesh.ops.translate(bm,vec=(0,0,0.07),verts=vv); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     me=bpy.data.meshes.new("us2"); bm.to_mesh(me); bm.free(); ob=bpy.data.objects.new("us2",me); S.collection.objects.link(ob)
     ob.data.materials.append(pm("us2M",(0.78,0.7,0.45),0.9,bumps=(('noise',150,0.5,None),('noise',1200,0.5,None)))); return pr
+
+def tex_plane(name,cx,cy,cz,w,h,png,rough=0.9,facing=-1):
+    """flat decal/poster with an image texture (printed on the surface), plane facing -Y (facing=-1) in the XZ plane at y=cy"""
+    m=pm(name+"M",(1,1,1),rough,bumps=(('noise',500,0.25,None),)); nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    im=nt.nodes.new("ShaderNodeTexImage"); im.image=bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),png))
+    uv=nt.nodes.new("ShaderNodeUVMap"); nt.links.new(uv.outputs["UV"],im.inputs["Vector"]); nt.links.new(im.outputs["Color"],b.inputs["Base Color"])
+    me=bpy.data.meshes.new(name); me.from_pydata([(cx-w/2,cy,cz-h/2),(cx+w/2,cy,cz-h/2),(cx+w/2,cy,cz+h/2),(cx-w/2,cy,cz+h/2)],[],[(0,1,2,3)] if facing<0 else [(3,2,1,0)])
+    uvl=me.uv_layers.new(name="UVMap")
+    for li,uvp in zip(me.polygons[0].loop_indices,((0,0),(1,0),(1,1),(0,1)) if facing<0 else ((0,1),(1,1),(1,0),(0,0))): uvl.data[li].uv=uvp
+    o=bpy.data.objects.new(name,me); S.collection.objects.link(o); o.data.materials.append(m); return o
 def post_set():
     world((0.08,0.06,0.05),0.4)
     ground(40,40,0,(0.35,0.22,0.12),0.5,name="pfl",z=-0.05,sc=60)
@@ -626,7 +636,17 @@ def post_set():
     SB=pm("sack",(0.5,0.42,0.28),0.95,bumps=(('noise',60,0.9,None),('noise',500,0.6,None)))
     for i,(x,y) in enumerate(((-4.2,3.6),(-3.4,4.1),(4.0,3.4),(4.8,4.0),(-4.8,2.4))): sph((x,y,0.45),(0.55,0.45,0.5),SB,12)
     box("scl",(2.8,1.5,1.2),(0.5,0.4,0.25),pm("scaleM",(0.6,0.6,0.62),0.4),0.02); cyl((2.8,1.5,1.45),0.22,0.06,pm("scaleD",(0.9,0.9,0.9),0.4),seg=16)
-    for x in (-3.2,3.2): box("win",(x,5.9,3.4),(1.4,0.05,2.0),emat("winL",(1.0,0.9,0.7),2.2),0.0)
+    FRW=pm("pwfr",(0.35,0.2,0.1),0.6,bumps=(('wave',90,0.5,'Z'),)); GW=emat("winL",(0.85,0.9,1.0),0.55)
+    for x in (-6.0,6.0):
+        box("win",(x,6.3,3.4),(1.3,0.05,2.2),GW,0.0); box("wfv",(x,6.27,3.4),(0.07,0.06,2.3),FRW,0.0); box("wfh",(x,6.27,3.4),(1.4,0.06,0.07),FRW,0.0)
+        for sx_ in (-1,1): box("wfs",(x+sx_*0.68,6.27,3.4),(0.09,0.07,2.35),FRW,0.0)
+        box("wft",(x,6.27,4.55),(1.45,0.07,0.09),FRW,0.0); box("wfb",(x,6.27,2.25),(1.5,0.12,0.09),FRW,0.0)
+    tex_plane("flag",0.0,6.3,4.5,1.6,0.85,"flag_tex.png",rough=0.95) if False else None
+    tex_plane("flag",5.3,6.3,3.3,1.9,1.0,"flag_tex.png",rough=0.95)
+    for x in (-2.0,2.0):   # pendant lamps with warm glass shades
+        cyl((x,2.5,5.7),0.015,0.9,pm("cord",(0.05,0.05,0.05),0.5),seg=6); sph((x,2.5,5.15),(0.28,0.28,0.22),emat("pend",(1.0,0.82,0.55),3.0),12)
+    for k in range(13): cyl((-3.6+k*0.6,0.85,1.35),0.012,0.35,BR,seg=6)    # teller grille bars on the counter
+    box("grl",(0,0.85,1.7),(7.4,0.04,0.04),BR,0.0)
     l=light('AREA',(0,-2,6),700,(1.0,0.85,0.65),size=5.0); aim(l,(0,2.5,0.8))
     l=light('AREA',(0,3.0,5.0),500,(1.0,0.8,0.55),size=5.0); aim(l,(0,5.5,2.5))
 def wgrid(x,y,w,h,z0,rr,cols=4,rows=None):
