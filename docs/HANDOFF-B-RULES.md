@@ -54,3 +54,8 @@
 6. Never the same topic twice with different numbers.
 7. YouTube title = a search question; cover = 3-word hook; specific hashtags; after posting, the biggest drop-off point is the next fix.
 - META-RULE (Levi): a rule (or skill text) must never stop me from doing something useful. If unsure, or something might help, ASK Levi (via the coordinator) instead of following the rule blindly or skipping the action.
+
+## More rules (Levi approved 21.12 20:11; pacing item refines rule 3 above)
+- PACING: a new shot about every 3-4 s (slightly faster than now, not overdone); every transition smooth and clear (match cut, push-in, cut on a word).
+- PINNED COMMENTS: rotate types (two-camp debate, confession, challenge, guess among 2-3 options, extra fact + question); log the type per video; never "comment X" and never trivia + generic question.
+- MUSIC TEST: line B's NEXT video only gets quiet background music: 15-20 dB under the voice, ducking under speech, never over key SFX, commercially safe license. Log as "ניסוי מוזיקה". All other videos stay without music. Compared to the median after 48 h. (Which video is "next" = the next line B video to render; confirm with the coordinator if handshakes or another.)
