@@ -73,3 +73,8 @@
 - PASS-ish: desk envelope shots (1-3), street (house/grass/human), plaza buildings, post office.
 - FAIL (toy look, violates rules): USA map shot (toy pawns), growth rings (pawn blobs/dots), red carpet (toy photographers, flat star, black backdrop), earth (flat cartoon texture, no photo reference), network (abstract dots - acceptable as infographic? ask Levi), plaza far people are pawns, humans all static idle poses (no handing gesture).
 - TODO next: replace pawns with real humans (cap REALMAX memory: use fewer, farther, or instance meshes), realistic red-carpet set (backdrop, photographers as humans with cameras), earth with real texture/atmosphere, handing gesture poses (mocap), then re-review each still vs references, then send sheet.
+
+## CHARACTER MOTION + HANDS (Levi 22.12 13:10, after the apple video: figures frozen, hands distorted) - applies to handshakes and everything after
+- NO frozen standing characters: real body animation (weight shift, head turns, breathing, gestures synced to the narration words). Static hold_pose idle is NOT acceptable any more: use mocap clips as motion (apply_bvh over a range, in_place or walking), blend/loop, retarget per beat.
+- Hands: posed from references with correct fingers when pointing or holding; no twisted wrists; 5 fingers or no hand.
+- AUTOMATIC PRE-RENDER CHECK: common/charcheck.py (run with CHARCHECK=1 [CCF=<frame>] NORENDER=1 F=<frame> python3 film.py): FAILS on static armatures (key bones move < 0.01 between frame 1 and CCF) and on wrist twist > 75 deg or finger chains != 5. Currently handshakes real_person (hold_pose) FAILS it by design -> must be replaced with animated clips before any sample/render. Run it on every scene before stills AND before the sample.

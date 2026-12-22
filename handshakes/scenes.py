@@ -851,5 +851,8 @@ S.cycles.samples=SMP; S.cycles.use_adaptive_sampling=True; S.cycles.adaptive_thr
 if os.environ.get('LITE','1')!='0':
     S.cycles.max_bounces=8; S.cycles.transmission_bounces=8; S.cycles.glossy_bounces=3; S.cycles.caustics_reflective=False; S.cycles.caustics_refractive=False
 if OUT.lower().endswith((".jpg",".jpeg")): S.render.image_settings.file_format="JPEG"; S.render.image_settings.quality=95; S.render.filepath=OUT
+if os.environ.get("CHARCHECK"):
+    sys.path.insert(0,os.path.join(XD,"..","common")); import charcheck
+    if charcheck.run((1,int(os.environ.get("CCF","24")))): raise SystemExit(1)
 if os.environ.get("NORENDER"): print("BUILD OK")
 else: bpy.ops.render.render(write_still=True)
