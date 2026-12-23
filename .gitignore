@@ -1,2 +1,5 @@
 __pycache__/
 humans/lib_local/
+manhole/t/*.log
+manhole/fr_s/
+manhole/out_s/
