@@ -57,22 +57,22 @@ def tilemat(name="tilesW",c1=(0.52,0.50,0.46),c2=(0.45,0.43,0.40),scale=1.0,bw=0
     bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.4; bp.inputs["Distance"].default_value=0.01; nt.links.new(br.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     return m
 def road(xw=60,y0=-6.0,y1=3.0):
-    A=pm("asphN",(0.13,0.125,0.12),0.9,bumps=(('noise',260,0.5,None),('noise',1500,0.5,None),('voro',900,0.15,None)))
+    A=imgtex("asphL","asphalt_04",2.4,0.85,0.9)
     box("road",((0),(y0+y1)/2,-0.05),(xw,y1-y0,0.1),A,0.0)
     rr=random.Random(4)
     for i in range(14):                       # patched asphalt
-        w=rr.uniform(0.5,1.8); d=rr.uniform(0.3,0.9); tone=rr.uniform(0.10,0.15)
+        w=rr.uniform(0.5,1.8); d=rr.uniform(0.3,0.9); tone=rr.uniform(0.2,0.26)
         box("patch",(rr.uniform(-8,8),rr.uniform(y0+0.4,y1-0.4),0.002),(w,d,0.004),pm("patchM",(tone,tone*0.97,tone*0.93),0.85,bumps=(('noise',500,0.4,None),)),0.0,rot=(0,0,rr.uniform(-0.1,0.1)))
     for i in range(30): box('crk',(rr.uniform(-8,8),rr.uniform(y0+0.3,y1-0.3),0.004),(rr.uniform(0.4,2.2),0.012,0.004),pm('crkM',(0.015,0.015,0.015),0.6),0.0,rot=(0,0,rr.uniform(-0.6,0.6)))
 def sidewalk(y_curb,w=4.0,xw=60):
     box("curb",(0,y_curb,0.07),(xw,0.22,0.16),pm("curbM",(0.62,0.60,0.56),0.85,bumps=(('noise',200,0.3,None),)),0.01)
     box("curbP",(0,y_curb-0.12,0.09),(xw,0.03,0.12),pm("curbRed",(0.55,0.08,0.06),0.8),0.0) if False else None
-    box("walk",(0,y_curb+0.11+w/2,0.05),(xw,w,0.1),tilemat(),0.0)
+    box("walk",(0,y_curb+0.11+w/2,0.05),(xw,w,0.1),imgtex("walkL","brick_pavement_03",1.2,0.8,0.8),0.0)
 WIN=lambda: pm("winG",(0.02,0.035,0.05),0.12,spec=0.9)
 def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
     """front of an Israeli apartment block facing -y; x,y = centre of the front face on the ground"""
     rr=random.Random(seed); H=floors*fh; d=8.0
-    PL=pm("plast%d"%seed,col,0.9,bumps=(('noise',60,0.25,None),('noise',500,0.35,None),('voro',900,0.1,None)))
+    PL=imgtex("plastL","clay_plaster",3.0,0.9,0.7,2.4)
     box("blk",(x,y+d/2,H/2),(w,d,H),PL,0.0)
     FR=pm("frameW",(0.85,0.85,0.83),0.6); SH=pm("shutT",(0.62,0.50,0.30),0.7,bumps=(('noise',900,0.3,None),)); CONC=pm("balc",(0.70,0.68,0.64),0.9)
     n=int(w//bay)
@@ -152,9 +152,41 @@ def street_bg(xs=0.0,sw_y=2.6,with_cars=True):
     box("paintC",(0,sw_y-0.12,0.15),(80,0.01,0.1),pm("paintR",(0.7,0.08,0.06),0.6),0.0)
     for i in range(7): box("zebra",(xs-6+i*0.9,-3.2,0.003),(0.5,3.0,0.004),pm("zebraW",(0.8,0.8,0.78),0.8,bumps=(('noise',500,0.4,None),)),0.0)
     facade(xs-6,sw_y+5.2,22,5,seed=3); facade(xs+14,sw_y+5.2,18,5,col=(0.88,0.84,0.76),seed=5); facade(xs-26,sw_y+5.2,20,4,col=(0.78,0.7,0.58),seed=7)
-    tree_f(xs-2.5,sw_y+1.2,5.5,2); tree_f(xs+7,sw_y+1.2,5.0,3); tree_f(xs-12,sw_y+1.2,5.2,4); pole_sign(xs+3.2,sw_y+0.6); lamp(xs+5.0,sw_y+0.3)
-    bin_(xs+4.1,sw_y+0.7); bin_(xs+4.6,sw_y+0.7,(0.15,0.2,0.5)); bollard(xs-0.5,sw_y+0.3); bollard(xs+0.5,sw_y+0.3); bicycle(xs-4,sw_y+1.7,0.3)
+    tree_f(xs-2.5,sw_y+1.2,5.5,2); tree_f(xs+7,sw_y+1.2,5.0,3); tree_f(xs-12,sw_y+1.2,5.2,4); pole_sign(xs+3.2,sw_y+0.6); asset('street_lamp_02',(xs+5.0,sw_y+0.35,0),5.2,math.pi)
+    asset('metal_trash_can',(xs+4.1,sw_y+0.8,0),0.95); asset('metal_trash_can',(xs+4.7,sw_y+0.8,0),0.95); asset('fire_hydrant',(xs+2.0,sw_y+0.45,0),0.85); asset('painted_wooden_bench',(xs-2.0,sw_y+3.4,0),0.9,math.pi); asset('shrub_03',(xs-0.3,sw_y+3.2,0),0.9); asset('shrub_01',(xs+6.4,sw_y+3.2,0),1.0); asset('concrete_road_barrier',(xs-9.0,-1.5,0),0.8,0.1); bicycle(xs-4,sw_y+1.7,0.3)
     if with_cars: pcar(xs-5.5,sw_y-1.35,0.0,(0.72,0.72,0.74)); pcar(xs+1.0,sw_y-1.35,0.0,(0.12,0.2,0.4)); pcar(xs+8.5,sw_y-1.35,0.0,(0.6,0.12,0.1))
 def lite4():
     S2=light('SUN',(0,0,10),4.5,(1.0,0.70,0.42)); S2.rotation_euler=(math.radians(72),0,math.radians(-48))
 def worldW(): wenv((0.32,0.52,0.92),(1.0,0.80,0.58),(0.25,0.22,0.2),1.15)
+
+# ---------------- library assets (Poly Haven CC0, fetched on the runner into library/assets/street)
+LIBA=os.path.join(MD,"..","library","assets","street")
+def imgtex(name,tex,scale=2.0,rough=0.9,bump=0.6,gain=1.0):
+    m=bpy.data.materials.get(name)
+    if m: return m
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(1/scale,1/scale,1/scale)
+    nt.links.new(tc.outputs["Object"],mp.inputs["Vector"])
+    d=nt.nodes.new("ShaderNodeTexImage"); d.image=bpy.data.images.load(os.path.join(LIBA,"textures",tex,"Diffuse.jpg"),check_existing=True); d.projection='BOX'; d.projection_blend=0.2
+    n=nt.nodes.new("ShaderNodeTexImage"); n.image=bpy.data.images.load(os.path.join(LIBA,"textures",tex,"nor_gl.jpg"),check_existing=True); n.image.colorspace_settings.name='Non-Color'; n.projection='BOX'
+    for t in (d,n): nt.links.new(mp.outputs["Vector"],t.inputs["Vector"])
+    nm=nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value=bump; nt.links.new(n.outputs["Color"],nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"],b.inputs["Normal"])
+    if gain!=1.0:
+        hv=nt.nodes.new('ShaderNodeHueSaturation'); hv.inputs['Value'].default_value=gain; nt.links.new(d.outputs['Color'],hv.inputs['Color']); nt.links.new(hv.outputs['Color'],b.inputs['Base Color'])
+    else: nt.links.new(d.outputs['Color'],b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value=rough; return m
+def asset(name,loc,height,yaw=0.0,model=None):
+    """import a library glTF, scale so its height = `height` m, stand it on z=loc.z"""
+    import glob
+    path=glob.glob(os.path.join(LIBA,"models",model or name,"*.gltf"))[0]
+    before=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=path)
+    new=[o for o in bpy.data.objects if o not in before]
+    roots=[o for o in new if o.parent is None]
+    pts=[o.matrix_world@Vector(c) for o in new if o.type=='MESH' for c in o.bound_box]
+    z0=min(p.z for p in pts); z1=max(p.z for p in pts); cx=(min(p.x for p in pts)+max(p.x for p in pts))/2; cy=(min(p.y for p in pts)+max(p.y for p in pts))/2
+    sc=height/max(1e-6,z1-z0); piv=bpy.data.objects.new("pv_"+name,None); S.collection.objects.link(piv)
+    for r in roots: r.parent=piv
+    piv.scale=(sc,sc,sc); piv.rotation_euler=(0,0,yaw); piv.location=(loc[0]-cx*sc,loc[1]-cy*sc,loc[2]-z0*sc)
+    for o in new:
+        o.hide_render=False
+    return piv
