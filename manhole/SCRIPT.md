@@ -16,3 +16,26 @@
 - Dropped (single source): "round pipe resists earth pressure".
 ## Framing
 Hook title: "למה מכסה ביוב עגול?" (open question). Pinned comment: which reason surprises you more: that the UK uses square ones, or that a square one can fall in? (type: two surprising facts, not a debate)
+
+# V2 (23.12) — Levi rejected v1. Reference: TikTok @livin.lost 875,347 views, 110,114 likes, 2,397 shares, 92 s, https://www.tiktok.com/@livin.lost/video/7651329670801001741
+(2nd candidate: @learning.with.lyrics 622,839 views, 6,060 shares, 88 s, https://www.tiktok.com/@learning.with.lyrics/video/7565987784532479245, no transcript available.) The YouTube Shorts checked all have <31K views.
+Original transcript (EN, by time): 0 "Why is everything round?" / 2.7 "Why is a manhole cover a circle?" / 6 "a couple reasons: it can't fall through the hole; it seals perfectly every time no matter how you orient it; also structural" / 18 "A square can fall through the hole" + "line it up perfectly every time" / 24 triangle falls too / 34 "force on the square: stress concentrates in the corners. here, here, here" / 41 same for triangle / 47 "with a circle the stress is distributed evenly" / 51 pipes, cylinders, air tanks / 60 "pipes are round because they handle pressure evenly (air, gas, water); no corners to get caught" / 75 "circle handles pressure better than corners" / 79 "that's why circles are everywhere: manhole covers, pressure vessels, piping" / 86 sign-off.
+## Hebrew script v2 (1:1 structure, ~70 s)
+1. למה הכול עגול?
+2. למה מכסה ביוב הוא עיגול? יש כמה סיבות.
+3. אחת: הוא לא יכול ליפול דרך החור.
+4. שתיים: הוא מתיישב מושלם בכל פעם, לא משנה איך מניחים אותו.
+5. ויש גם סיבה הנדסית. עוד רגע אסביר.
+6. מרובע יכול ליפול דרך החור, ככה.
+7. וצריך ליישר אותו בדיוק בכל פעם.
+8. גם משולש נופל דרך החור, וגם אותו צריך ליישר בדיוק.
+9. כשלוחצים על מרובע, המאמץ מתרכז בפינות. כאן, כאן, כאן וכאן.
+10. אותו דבר במשולש. המאמץ בפינות.
+11. אבל בעיגול המאמץ מתפזר על כל ההיקף, שווה.
+12. אותו דבר בצינורות, בגלילים ובמיכלי אוויר גדולים.
+13. צינור הוא עגול כי הוא מחזיק לחץ שווה, אם זה אוויר, גז או מים.
+14. ואין פינות שדברים יכולים להיתקע בהן.
+15. עיגול מחזיק לחץ טוב יותר ממשהו עם פינות.
+16. בגלל זה רואים עיגולים בכל מקום: מכסי ביוב, מיכלים וצינורות.
+17. (תוספת שלנו במקום הסיום של היוצר) ובבריטניה? כמעט כל המכסים שם מרובעים, ויושבים על שפה.
+On-screen: word captions; labels "מרובע" / "משולש" / "עיגול"; red dots flash on corners at sentences 9-10; the final line in yellow. Needs fact check before render: corner stress concentration and pipes/tanks claims (one source so far: the reference itself).
