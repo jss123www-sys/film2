@@ -133,7 +133,7 @@ def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
 def pcar(x,y,rz=0.0,col=(0.55,0.6,0.65),s=1.0,kind=0):
     car_detail(x,y,rz,s,col)
     """hatchback-ish car: tapered cabin, wheel arches, mirrors, lamps, plates, door lines"""
-    P=pm("carP%d_%d"%(int(col[0]*100),int(col[2]*100)),col,0.22,spec=0.9,bumps=(('noise',900,0.05,None),)); G=pm("carG",(0.015,0.02,0.03),0.08,spec=1.0)
+    col=tuple(c*0.55 for c in col); P=pm("carP%d_%d"%(int(col[0]*100),int(col[2]*100)),col,0.16,spec=1.0,bumps=(('noise',900,0.05,None),)); G=pm("carG",(0.015,0.02,0.03),0.08,spec=1.0)
     BK=pm("carBk",(0.012,0.012,0.012),0.6); CH=MET("carCh",(0.7,0.7,0.72),0.25)
     c,sn=math.cos(rz),math.sin(rz)
     def at(dx,dy,dz): return (x+(dx*c-dy*sn)*s,y+(dx*sn+dy*c)*s,dz*s)

@@ -51,9 +51,16 @@ def vest(rig):
     for sx in (-0.07,0.07):
         b=box("vstripe",(0,0,0),(0.025,0.02,0.34),R,0.0); pb=rig.pose.bones["spine_02"]; p=rig.matrix_world@pb.head; b.location=(p.x+sx,p.y-0.13,p.z+0.06); bpy.context.view_layer.update(); attach(rig,b,"spine_02",1)
 def hardhat(rig):
-    h=sph((0,0,0),(0.098,0.108,0.068),pm("hatY",(1.0,0.78,0.05),0.35),24)
+    """safety helmet: dome sitting low on the skull + brim ring + front peak + ridge"""
+    Y=pm("hatY",(1.0,0.78,0.05),0.35,spec=0.8)
     pb=rig.pose.bones["head"]; sc=bpy.context.scene; sc.frame_set(1)
-    top=rig.matrix_world@pb.tail; h.location=(top.x,top.y,top.z+0.015); bpy.context.view_layer.update(); attach(rig,h,"head",1); return h
+    top=rig.matrix_world@pb.tail; z0=top.z-0.035
+    parts=[sph((0,0,0),(0.108,0.118,0.085),Y,24),cyl((0,0,0),0.128,0.012,Y,seg=32),box("peak",(0,0,0),(0.12,0.06,0.012),Y,0.003),box("ridge",(0,0,0),(0.02,0.16,0.012),Y,0.003)]
+    offs=[(0,0,0.005),(0,0,-0.045),(0,-0.115,-0.04),(0,0,0.078)]
+    for p,o in zip(parts,offs): p.location=(top.x+o[0],top.y+o[1],z0+o[2])
+    bpy.context.view_layer.update()
+    for p in parts: attach(rig,p,"head",1)
+    return parts[0]
 def hand(rig,side="r"):
     return rig.matrix_world@rig.pose.bones["hand_"+side].tail
 def hole_at(x,y,r=0.31):
@@ -69,12 +76,12 @@ def worker_shot(clip,src0,src1,yaw,wloc,tilt,spin,lift_dz,hole_off,cam,tgt):
     rig,end=human("man",wloc,yaw,clip,src0,src1,"wk",hivis=True); hardhat(rig)
     FR=1+int(U*(min(end,150)-1)); S.frame_set(FR); bpy.context.view_layer.update()
     P=hand(rig,"r"); fy=math.radians(yaw); f=Vector((math.sin(fy),-math.cos(fy),0))
-    C=Vector((P.x,P.y,0))+f*0.30; C.z=max(0.10,P.z-lift_dz)
+    C=Vector((P.x,P.y,0))+f*0.62; C.z=max(0.10,P.z-lift_dz-0.15)
     hole_at(C.x+hole_off[0],C.y+hole_off[1])
     e=grp(lambda:cover_w(0.31),tuple(C)); e.rotation_euler=(math.radians(tilt)*(-f.y),math.radians(tilt)*f.x,math.radians(spin))
     P2=rig.matrix_world@rig.pose.bones["hand_l"].tail
-    d=(C-f*0.10)-P; d.normalize(); Pa=Vector(P)-d*0.55
-    hook(tuple(Pa),tuple(C-f*0.10))
+    d=(C-f*0.30+Vector((0,0,0.06)))-P; d.normalize(); Pa=Vector(P)-d*0.55
+    hook(tuple(Pa),tuple(C-f*0.30+Vector((0,0,0.06))))
     camera(cam,tgt,32,3.4); return rig
 if SCN==23:                                    # worker lifts the round cover with a hook
     nodesk(); worldW(); street_bg(0.0); lite4()
