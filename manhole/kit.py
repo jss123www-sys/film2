@@ -78,6 +78,13 @@ def road(xw=60,y0=-6.0,y1=3.0):
         w=rr.uniform(0.5,1.8); d=rr.uniform(0.3,0.9); tone=rr.uniform(0.2,0.26)
         box("patch",(rr.uniform(-8,8),rr.uniform(y0+0.4,y1-0.4),0.002),(w,d,0.004),pm("patchM",(tone,tone*0.97,tone*0.93),0.85,bumps=(('noise',500,0.4,None),)),0.0,rot=(0,0,rr.uniform(-0.1,0.1)))
     for i in range(30): box('crk',(rr.uniform(-8,8),rr.uniform(y0+0.3,y1-0.3),0.004),(rr.uniform(0.4,2.2),0.012,0.004),pm('crkM',(0.015,0.015,0.015),0.6),0.0,rot=(0,0,rr.uniform(-0.6,0.6)))
+def road_extra(sw_y,xs=0.0):
+    W=pm("laneW",(0.75,0.74,0.7),0.85,bumps=(('noise',500,0.5,None),))
+    for i in range(10): box("dash",(xs-14+i*3.4,-7.4,0.004),(1.6,0.12,0.004),W,0.0)
+    for i in range(3):
+        bx=xs-8+i*7.5; box("drainF",(bx,sw_y-0.45,0.006),(0.7,0.32,0.012),MET("drainM",(0.07,0.07,0.07),0.5),0.0)
+        for g in range(8): box("drainB",(bx-0.3+g*0.085,sw_y-0.45,0.014),(0.03,0.28,0.014),pm("drainI",(0.01,0.01,0.01),0.6),0.0)
+    for i in range(6): box("tire",(xs-6+i*2.2,-5.8+(i%2)*0.9,0.005),(1.6,0.14,0.004),pm("tireM",(0.03,0.03,0.03),0.9),0.0,rot=(0,0,0.04*(i%3-1)))
 def sidewalk(y_curb,w=4.0,xw=60):
     box("curb",(0,y_curb,0.07),(xw,0.22,0.16),pm("curbM",(0.62,0.60,0.56),0.85,bumps=(('noise',200,0.3,None),)),0.01)
     box("curbP",(0,y_curb-0.12,0.09),(xw,0.03,0.12),pm("curbRed",(0.55,0.08,0.06),0.8),0.0) if False else None
@@ -105,14 +112,26 @@ def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
             if i%2==0:
                 box("balc",(cx+bay*0.0,y-0.55,z+0.06),(bay*0.9,1.1,0.12),CONC,0.0); box("rail",(cx,y-1.08,z+0.62),(bay*0.9,0.04,1.0),pm("railM",(0.25,0.25,0.27),0.5),0.0)
                 if rr.random()<0.5: box("laundry",(cx+0.2,y-0.9,z+1.0),(0.7,0.02,0.5),pm("clothM",(0.8,0.3,0.25),0.9),0.0)
-            if rr.random()<0.25: box("ac",(cx+0.9,y-0.3,z+0.5),(0.8,0.35,0.5),pm("acM",(0.85,0.85,0.84),0.6),0.02)
+            if rr.random()<0.25:
+                box("ac",(cx+0.9,y-0.3,z+0.5),(0.8,0.35,0.5),pm("acM",(0.85,0.85,0.84),0.6),0.02)
+                for g in range(5): box("acg",(cx+0.9,y-0.485,z+0.4+g*0.07),(0.7,0.01,0.025),pm("acG",(0.3,0.3,0.3),0.7),0.0)
+            box("tris",(cx,y-0.09,z+2.5),(1.6,0.14,0.16),pm("trisB",(0.7,0.68,0.62),0.85),0.01)
     box("roofB",(x,y+d/2,H+0.15),(w+0.1,d+0.1,0.3),CONC,0.0); box("cornice",(x,y-0.15,H),(w+0.3,0.4,0.2),CONC,0.0)
     for f_ in range(1,floors): box("band",(x,y-0.04,f_*fh+0.05),(w,0.1,0.12),CONC,0.0)
     box("plinth",(x,y-0.04,0.3),(w,0.1,0.6),pm("plinthM",(0.35,0.33,0.3),0.9,bumps=(('noise',200,0.5,None),)),0.0)
+    AW=[pm("awnR",(0.65,0.08,0.06),0.8),pm("awnG",(0.07,0.35,0.18),0.8),pm("awnB",(0.08,0.2,0.5),0.8)]; names=["פלאפל","מכולת","קפה","פיצוציה","מאפיה","פרחים"]
+    if shops:
+        for i in range(0,n,2):
+            cx=x-w/2+bay*(i+0.5); box("awn",(cx,y-0.55,2.55),(bay*0.8,1.1,0.05),AW[(i//2+seed)%3],0.0,rot=(math.radians(14),0,0))
+            for st in range(5): box("awnS",(cx-bay*0.32+st*bay*0.16,y-0.56,2.56),(bay*0.07,1.1,0.052),pm("awnW",(0.9,0.9,0.88),0.8),0.0,rot=(math.radians(14),0,0))
+            box("signB",(cx,y-0.03,3.25),(bay*0.7,0.05,0.42),pm("signBd",(0.9,0.88,0.8),0.6),0.0); etext(names[(i//2+seed)%6],(cx,y-0.07,3.25),0.3,0.01,pm("signT",(0.05,0.05,0.07),0.5),rot=(math.radians(90),0,0))
+    for px in (x-w/2+0.15,x+w/2-0.15): cyl((px,y-0.1,H/2),0.045,H,pm("pipeM",(0.5,0.5,0.5),0.5),seg=10)
+    box("meter",(x-w/2+2.5,y-0.07,1.4),(0.5,0.12,0.7),pm("meterM",(0.42,0.44,0.46),0.5),0.01); box("gutterStain",(x,y-0.005,0.9),(w,0.01,1.6),pm("stainM",(0.35,0.28,0.2),0.95),0.0)
     for k in range(2):                         # solar boiler: tank + panel
         bx=x-w/2+3+k*4.0
         cyl((bx,y+3,H+0.7),0.28,1.2,pm("tankSW",(0.85,0.86,0.88),0.4),rot=(0,math.radians(90),0),seg=24); box("panel",(bx,y+3.9,H+0.5),(1.2,1.4,0.06),pm("panelB",(0.05,0.09,0.18),0.2),0.0,rot=(math.radians(-25),0,0))
 def pcar(x,y,rz=0.0,col=(0.55,0.6,0.65),s=1.0,kind=0):
+    car_detail(x,y,rz,s,col)
     """hatchback-ish car: tapered cabin, wheel arches, mirrors, lamps, plates, door lines"""
     P=pm("carP%d_%d"%(int(col[0]*100),int(col[2]*100)),col,0.22,spec=0.9,bumps=(('noise',900,0.05,None),)); G=pm("carG",(0.015,0.02,0.03),0.08,spec=1.0)
     BK=pm("carBk",(0.012,0.012,0.012),0.6); CH=MET("carCh",(0.7,0.7,0.72),0.25)
@@ -139,18 +158,48 @@ def pcar(x,y,rz=0.0,col=(0.55,0.6,0.65),s=1.0,kind=0):
             for q in o.data.polygons: q.use_smooth=False
             for a_ in range(5):
                 ang=a_*2*math.pi/5; cyl((p[0]+(0.0)*s,p[1]+(0.065*s if dy>0 else -0.065*s),p[2]),0.03*s,0.01*s,BK,rot=(r90,0,rz),seg=6)
+def car_detail(x,y,rz,s,col):
+    """handles, wipers, antenna, roof rails, Israeli plates with digits, light clusters, grille bars, hubcaps spokes"""
+    BK=pm("carBk",(0.012,0.012,0.012),0.6); CH=MET("carCh",(0.7,0.7,0.72),0.25); c,sn=math.cos(rz),math.sin(rz)
+    at=lambda dx,dy,dz:(x+(dx*c-dy*sn)*s,y+(dx*sn+dy*c)*s,dz*s)
+    B=lambda n,l,sz,m,bw=0.0,r=(0,0,0): box(n,at(*l),(sz[0]*s,sz[1]*s,sz[2]*s),m,bw*s,rot=(r[0],r[1],r[2]+rz))
+    for sy in (-1,1):
+        for dx in (0.3,-0.55): B("handle",(dx,sy*0.915,0.78),(0.14,0.012,0.025),CH,0.01)
+        B("rail",(-0.25,sy*0.62,1.42),(1.3,0.03,0.03),BK,0.01)
+        B("wheelstrip",(0,sy*0.91,0.5),(3.2,0.01,0.03),BK)
+        B("tlC",(-2.12,sy*0.66,0.72),(0.04,0.32,0.13),pm("tlD",(0.5,0.02,0.02),0.2,spec=1.0),0.01); B("fog",(2.12,sy*0.7,0.5),(0.03,0.08,0.05),emat("fogE",(1,0.9,0.6),2.0))
+    for i in range(4): B("gbar",(2.125,0,0.52+i*0.035),(0.012,0.62,0.012),CH)
+    B("wiper",(0.72,0.25,1.0),(0.03,0.5,0.01),BK,0.0,(0,math.radians(-28),math.radians(14))); B("ant",(-0.95,0.5,1.55),(0.012,0.012,0.35),BK)
+    B("stripeH",(0.1,0,0.945),(2.2,1.62,0.004),pm("carS",tuple(min(1,v*1.25) for v in col),0.2,spec=1.0))
+    PLT=pm("plateY",(0.95,0.8,0.05),0.35)
+    for nx,xx in (("F",2.175),("R",-2.175)):
+        B("pl"+nx,(xx,0,0.43 if nx=="F" else 0.5),(0.012,0.52,0.12),PLT,0.004)
+        etext("12-345-67",at(xx+(0.012 if nx=="F" else -0.012),0,0.43 if nx=="F" else 0.5),0.085*s,0.004,BK,rot=(math.radians(90),0,rz+(math.radians(90) if nx=="F" else math.radians(-90))))
 def pole_sign(x,y,col=(0.1,0.25,0.65)):
     cyl((x,y,1.6),0.035,3.2,pm("poleM",(0.45,0.45,0.47),0.5),seg=12)
     cyl((x,y-0.06,2.9),0.28,0.02,pm("signB",col,0.4),rot=(math.radians(90),0,0),seg=40); cyl((x,y-0.07,2.9),0.22,0.02,pm("signW",(0.9,0.9,0.9),0.4),rot=(math.radians(90),0,0),seg=40)
     cyl((x,y-0.08,2.9),0.17,0.02,pm("signB",col,0.4),rot=(math.radians(90),0,0),seg=40)
 def tree_f(x,y,h=5.0,seed=1):
-    rr=random.Random(seed); B_=pm("barkT",(0.20,0.15,0.10),0.95,bumps=(('noise',300,0.6,None),))
-    cyl((x,y,h*0.25),0.14,h*0.5,B_,seg=10)
-    for a_ in (-1,1): o=cyl((x+a_*0.3,y,h*0.55),0.05,1.2,B_,rot=(0,math.radians(a_*35),0),seg=6)
-    G=[pm("leafF%d"%i_,c,0.8,bumps=(('noise',45,0.7,None),('noise',400,0.5,None))) for i_,c in enumerate(((0.05,0.15,0.04),(0.08,0.2,0.05),(0.04,0.12,0.04)))]
-    for i in range(46):
-        a=rr.uniform(0,6.28); rad=rr.uniform(0,1.7)**0.8; z=h*0.72+rr.uniform(-0.9,1.5)*(1-rad/2.5)
-        sph((x+rad*math.cos(a),y+rad*math.sin(a)*0.8,z),(rr.uniform(0.35,0.6),rr.uniform(0.35,0.6),rr.uniform(0.3,0.5)),G[i%3],10)
+    """broadleaf street tree: flared trunk, 5 limbs, ~140 leaf clusters in 4 greens, small twigs"""
+    rr=random.Random(seed); B_=pm("barkT",(0.17,0.13,0.09),0.95,bumps=(('noise',300,0.7,None),('noise',60,0.5,None)))
+    cyl((x,y,h*0.22),0.15,h*0.44,B_,seg=12); cyl((x,y,0.12),0.24,0.24,B_,seg=12)
+    for q in range(5):
+        a_=q*2*math.pi/5+rr.uniform(-0.3,0.3); L=rr.uniform(1.1,1.7); tilt=math.radians(rr.uniform(28,45))
+        zc=h*0.46+rr.uniform(0,0.4)
+        cyl((x+0.5*L*math.sin(tilt)*math.cos(a_),y+0.5*L*math.sin(tilt)*math.sin(a_),zc+0.5*L*math.cos(tilt)),0.06,L,B_,rot=(math.sin(a_)*tilt*-1,math.cos(a_)*tilt,0),seg=8)
+    G=[pm("leafF%d"%i_,c,0.75,bumps=(('noise',35,0.8,None),('noise',300,0.5,None))) for i_,c in enumerate(((0.045,0.15,0.035),(0.07,0.20,0.045),(0.035,0.11,0.03),(0.11,0.24,0.05)))]
+    for i in range(140):
+        a=rr.uniform(0,6.28); rad=rr.uniform(0,1.9)**0.85; z=h*0.74+rr.uniform(-1.0,1.7)*(1-rad/2.6)
+        sph((x+rad*math.cos(a),y+rad*math.sin(a)*0.85,z),(rr.uniform(0.22,0.42),rr.uniform(0.22,0.42),rr.uniform(0.18,0.34)),G[i%4],8)
+def palm(x,y,h=6.0,seed=1):
+    """date palm: ringed trunk + 14 arching fronds"""
+    rr=random.Random(seed); T=pm("palmT",(0.34,0.27,0.19),0.9,bumps=(('noise',60,0.8,None),)); F=pm("frondG",(0.09,0.24,0.06),0.7,bumps=(('noise',80,0.4,None),))
+    for i in range(int(h/0.22)): cyl((x,y,0.11+i*0.22),0.15-0.0015*i,0.2,T,seg=10); tor((x,y,0.2+i*0.22),0.152,0.02,T,seg=10,rs=5)
+    for i in range(14):
+        a_=i*2*math.pi/14+rr.uniform(-0.15,0.15); L=rr.uniform(2.0,2.6)
+        for j in range(6):
+            t=(j+0.5)/6; px=x+math.cos(a_)*L*t*0.9; py=y+math.sin(a_)*L*t*0.9; pz=h+0.1+L*0.45*math.sin(t*2.2)-L*0.35*t*t
+            box("frond",(px,py,pz),(L/6*1.05,0.14*(1-0.4*t),0.02),F,0.0,rot=(0,math.radians(-18+40*t),a_))
 def bin_(x,y,col=(0.1,0.35,0.15),s=1.0):
     M=pm("binM%d"%int(col[1]*100),col,0.5); cyl((x,y,0.5*s),0.27*s,1.0*s,M,seg=24); cyl((x,y,1.03*s),0.29*s,0.06*s,M,seg=24)
     for sx in (-1,1): cyl((x+sx*0.3*s,y-0.1,0.18*s),0.08*s,0.05*s,pm("binW",(0.02,0.02,0.02),0.8),rot=(0,math.radians(90),0),seg=12)
@@ -163,12 +212,12 @@ def bicycle(x,y,rz=0.0):
     for dx in (-0.55,0.55): tor((x+dx*c,y+dx*sn,0.33),0.32,0.025,T,rot=(math.radians(90),0,rz),seg=36,rs=8); tor((x+dx*c,y+dx*sn,0.33),0.28,0.006,MET("spoke",(0.7,0.7,0.7),0.3),rot=(math.radians(90),0,rz),seg=36,rs=4)
     box("fr",(x,y,0.6),(1.0,0.03,0.03),M,0.0,rot=(0,math.radians(-8),rz)); box("fr2",(x+0.2*c,y+0.2*sn,0.5),(0.03,0.03,0.5),M,0.0,rot=(0,0,rz)); box("bar",(x+0.5*c,y+0.5*sn,0.95),(0.03,0.5,0.03),M,0.0,rot=(0,0,rz)); box("seat",(x-0.2*c,y-0.2*sn,0.92),(0.2,0.08,0.04),T,0.01,rot=(0,0,rz))
 def street_bg(xs=0.0,sw_y=2.6,with_cars=True):
-    road(80,-9.0,sw_y-0.1); sidewalk(sw_y,4.0,80)
+    road(80,-9.0,sw_y-0.1); sidewalk(sw_y,4.0,80); road_extra(sw_y,xs)
     # painted curb + yellow line, crossing stripes
     box("paintC",(0,sw_y-0.12,0.15),(80,0.01,0.1),pm("paintR",(0.7,0.08,0.06),0.6),0.0)
     for i in range(7): box("zebra",(xs-6+i*0.9,-3.2,0.003),(0.5,3.0,0.004),pm("zebraW",(0.8,0.8,0.78),0.8,bumps=(('noise',500,0.4,None),)),0.0)
     facade(xs-6,sw_y+5.2,22,5,seed=3); facade(xs+14,sw_y+5.2,18,5,col=(0.88,0.84,0.76),seed=5); facade(xs-26,sw_y+5.2,20,4,col=(0.78,0.7,0.58),seed=7)
-    tree_f(xs-2.5,sw_y+1.2,5.5,2); tree_f(xs+7,sw_y+1.2,5.0,3); tree_f(xs-12,sw_y+1.2,5.2,4); pole_sign(xs+3.2,sw_y+0.6); asset('street_lamp_02',(xs+5.0,sw_y+0.35,0),5.2,math.pi)
+    tree_f(xs-2.5,sw_y+1.2,5.5,2); tree_f(xs+7,sw_y+1.2,5.0,3); palm(xs-12,sw_y+1.2,6.0,4); palm(xs+12,sw_y+1.2,6.5,5); pole_sign(xs+3.2,sw_y+0.6); asset('street_lamp_02',(xs+5.0,sw_y+0.35,0),5.2,math.pi)
     asset('metal_trash_can',(xs+4.1,sw_y+0.8,0),0.95); asset('metal_trash_can',(xs+4.7,sw_y+0.8,0),0.95); asset('fire_hydrant',(xs+2.0,sw_y+0.45,0),0.85); asset('painted_wooden_bench',(xs-2.0,sw_y+3.4,0),0.9,math.pi); asset('shrub_03',(xs-0.3,sw_y+3.2,0),0.9); asset('shrub_01',(xs+6.4,sw_y+3.2,0),1.0); asset('concrete_road_barrier',(xs-9.0,-1.5,0),0.8,0.1); bicycle(xs-4,sw_y+1.7,0.3)
     if with_cars: pcar(xs-5.5,sw_y-1.35,0.0,(0.72,0.72,0.74)); pcar(xs+1.0,sw_y-1.35,0.0,(0.12,0.2,0.4)); pcar(xs+8.5,sw_y-1.35,0.0,(0.6,0.12,0.1))
 def lite4():

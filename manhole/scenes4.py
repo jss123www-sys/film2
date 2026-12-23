@@ -43,6 +43,13 @@ def human(ch,loc,yaw,clip,src0,src1,tag,scale=1.0,hivis=False,inplace=True):
 def attach(rig,obj,bone,frame=1):
     sc=bpy.context.scene; con=obj.constraints.new('CHILD_OF'); con.target=rig; con.subtarget=bone
     sc.frame_set(frame); con.inverse_matrix=(rig.matrix_world@rig.pose.bones[bone].matrix).inverted(); return con
+def vest(rig):
+    R=pm("reflM",(0.85,0.85,0.8),0.25,spec=1.0)
+    for dz in (0.0,0.14):
+        t=tor((0,0,0),0.16,0.012,R,seg=24,rs=6); pb=rig.pose.bones["spine_02"]; p=rig.matrix_world@pb.head
+        t.location=(p.x,p.y,p.z+dz); t.scale=(1.0,0.75,1.0); bpy.context.view_layer.update(); attach(rig,t,"spine_02",1)
+    for sx in (-0.07,0.07):
+        b=box("vstripe",(0,0,0),(0.025,0.02,0.34),R,0.0); pb=rig.pose.bones["spine_02"]; p=rig.matrix_world@pb.head; b.location=(p.x+sx,p.y-0.13,p.z+0.06); bpy.context.view_layer.update(); attach(rig,b,"spine_02",1)
 def hardhat(rig):
     h=sph((0,0,0),(0.098,0.108,0.068),pm("hatY",(1.0,0.78,0.05),0.35),24)
     pb=rig.pose.bones["head"]; sc=bpy.context.scene; sc.frame_set(1)
