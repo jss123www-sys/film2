@@ -24,7 +24,7 @@ def lattice(nx=26,ny=34,sp=0.52,jit=0.0,seed=1,skip=(),tint=1.0,z0=0.0,cx=0.0,cy
             sph((x+rr.uniform(-jit,jit),y+rr.uniform(-jit,jit),z0+rr.uniform(-jit,jit)*0.5),(0.21,0.21,0.19),G,16)
     return
 def orange_atom(loc,r=0.24,es=3.0):
-    return sph(loc,(r,r,r*0.95),pemit("orangeA",(1.0,0.55,0.12),es*0.55),24)
+    return sph(loc,(r,r,r*0.95),pemit("orangeA",(1.0,0.28,0.02),es*0.45),24)
 def macro_black():
     macro_set()
     l=light('AREA',(-3,-5,5),260,(0.9,0.95,1.0),size=4); aim(l,(0,0,0)); l=light('AREA',(5,2,3),110,(1.0,0.6,0.3),size=3); aim(l,(0,0,0))
@@ -94,8 +94,11 @@ elif SCN==3:    # gauge close-up counting -266 -> -269, frost on the copper behi
     cp=lerp((1.4,-6.2,2.3),(1.0,-5.2,2.1),eo(U)); camera(cp,(0.7,-0.2,2.0),lens=40,fstop=2.8,focus=5.6)
 elif SCN==4:    # warm vs cold: left half jitters (warm tint), right half still (cold, bluish)
     macro_black()
-    lattice(14,34,0.52,0.075+0.02*math.sin(U*30),2,skip=set(),tint=1.0,cx=-3.9)
+    for g_ in range(3):   # warm side: each atom drawn 3 times, jittered = blur
+        lattice(14,34,0.52,0.11,2+g_,skip=set(),tint=1.0,cx=-3.9)
     lattice(14,34,0.52,0.0,3,skip=set(),tint=0.6,cx=3.9)
+    sph((0.0,0.0,1.5),(0.06,0.06,3.5),pemit("divider",(1,1,1),1.0),8)
+    l=light('AREA',(-6,-3,4),160,(1.0,0.35,0.15),size=3); aim(l,(-3.9,0,0)); l=light('AREA',(6,-3,4),160,(0.3,0.6,1.0),size=3); aim(l,(3.9,0,0))
     cp=lerp((0.0,-6.5,3.4),(0.0,-5.5,2.9),eo(U)); camera(cp,(0,0,0.0),lens=40,fstop=4.0,focus=6.0)
 elif SCN==5:    # STM wide on the desk
     desk(w=40,dd=26); setdress(); sunblinds(0.3); lights(0.5); rimstrips(0.5,cx=0.5); dim(0.7)
@@ -125,12 +128,54 @@ elif SCN in (8,9):   # letters filled by orange atoms; 9 = complete word, pull b
     n=len(wc); k=n if SCN==9 else int(n*ss2(U))
     skip={ (int(round((x/sp)+30/2-0.5*0)),0) for x,y in []}
     lattice(40,40,0.52,0.0,6)
-    OR=pemit("orangeA",(1.0,0.55,0.12),2.2)
+    OR=pemit("orangeA",(1.0,0.28,0.02),1.6)
     for q,(x,y) in enumerate(wc):
         if q<k: sph((x,y,0.2),(0.26,0.26,0.25),OR,16)
         elif q==k: sph((x-0.5*(1-ss2((U*n)%1)),y-0.3,0.2),(0.26,0.26,0.25),OR,16)
     light('AREA',(0,-2.0,3.5),180,(1.0,0.5,0.15),size=5); 
     if SCN==8: cp=lerp((0.0,-3.5,10.5),(0.0,-2.0,9.0),eo(U)); camera(cp,(0.0,-0.2,0.0),lens=30,fstop=4.0,focus=10.0)
     else: cp=lerp((0.0,-2.5,8.5),(0.0,-6.0,12.5),eo(U)); camera(cp,(0.0,-0.2,0.0),lens=30,fstop=5.0,focus=11.0)
+
+elif SCN==10:   # tweezers vs sharpened needle: needle tip ends in ONE atom, tweezers jaws are thousands of atoms wide
+    macro_black(); lattice(30,24,0.52,0.0,7,cx=0,cy=2.0)
+    M=worn("tw",(0.55,0.6,0.7),0.15,metal=1.0)
+    for sx in (-1,1): box("jaw",(sx*(1.6-0.7*ss2(U)),-1.0,2.2),(0.9,0.5,3.2),M,0.05,rot=(0,math.radians(sx*-14),0))
+    cone=cyl((0.0,-1.0,2.0),0.01,0.01,M,seg=3); cone.hide_render=True
+    bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.5,radius2=0.0,depth=2.8,location=(0.0,-1.0,1.9)); cc=bpy.context.object; cc.data.materials.append(M); cc.rotation_euler=(math.pi,0,0)
+    sph((0.0,-1.0,0.45),(0.12,0.12,0.12),M,16); orange_atom((0.0,-1.0,0.2),0.2,3.5)
+    light('POINT',(0.0,-1.6,0.7),60,(1.0,0.4,0.1),size=0.3)
+    cp=lerp((-1.2,-6.0,2.0),(0.0,-4.4,1.2),eo(U)); camera(cp,(0.0,-1.0,0.9),lens=50,fstop=2.4,focus=4.8)
+elif SCN==11:   # steel chamber on the desk, pump pipe, gauge: air sucked out
+    desk(w=40,dd=26); setdress(); sunblinds(0.3); lights(0.6); rimstrips(0.6,cx=0.5)
+    S_=worn("steelC",(0.5,0.52,0.56),0.3,dark=(0.2,0.2,0.24),scale=14,metal=0.9)
+    cyl((0,0.8,2.0),1.7,3.4,S_,seg=64); cyl((0,0.8,3.9),1.2,0.5,S_,seg=64); cyl((0,-0.9,2.2),0.55,0.5,S_,rot=(math.radians(90),0,0),seg=32)
+    for q in range(16):
+        a=q*math.pi/8; cyl((1.75*math.cos(a)*0.0+0.0+1.4*math.cos(a),0.8+1.4*math.sin(a),3.7),0.07,0.12,worn("bolt",(0.25,0.25,0.28),0.4,metal=1.0),seg=8)
+    tor((0,-0.9,2.2),0.62,0.08,S_,seg=32,rs=8,rot=(math.radians(90),0,0))
+    for q in range(6): box("pipe",(2.4+q*0.0,0.8,1.0+q*0.0),(0.01,0.01,0.01),S_,0.0)
+    cyl((2.6,0.8,1.0),0.2,5.0,worn("pipeS",(0.78,0.42,0.22),0.25,dark=(0.4,0.2,0.1),scale=10,metal=0.9),rot=(0,math.radians(90),0),seg=16); box("pump",(5.4,0.8,0.9),(1.6,1.4,1.8),worn("pumpB",(0.1,0.25,0.5),0.4),0.1)
+    gauge((-3.2,-0.5,1.4),"000",neg=False,k=0.8)
+    cp=lerp((3.4,-8.6,3.8),(0.8,-7.0,3.4),eo(U)); camera(cp,(1.2,0.8,2.2),lens=34,fstop=5.0,focus=8.5)
+elif SCN==12:   # current map: a cyan arc of current leaks from the tip and hops over atoms, drawing a glowing bump line behind
+    macro_black(); lattice(34,20,0.52,0.0,8,skip={(17,10)},cy=1.0)
+    CY=pemit("curC",CYAN,5.0); n=60
+    for q in range(n):
+        x=-3.6+q*7.2/n; h=0.34+0.2*math.cos((x/0.52)*math.pi*2*0.5)**2 if False else 0.12+0.1*abs(math.sin(x/0.52*math.pi))
+        if q/n<ss2(U)*1.0: sph((x,-0.3,0.3+h+0.9),(0.05,0.05,0.05),CY,8)
+    tx=-3.6+ss2(U)*7.2; cyl((tx,-0.3,2.6),0.02,3.2,worn("needle12",(0.55,0.6,0.7),0.15,metal=1.0),seg=12)
+    light('POINT',(tx,-0.5,1.3),150,CYAN,size=0.3)
+    cp=lerp((-2.6,-3.6,1.7),(2.4,-3.4,1.7),eo(U)); camera(cp,(tx*0.6,-0.3,0.9),lens=45,fstop=2.4,focus=3.7)
+elif SCN==13:   # grain of salt next to the clock: the atoms would take many universe ages
+    desk(w=40,dd=26); setdress(); sunblinds(0.3); lights(0.6); rimstrips(0.6,cx=0.5)
+    SW=worn("saltW",(0.95,0.95,0.93),0.35,dark=(0.8,0.82,0.85),scale=40,bumps=(('noise',600,0.5,None),))
+    box("grain",(0,-0.8,0.45),(0.9,0.9,0.9),SW,0.08,rot=(0.2,0.1,0.5)); [box("g2",(1.2+q*0.5,-0.6+q*0.2,0.07),(0.14,0.14,0.14),SW,0.03,rot=(0.3,0.2,q)) for q in range(6)]
+    cp=lerp((2.4,-5.0,2.0),(0.6,-3.2,1.2),eo(U)); camera(cp,(0.0,-0.8,0.5),lens=50,fstop=2.8,focus=4.4)
+elif SCN==14:   # sneeze: the finished letters are blown off the lattice
+    macro_black(); sp=0.52; wc=cells_world(cells,sp,-WW*sp/2,-1.6); lattice(40,40,0.52,0.0,6)
+    OR=pemit("orangeA",(1.0,0.28,0.02),1.6); k_=ss2(max(0.0,(U-0.3)/0.7)); rr7=random.Random(9)
+    for q,(x,y) in enumerate(wc):
+        vx=rr7.uniform(-1,1); vy=rr7.uniform(0.3,2.0); sph((x+vx*k_*7,y+vy*k_*9,0.2+rr7.uniform(0.5,3)*k_),(0.26,0.26,0.25),OR,16)
+    light('AREA',(0,-2.0,3.5),180,(1.0,0.5,0.15),size=5)
+    cp=lerp((0.0,-3.5,9.5),(0.2,-4.0,9.0),eo(U)); camera(cp,(0.0,-0.2,0.0),lens=30,fstop=4.0,focus=10.0)
 
 exec(_tail)

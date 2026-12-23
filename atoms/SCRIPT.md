@@ -29,3 +29,20 @@ English description: "In 1989 IBM researchers used a scanning tunnelling microsc
 7 needle drags the atom, a faint groove behind it
 8 letters I-B-M being filled by orange atoms, camera tilts down
 9 finished word glowing, pull back to the whole lattice
+
+
+---
+# SCRIPT V2 (23.12 night) — rebuilt on the ORIGINAL transcript supplied by the coordinator (@builditups, 63 s). Needle, vacuum, current-map and sneeze beats added.
+1. אם לוקחים את המחט הכי חדה בעולם, אפשר להרים אטומים בודדים ולכתוב איתם את השם שלך.
+2. אפילו פינצטה הכי עדינה רחבה אלפי אטומים. אז מחדדים מחט עד שהקצה שלה הוא אטום אחד.
+3. אבל בטמפרטורת החדר האטומים רועדים ובורחים לפני שתופסים אחד.
+4. לכן מקררים את המכונה בהליום נוזלי למינוס 269 מעלות. בקור, האטומים כמעט לא זזים.
+5. אבל באוויר הקר חלקיקים נדבקים וקוברים לך את האטומים. אז סוגרים הכול בתא פלדה ושואבים כמעט את כל האוויר.
+6. בתוך הפלדה אי אפשר לראות כלום, ומיקרוסקופ אור לא רואה אטום אחד. אז זרם קטן דולף מהקצה וקופץ מעל כל אטום, ומצייר לך מפה.
+7. עכשיו מורידים את המחט עד שאטום נדבק אליה, גוררים אותו למקום, ומשחררים. ואז את הבא.
+8. ב-IBM עשו את זה ב-1989: שלוש אותיות, 35 אטומים, בערך 22 שעות.
+9. בקצב הזה, גרגר מלח אחד ייקח אלפי מונים גיל היקום.
+10. בכל זאת, השם שלך סוף סוף כתוב. ואז אתה מתעטש.
+Poll (pinned comment): "אפשר לראות אטומים, או רק לדמות אותם?" (the original has no closing question, the poll carries the debate).
+Fact notes: (a) absolute zero: line 4 says "כמעט לא זזים", never "עצרו"; the original's "frozen, sit still" is simplified. (b) the tip DRAGS the atom along the surface in the real experiment; script says גוררים. (c) salt grain: one ~1 mm grain is ~1e19 atoms; at 35 atoms/22 h that is ~6e4 universe ages, so "thousands of times" is a safe lower bound (the original's ">5,000" holds for grains >~0.4 mm). Say "אלפי מונים", not an exact number. (d) 22 hours and 35 atoms: verify with a second source before the full video.
+Shots (stills_r2): 1 hook, 2/3 lab+gauge, 4 warm(blurred) vs cold(sharp), 10 tweezers vs one-atom needle, 11 steel chamber, 5 STM, 12 current map, 6/7 pick+drag, 8/9 letters, 13 salt grain, 14 sneeze scatter.
