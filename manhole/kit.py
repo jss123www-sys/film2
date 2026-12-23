@@ -1,3 +1,4 @@
+import os
 # kit for the Israeli street (round 4). Exec'd by scenes4.py after the helpers. Units: metres, street runs along x, camera side is -y.
 FONT=os.path.join(MD,"fonts","DejaVuSans-Bold.ttf")
 def ironW(name="ironW",base=(0.055,0.05,0.047),rust=0.35):
@@ -130,7 +131,42 @@ def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
     for k in range(2):                         # solar boiler: tank + panel
         bx=x-w/2+3+k*4.0
         cyl((bx,y+3,H+0.7),0.28,1.2,pm("tankSW",(0.85,0.86,0.88),0.4),rot=(0,math.radians(90),0),seg=24); box("panel",(bx,y+3.9,H+0.5),(1.2,1.4,0.06),pm("panelB",(0.05,0.09,0.18),0.2),0.0,rot=(math.radians(-25),0,0))
+_RC={"objs":None}
+def _rc_load():
+    if _RC["objs"] is not None: return _RC["objs"]
+    import os
+    p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","library","assets","street","blend","realcar.blend")
+    before=set(bpy.data.objects)
+    with bpy.data.libraries.load(p,link=False) as (df,dt):
+        dt.objects=list(df.objects)
+    objs=[o for o in dt.objects if o is not None]
+    keep=[]
+    for o in objs:
+        if o.type=='FONT' or o.name.startswith(("plate","txt")) or o.name in ("caliper.002","caliper.003"): bpy.data.objects.remove(o,do_unlink=True); continue
+        keep.append(o)
+    _RC["objs"]=keep
+    return keep
+def pcar_real(x,y,rz=0.0,col=(0.55,0.6,0.65),s=1.0):
+    """the umbrella-video sedan (library/assets/street/blend/realcar.blend), repainted: copies share meshes"""
+    src=_rc_load()
+    em=bpy.data.objects.new("carRoot",None); bpy.context.scene.collection.objects.link(em)
+    em.location=(x,y,0.0); em.rotation_euler=(0,0,rz); em.scale=(s,s,s)
+    pm_=bpy.data.materials["carpaint"].copy(); pm_.name="carpaint_%d"%len(bpy.data.materials)
+    nt=pm_.node_tree
+    for n in nt.nodes:
+        if n.type=='VALTORGB':
+            n.color_ramp.elements[0].color=(*col,1); n.color_ramp.elements[1].color=tuple(min(1,c*1.5+0.02) for c in col)+(1,)
+    for o in src:
+        c=o.copy(); bpy.context.scene.collection.objects.link(c)
+        c.parent=em; c.matrix_parent_inverse=em.matrix_world.inverted()
+        if c.type=='MESH':
+            for i,sl in enumerate(c.material_slots):
+                if sl.material and sl.material.name=="carpaint": sl.link="OBJECT"; sl.material=pm_
+    bpy.context.view_layer.update()
+    return em
+
 def pcar(x,y,rz=0.0,col=(0.55,0.6,0.65),s=1.0,kind=0):
+    if not os.environ.get("OLDCAR"): return pcar_real(x,y,rz,col,s)
     car_detail(x,y,rz,s,col)
     """hatchback-ish car: tapered cabin, wheel arches, mirrors, lamps, plates, door lines"""
     col=tuple(c*0.55 for c in col); P=pm("carP%d_%d"%(int(col[0]*100),int(col[2]*100)),col,0.16,spec=1.0,bumps=(('noise',900,0.05,None),)); G=pm("carG",(0.015,0.02,0.03),0.08,spec=1.0)
