@@ -1,7 +1,7 @@
-# manhole film timeline (estimated until the voice take exists)
+# manhole film timeline v3 (estimated until the voice take exists): 12 shots, ~42 s
 import os, runpy
 HERE=os.path.dirname(os.path.abspath(__file__)); RFPS=15
-SH=[("hero",1,3.6),("answer",2,3.8),("square",3,5.0),("circle",4,5.2),("roll",5,5.0),("align",6,4.0),("uk",7,4.2),("lip",8,4.6),("end",9,3.6)]
+SH=[("hook",10,1.9),("hero",1,3.4),("round",2,3.0),("any",6,4.2),("square",3,3.2),("tri",11,2.8),("stress_sq",12,5.2),("stress_c",13,3.2),("tank",14,4.2),("coin",15,5.4),("carts",16,2.8),("end",17,2.6)]
 SHOTS=[(n,d,sc) for n,sc,d in SH]; NFR=[int(round(d*RFPS)) for _,d,_ in SHOTS]; START=[sum(NFR[:i]) for i in range(len(SHOTS))]; TOTAL=sum(NFR)
 def shot_of(F):
     i=max(i for i in range(len(SHOTS)) if START[i]<=F); return i,SHOTS[i],(F-START[i])/max(1,NFR[i]-1)
