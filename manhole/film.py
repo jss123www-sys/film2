@@ -11,4 +11,4 @@ if __name__=="__main__":
         print("TOTAL",TOTAL,round(TOTAL/RFPS,2)); raise SystemExit
     F=int(os.environ.get("F","0")); i,(name,D,scn),u=shot_of(F)
     os.environ["SCN"]=str(scn); os.environ["CT"]=f"{u:.4f}"
-    runpy.run_path(os.path.join(HERE,"scenes.py"),run_name="__main__")
+    runpy.run_path(os.path.join(HERE,os.environ.get("SCENES","scenes4.py")),run_name="__main__")

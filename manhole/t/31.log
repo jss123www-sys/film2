@@ -1,0 +1,30 @@
+<string>:65: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+<string>:82: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:129: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:20: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:41: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:57: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:46: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:77: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:90: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:53: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:100: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+kit:49: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+scenes_pre:130: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+	parsing bvh '/home/user/film2/manhole/../humans/mocap/16_15.bvh'...	zero length node found: Hips
+	zero length node found: Spine1
+	zero length node found: LeftHand
+	zero length node found: RightHand
+0.0132
+	importing to blender...Done in 0.2076
+
+	parsing bvh '/home/user/film2/manhole/../humans/mocap/16_15.bvh'...	zero length node found: Hips
+	zero length node found: Spine1
+	zero length node found: LeftHand
+	zero length node found: RightHand
+0.0115
+	importing to blender...Done in 0.2807
+
+<string>:5: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:3: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+00:53.649  render           | Saved: 't/s31.png'

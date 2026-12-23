@@ -1,0 +1,17 @@
+<string>:65: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+<string>:82: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:129: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:20: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:41: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:57: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:46: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:77: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:90: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:53: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:100: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+kit:49: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:15: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+kit:6: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:5: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:3: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+01:16.023  render           | Saved: 'stills_r4/02.png'
