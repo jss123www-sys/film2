@@ -1,10 +1,10 @@
-name: exitsign-compose
+name: fish-compose
+# SLOT REUSE: composes the MANHOLE 10 s sample (restore the fish workflow before merging the dev branch)
 on:
   workflow_dispatch:
     inputs:
       runs: { description: 'frames run ids, space separated', required: true }
-      dur: { description: 'seconds to compose', default: '60' }
-      branch: { description: 'output branch', default: 'exitsign-out' }
+      branch: { description: 'output branch', default: 'manhole-out' }
 jobs:
   video:
     permissions: { contents: write, actions: read }
@@ -12,31 +12,24 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { path: repo }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          mkdir -p fr
+          mkdir -p manhole/fr_s
           for r in ${{ inputs.runs }}; do
             for p in 1 2 3; do
               gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?per_page=100&page=$p" --jq '.artifacts[].id' > ids.txt
               [ -s ids.txt ] || break
-              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d fr && rm a.zip; done < ids.txt
+              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d manhole/fr_s && rm a.zip; done < ids.txt
             done
           done
-          ls fr/ | grep -c "^f"; cat fr/t*.txt | sort -n > times.txt; awk '{s+=$2; if($2>m)m=$2} END {print "frames",NR,"avg s",s/NR,"max s",m}' times.txt
+          ls manhole/fr_s | grep -c "^f"; cat manhole/fr_s/t*.txt | sort -n | awk '{s+=$2} END {print "frames",NR,"avg s",s/NR}'
       - run: |
           export DEBIAN_FRONTEND=noninteractive
           for i in 1 2 3; do timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 install -y -q --no-install-recommends ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 update -q || true; sleep 5; done
           pip install -q pillow numpy
-          python3 -c "from PIL import features; print('raqm', features.check('raqm'))"
-          mkdir w && mv fr w/fr && cp times.txt w/ && cd w && cp -r ../repo/common common && cp ../repo/exitsign/mux.py mux.py && cp ../repo/exitsign/film.py film.py && cp ../repo/exitsign/words_v1.json words_v1.json && cp ../repo/exitsign/words_v1.json words.json && cp ../repo/exitsign/voice_v1.mp3 voice.mp3 && cp ../repo/escal/voice_v3.mp3 follow.mp3 && cp ../repo/escal/words_v3.json follow_words.json
-          mkdir ../out && cp times.txt ../out/
-          DUR=${{ inputs.dur }} python3 mux.py | tee -a ../out/log.txt && cp final.mp4 ../out/exitsign.mp4      # one file for every platform (the follow card has no arrow)
-          cd ../out
-          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration -of compact exitsign.mp4 >> log.txt
-          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 exitsign.mp4)
-          for t in $(python3 -c "d=$D; print(' '.join(f'{x:.2f}' for x in [0.3,1.2,2.5,3.8,5.0,6.2,7.0,8.0,9.0,9.8,12,14,16,18,20,22,25,28,30,32,35,37,40,43,46,49,52,54.5] if x<d-0.05))"); do ffmpeg -v error -y -ss $t -i exitsign.mp4 -frames:v 1 -q:v 3 -threads 1 s$t.jpg || true; done
-          ffmpeg -v error -y -pattern_type glob -i 's*.jpg' -vf "scale=270:-1,tile=8x3" -frames:v 1 sheet.jpg || true
+          cd manhole && python3 mux_s.py && mkdir -p ../out && cp manhole_sample.mp4 ../out/ && cd ../out
+          for t in 0.3 1.2 2.5 3.8 5.0 6.2 7.5 8.8 9.7; do ffmpeg -v error -y -ss $t -i manhole_sample.mp4 -frames:v 1 -q:v 3 s$t.jpg || true; done
+          ffmpeg -v error -y -pattern_type glob -i 's*.jpg' -vf "scale=240:-1,tile=9x1" -frames:v 1 sheet.jpg || true
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b ${{ inputs.branch }} && git add . && git commit -qm s
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ inputs.branch }}

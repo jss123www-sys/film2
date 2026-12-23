@@ -1,12 +1,19 @@
 name: exitsign-frames
-# SLOT REUSE: this file currently renders MANHOLE sample frames (restore the exit sign workflow before merging the dev branch)
 on:
   workflow_dispatch:
     inputs:
-      starts: { description: 'JSON list of start frames', required: true }
-      count: { description: 'frames per job', default: '5' }
-      res: { description: 'RES percent', default: '75' }
-      smp: { description: 'max samples', default: '24' }
+      starts:
+        description: 'JSON list of start frames'
+        required: true
+      count:
+        description: 'frames per job'
+        default: '10'
+      res:
+        description: 'RES percent'
+        default: '75'
+      smp:
+        description: 'max samples'
+        default: '20'
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -18,23 +25,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.13' }
+        with:
+          python-version: '3.13'
       - uses: actions/cache@v4
-        with: { path: '~/.cache/pip', key: pip-bpy-5.3.0-py313 }
+        with:
+          path: ~/.cache/pip
+          key: pip-bpy-5.3.0-py313
       - run: |
           for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0 && break; sleep 15; done
           pip install bpy==5.3.0 pillow numpy
-          mkdir -p $HOME/hlib && for c in man woman; do curl -sfL -o $HOME/hlib/$c.blend https://raw.githubusercontent.com/levimtrenk-jpg/bunker3d/humans-lib/$c.blend; done; ls -la $HOME/hlib
-      - working-directory: manhole
+      - working-directory: exitsign
         run: |
           mkdir -p out
           for k in $(seq 0 $(( ${{ inputs.count }} - 1 ))); do
             f=$(( ${{ matrix.s }} + k ))
-            if [ $f -ge $(SAMPLE=1 python3 -c "import film;print(film.TOTAL)") ]; then break; fi
-            O=$PWD/out/f$(printf %05d $f).png; T0=$(date +%s)
-            SAMPLE=1 F=$f RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O HLIB=$HOME/hlib GRASSN=30000 python3 film.py > log.txt 2>&1 || true
-            if [ ! -f $O ]; then tail -8 log.txt; fi
+            if [ $f -ge $(python3 -c "import film;print(film.TOTAL)") ]; then break; fi
+            O=$PWD/out/f$(printf %05d $f).jpg
+            T0=$(date +%s)
+            F=$f RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O python3 film.py > log.txt 2>&1 || true
+            if [ ! -f $O ]; then tail -5 log.txt; F=$f RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O python3 film.py > log.txt 2>&1 || tail -5 log.txt; fi
             echo "$f $(( $(date +%s) - T0 ))" | tee -a out/t$(printf %05d ${{ matrix.s }}).txt
           done
       - uses: actions/upload-artifact@v4
-        with: { name: 'fr-${{ matrix.s }}', path: manhole/out/*, retention-days: 3, if-no-files-found: error }
+        with:
+          name: fr-${{ matrix.s }}
+          path: exitsign/out/*
+          retention-days: 3
+          if-no-files-found: error
