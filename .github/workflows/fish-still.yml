@@ -2,8 +2,8 @@ name: fish-still
 on:
   workflow_dispatch:
     inputs:
-      models: { description: 'model keywords', default: 'car,vehicle,street,tree,bin,lamp,bench,bollard,bicycle,hydrant,traffic,building' }
-      textures: { description: 'texture keywords', default: 'asphalt,pavement,sidewalk,plaster,concrete,cobble,road' }
+      models: { description: 'model keywords', default: 'car,bench,bin,trash,garbage,bollard,hydrant,barrier,cone,lamp,street,pylon,bicycle,bike,scooter,tree,bush,shrub,fence,sign,mailbox,bus,truck,van,traffic' }
+      textures: { description: 'texture keywords', default: 'asphalt 02,asphalt 04,asphalt 05,pavement,sidewalk,plaster,concrete,cobblestone,paving,curb,kerb,stucco' }
       branch: { description: 'branch to commit into', default: 'claude/great-clarke-h9jvqs' }
 jobs:
   f:
