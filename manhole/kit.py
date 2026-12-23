@@ -1,14 +1,14 @@
 # kit for the Israeli street (round 4). Exec'd by scenes4.py after the helpers. Units: metres, street runs along x, camera side is -y.
 FONT=os.path.join(MD,"fonts","DejaVuSans-Bold.ttf")
-def ironW(name="ironW",base=(0.045,0.04,0.037),rust=0.35):
+def ironW(name="ironW",base=(0.055,0.05,0.047),rust=0.35):
     m=bpy.data.materials.get(name)
     if m: return m
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     ao=nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value=0.03; ao.samples=8
     nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=18; nz.inputs["Detail"].default_value=8
     nz2=nt.nodes.new("ShaderNodeTexNoise"); nz2.inputs["Scale"].default_value=220; nz2.inputs["Detail"].default_value=6
-    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position=0.52; cr.color_ramp.elements[1].position=0.68
-    cr.color_ramp.elements[0].color=(*base,1); cr.color_ramp.elements[1].color=(0.30,0.11,0.04,1)          # iron -> rust
+    cr=nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position=0.60; cr.color_ramp.elements[1].position=0.80
+    cr.color_ramp.elements[0].color=(*base,1); cr.color_ramp.elements[1].color=(0.16,0.085,0.05,1)          # iron -> rust
     tc=nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tc.outputs["Object"],nz.inputs["Vector"]); nt.links.new(tc.outputs["Object"],nz2.inputs["Vector"])
     nt.links.new(nz.outputs["Fac"],cr.inputs[0])
     mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1.0
@@ -27,14 +27,28 @@ def studs(r,n_rings,th,M,r0=0.35,r1=0.86,stud=0.012,skip=None):
             a=2*math.pi*k/n+(i%2)*math.pi/n; x,y=rr*math.cos(a),rr*math.sin(a)
             if skip and skip(x,y): continue
             cyl((x,y,th/2+th*0.10),stud*r/0.3,th*0.22,M,seg=8)
-def cover_w(r=0.3,txt="ביוב",city="תל אביב"):
+def cover_w(r=0.3,txt="ביוב",city="עירית תל אביב"):
+    """Israeli municipal lid (refs: Haifa/Jerusalem/Nazareth photos): concentric ring ridges, central emblem plate, arc city text, small BIYUV tab, dark iron"""
     th=r*0.17; M=ironW()
     cyl((0,0,0),r,th,M,seg=96)
-    tor((0,0,th/2),r*0.93,th*0.13,M,seg=96,rs=8)
-    tor((0,0,th/2),r*0.30,th*0.10,M,seg=64,rs=8); tor((0,0,th/2),r*0.88,th*0.08,M,seg=96,rs=8)
-    for sx in (-1,1): box("pick",(sx*r*0.62,0,th*0.3),(r*0.16,r*0.045,th*0.25),pm("pickH",(0.004,0.004,0.004),0.9),0.0)
-    studs(r,5,th,M,0.46,0.82,0.0075,skip=lambda x,y: abs(y)<r*0.30 and abs(x)<r*0.62)
-    etext(txt,(0,r*0.11,th/2+0.001),r*0.46,th*0.14,M); etext(city,(0,-r*0.20,th/2+0.001),r*0.17,th*0.12,M)
+    tor((0,0,th/2),r*0.96,th*0.12,M,seg=96,rs=8)
+    for rr in (0.36,0.46,0.56,0.66,0.76,0.86):
+        tor((0,0,th/2),r*rr,th*0.085,M,seg=96,rs=6)
+    cyl((0,0,th/2+th*0.04),r*0.28,th*0.1,M,seg=64); tor((0,0,th/2+th*0.1),r*0.28,th*0.05,M,seg=64,rs=6)
+    # emblem: simple tower + wall
+    box("emb1",(0,0.0,th/2+th*0.16),(r*0.10,r*0.18,th*0.1),M,0.0); box("emb2",(0,-r*0.1,th/2+th*0.16),(r*0.26,r*0.06,th*0.1),M,0.0); sph((0,r*0.12,th/2+th*0.16),(r*0.06,r*0.06,th*0.05),M,12)
+    # city name on the arc, reading right-to-left along the top
+    chars=[c for c in city]; n=len(chars); dth=math.radians(10.5); th0=math.pi/2-(n-1)*dth/2
+    for i,c in enumerate(chars):
+        if c==" ": continue
+        a_=th0+(n-1-i)*dth if False else (math.pi/2+(n-1)*dth/2)-i*dth
+        # logical order: first char at the right (smaller angle), so go CCW as i grows
+        a_=math.pi/2-(n-1)*dth/2+i*dth
+        R_=r*0.915; etext(c,(R_*math.cos(a_),R_*math.sin(a_),th/2+0.001),r*0.115,th*0.10,M,rot=(0,0,a_-math.pi/2))
+    # tab with the word BIYUV at the bottom
+    box("tab",(0,-r*0.60,th/2+th*0.03),(r*0.40,r*0.15,th*0.08),M,0.0); etext(txt,(0,-r*0.60,th/2+th*0.08),r*0.13,th*0.08,M)
+    # lifting slots
+    for sx in (-1,1): box("slot",(sx*r*0.52,r*0.14,th/2),(r*0.10,r*0.03,th*0.12),pm("slotD",(0.003,0.003,0.003),0.9),0.0)
 def cover_sqw(a=0.3,txt="ביוב",city="תל אביב"):
     th=a*0.17; M=ironW()
     box("sqc",(0,0,0),(a*2,a*2,th),M,th*0.15)
@@ -201,3 +215,16 @@ def asset(name,loc,height,yaw=0.0,model=None):
     for o in new:
         o.hide_render=False
     return piv
+
+def frame_sq(x,y,r):
+    """square cast frame (Israeli style) with diagonal hatching in the corners; the round lid sits inside"""
+    th=0.045; s=r*1.34; M=ironW("ironF",(0.05,0.047,0.044))
+    box("fr_pl",(x,y,th/2),(2*s,2*s,th),M,0.004)
+    for sx in (-1,1):
+        for sy in (-1,1):
+            for i in range(5):
+                d=(i-2)*r*0.17; L=r*0.5-abs(d)*0.5
+                box("hat",(x+sx*(s-r*0.36)+sx*d*0.0,y+sy*(s-r*0.36)+d*sy*0.0,th),(0.012,L,0.012),M,0.0,rot=(0,0,math.radians(45*sx*sy)+0)) if False else None
+            for i in range(4):
+                o=(i-1.5)*r*0.14
+                box("hat",(x+sx*(s-r*0.30)+o*sx,y+sy*(s-r*0.30)-o*sy,th+0.004),(0.022,r*0.42,0.012),M,0.0,rot=(0,0,math.radians(-45)*sx*sy))

@@ -8,7 +8,7 @@ S.view_settings.exposure=0.0
 def street_cover(x,y,r=0.3,sq=False):
     if sq: grp(lambda:cover_sqw(r),(x,y,0.025)); box("frameQ",(x,y,0.012),(2*r*1.25,2*r*1.25,0.02),pm("frQ",(0.10,0.08,0.06),0.9),0.0)
     else:
-        grp(lambda:cover_w(r),(x,y,0.025)); cyl((x,y,0.01),r*1.28,0.02,pm("frR",(0.10,0.08,0.06),0.9,bumps=(('noise',200,0.4,None),)),seg=64); cyl((x,y,0.012),r*1.04,0.022,pm("gapM",(0.004,0.004,0.004),0.9),seg=64)
+        frame_sq(x,y,r); grp(lambda:cover_w(r),(x,y,0.040)); cyl((x,y,0.045),r*1.03,0.002,pm("gapM",(0.004,0.004,0.004),0.9),seg=64)
 def round_stuff(x0,y0):
     C=pm("conc",(0.55,0.54,0.5),0.9,bumps=(('noise',250,0.5,None),))
     for (dx,dz) in ((0,0.45),(1.0,0.45),(0.5,1.3)):               # stacked concrete pipes
@@ -50,9 +50,9 @@ def hardhat(rig):
 def hand(rig,side="r"):
     return rig.matrix_world@rig.pose.bones["hand_"+side].tail
 def hole_at(x,y,r=0.31):
-    cyl((x,y,0.011),r*1.28,0.02,pm("frR",(0.10,0.08,0.06),0.9,bumps=(('noise',200,0.4,None),)),seg=64)
-    cyl((x,y,0.014),r*1.04,0.03,pm("gapM",(0.004,0.004,0.004),0.9),seg=64)
-    tor((x,y,0.03),r*0.99,0.018,pm("ledgeR",(0.12,0.05,0.025),0.9),seg=64,rs=8)
+    frame_sq(x,y,r)
+    cyl((x,y,0.046),r*1.04,0.004,pm("gapM",(0.004,0.004,0.004),0.9),seg=64)
+    tor((x,y,0.048),r*1.0,0.014,pm("ledgeR",(0.08,0.05,0.035),0.9),seg=64,rs=8)
 def hook(P,E):
     d=Vector(E)-Vector(P); L=d.length; mid=(Vector(P)+Vector(E))/2
     o=cyl(tuple(mid),0.012,L,pm("hookM",(0.25,0.25,0.27),0.4),seg=8)
@@ -62,7 +62,7 @@ def worker_shot(clip,src0,src1,yaw,wloc,tilt,spin,lift_dz,hole_off,cam,tgt):
     rig,end=human("man",wloc,yaw,clip,src0,src1,"wk",hivis=True); hardhat(rig)
     FR=1+int(U*(min(end,150)-1)); S.frame_set(FR); bpy.context.view_layer.update()
     P=hand(rig,"r"); fy=math.radians(yaw); f=Vector((math.sin(fy),-math.cos(fy),0))
-    C=Vector((P.x,P.y,0))+f*0.30; C.z=max(0.06,P.z-lift_dz)
+    C=Vector((P.x,P.y,0))+f*0.30; C.z=max(0.10,P.z-lift_dz)
     hole_at(C.x+hole_off[0],C.y+hole_off[1])
     e=grp(lambda:cover_w(0.31),tuple(C)); e.rotation_euler=(math.radians(tilt)*(-f.y),math.radians(tilt)*f.x,math.radians(spin))
     P2=rig.matrix_world@rig.pose.bones["hand_l"].tail
@@ -95,7 +95,7 @@ elif SCN==40:                                  # debug: top view of the lid text
 elif SCN in (33,34):                           # top-down: the lid dropped on the hole at any angle (33) / the square lid on its diagonal (34)
     nodesk(); worldW(); road(40,-10,10); lite4(); R=0.31
     if SCN==33:
-        hole_at(0,0,R); ang=lerp((0,),(2.6,),eo(U))[0]; e=grp(lambda:cover_w(R*1.0),(0,0,0.03+0.12*(1-eo(min(1,U*3))))); e.rotation_euler=(0,0,ang)
+        hole_at(0,0,R); ang=lerp((0,),(2.6,),eo(U))[0]; e=grp(lambda:cover_w(R*1.0),(0,0,0.045+0.12*(1-eo(min(1,U*3))))); e.rotation_euler=(0,0,ang)
         camera((0.0,-0.35,1.7),(0,0.0,0),34,8.0)
     else:
         box("hq",(0,0,0.012),(2*R*1.25,2*R*1.25,0.02),pm("frQ",(0.10,0.08,0.06),0.9),0.0); box("hq2",(0,0,0.016),(2*R*0.98,2*R*0.98,0.03),pm("gapM",(0.004,0.004,0.004),0.9),0.0)
