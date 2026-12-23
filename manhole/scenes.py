@@ -57,7 +57,7 @@ def cutblock(roundh,R,depth=14,sq=False):
     """returns shaft liner (open on near side) built from segments; near half (y<0) removed"""
     br=brickmat()
     soil=pm("soilB",(0.16,0.11,0.07),0.97,bumps=(('noise',80,0.9,None),('noise',500,0.6,None),('voro',250,0.8,None)))
-    asph=pm("asphB",(0.17,0.17,0.18),0.9,bumps=(('noise',200,0.5,None),('noise',900,0.4,None)))
+    asph=pm("asphB",(0.20,0.20,0.21),0.9,bumps=(('noise',200,0.1,None),('noise',900,0.08,None)))
     W=34
     # back half-block (y>=0) with the shaft
     box("soilB",(0,W/4+R*0.5,-depth/2-0.8),(W,W/2+R,depth),soil,0.0) if False else None
@@ -69,16 +69,17 @@ def cutblock(roundh,R,depth=14,sq=False):
     if sq:
         box("w1",(0,R+0.2,-depth/2),(2*R+0.8,0.4,depth),br,0.0); box("w2",(R+0.2,R/2,-depth/2),(0.4,R,depth),br,0.0); box("w3",(-R-0.2,R/2,-depth/2),(0.4,R,depth),br,0.0)
     # soil behind and beside, asphalt cap, floor of shaft
-    box("soilBack",(0,R+0.4+9,-depth/2),(W,18,depth),soil,0.0)
+    box("soilBack",(0,R+0.4+9,-0.9-(depth-0.9)/2),(W,18,depth-0.9),soil,0.0)
     box("soilL",(-(R+0.4+9),R/2,-depth/2),(18,R+0.4,depth),soil,0.0) if False else None
-    box("soilL2",(-(R+0.4+9),2,-depth/2),(18,6+2*R,depth),soil,0.0); box("soilR2",((R+0.4+9),2,-depth/2),(18,6+2*R,depth),soil,0.0)
-    box("cap",(0,R+6,-0.4),(W,2*R+12+0.4,0.8),asph,0.0); box("capL",(-(R+9),-0.0,-0.4),(18,2*R+0.8,0.8),asph,0.0) if False else None
+    box("soilL2",(-(R+0.4+9),2,-0.9-(depth-0.9)/2),(18,6+2*R,depth-0.9),soil,0.0); box("soilR2",((R+0.4+9),2,-0.9-(depth-0.9)/2),(18,6+2*R,depth-0.9),soil,0.0)
+    box("cap",(0,R+6,-0.4),(W,2*R+12+0.4,0.8),mat("capM",(0.22,0.22,0.23),0.9),0.0); box("capL",(-(R+9),-0.0,-0.4),(18,2*R+0.8,0.8),asph,0.0) if False else None
     box("floorS",(0,0,-depth-0.2),(W,W,0.4),soil,0.0)
+    lo=light('AREA',(0,6,22),12000,(1.0,0.97,0.9),size=14.0); aim(lo,(0,6,0))
     ST=pm("steelR",(0.3,0.3,0.32),0.35,spec=0.8)
     for k in range(5): cyl((0,R-0.05,-2.0-k*2.6),0.16,1.4,ST,rot=(0,math.radians(90),0),seg=12); 
     cyl((0.0,R+1.5,-depth+1.3),1.25,3.2,pm("pipeC",(0.30,0.29,0.27),0.85,bumps=(('noise',60,0.5,None),)),rot=(math.radians(90),0,0),seg=32)
     cyl((0.0,R+0.1,-depth+1.3),1.0,0.3,pm("pipeD",(0.01,0.01,0.01),0.9),rot=(math.radians(90),0,0),seg=32)
-    box("gravel",(0,R+6,-1.4),(W,2*R+12+0.4,1.2),pm("gravM",(0.28,0.27,0.25),0.95,bumps=(('voro',90,1.0,None),)),0.0)
+    box("gravel",(0,R+6,-1.4),(W,2*R+12+0.4,1.2),pm("gravM",(0.38,0.36,0.33),0.95,bumps=(('voro',90,0.15,None),)),0.0)
 def road_cover(x,y,r=0.3,sq=False):
     if sq: grp(lambda:cover_sq(r),(x,y,0.025)); 
     else:
@@ -88,13 +89,13 @@ def lite():
 eo=globals().get("eo") or (lambda x: x*x*(3-2*x))
 # ---------------------------------------------------------------- scenes
 if SCN in (1,9,5,6):                   # the real street. 1 hero, 9 end, 5 rolling, 6 drop-in
-    nodesk(); car=lambda *a,**k:None; street_set(); world((0.62,0.74,0.92),2.4)
+    nodesk(); car=lambda *a,**k:None; tree2=lambda *a,**k:None; street_set(); world((0.62,0.74,0.92),2.4)
     rr_=random.Random(8)
     for i in range(26): box('tar',(rr_.uniform(-6,6),rr_.uniform(-2.8,2.8),0.003),(rr_.uniform(0.3,1.6),0.012,0.006),pm('tarM',(0.02,0.02,0.02),0.5),0.0,rot=(0,0,rr_.uniform(-0.4,0.4)))
     if SCN==1:
-        road_cover(1.0,-1.6); camera(lerp((-1.0,-1.75,0.2),(-0.3,-1.7,0.26),eo(U)),(1.2,-1.6,0.03),34,2.8)
+        road_cover(1.0,-1.6); camera(lerp((-0.3,-1.6,0.19),(0.2,-1.6,0.24),eo(U)),(1.0,-1.6,0.03),36,9.0)
     elif SCN==9:
-        road_cover(1.0,-1.6); camera(lerp((3.4,-1.5,0.5),(2.4,-1.5,0.35),eo(U)),(1.0,-1.6,0.02),30,3.5)
+        road_cover(1.0,-1.6); camera(lerp((2.9,-1.6,0.45),(2.4,-1.6,0.35),eo(U)),(1.0,-1.6,0.02),34,9.0)
     elif SCN==5:
         # a heavy round cover rolled on its edge along the road
         x=lerp((-1.8,0,0),(3.4,0,0),eo(U))[0]; r=0.3; ang=-x/r
@@ -102,18 +103,20 @@ if SCN in (1,9,5,6):                   # the real street. 1 hero, 9 end, 5 rolli
         e.matrix_world=Matrix.Translation((x,-1.6,r))@Matrix.Rotation(ang,4,'Y')@Matrix.Rotation(math.pi/2,4,'X')
         # open hole it left behind (dark)
         cyl((-2.0,-1.6,0.03),r*1.02,0.02,pm("hole",(0.003,0.003,0.003),0.9),seg=48)
-        camera(lerp((-0.5,-4.2,0.5),(1.6,-4.0,0.6),eo(U)),(x,-1.6,0.3),38,4.0)
+        camera(lerp((-0.5,-3.4,0.45),(1.6,-3.2,0.5),eo(U)),(x,-1.6,0.3),36,2.2)
     else:
-        r=0.3; road_cover(-0.9,-1.6,r,sq=True)
+        r=0.3; road_cover(-0.45,-1.6,r,sq=True)
         # round cover lowers onto its opening in whatever angle; square stays crooked above its opening
         z=lerp((0.9,),(0.03,),eo(min(1,U*1.6)))[0]; spin=U*4.0
-        cyl((1.4,-1.6,0.03),r*1.02,0.02,pm("hole2",(0.003,0.003,0.003),0.9),seg=48)
-        e=grp(lambda:cover_round(r),(1.4,-1.6,z)); e.rotation_euler=(0,0,spin)
-        camera(lerp((-0.4,-3.4,1.5),(0.2,-3.2,1.7),eo(U)),(0.3,-1.6,0.1),30,4.0)
+        cyl((0.55,-1.6,0.03),r*1.02,0.02,pm("hole2",(0.003,0.003,0.003),0.9),seg=48)
+        e=grp(lambda:cover_round(r),(0.55,-1.6,z)); e.rotation_euler=(0,0,spin)
+        camera(lerp((0.05,-2.9,2.2),(0.05,-2.6,1.9),eo(U)),(0.05,-1.6,0.05),26,3.0)
 elif SCN==7:                           # a UK-style pavement: rectangular covers
     nodesk(); world((0.55,0.66,0.85),2.2)
     ground(60,8,0.0,(0.08,0.08,0.09),0.9,name="road7"); 
-    box("paving",(0,4.5,0.03),(60,4.0,0.06),pm("pavB",(0.5,0.22,0.16),0.9,bumps=(('voro',80,0.9,None),('noise',300,0.4,None))),0.0)
+    box("paving",(0,4.5,0.03),(60,4.0,0.06),pm("pavB",(0.30,0.29,0.27),0.9,bumps=(('noise',250,0.3,None),('noise',900,0.25,None))),0.0)
+    for xj in range(-50,50): box('fj',(xj*0.6,4.5,0.062),(0.012,4.0,0.004),pm('fjM',(0.12,0.12,0.12),0.9),0.0)
+    for yj in range(0,7): box('fj2',(0,2.8+yj*0.6,0.062),(60,0.012,0.004),pm('fjM2',(0.12,0.12,0.12),0.9),0.0)
     box("kerb",(0,2.45,0.05),(60,0.25,0.12),PM((0.6,0.58,0.55),"kerbM"),0.0)
     for i,(x,y) in enumerate(((0.4,3.6),(-1.4,4.6),(2.2,5.1))):
         e=grp(lambda:cover_sq(0.28),(x,y,0.08)); e.scale=(1.0,0.75 if i!=1 else 0.5,1.0); e.rotation_euler=(0,0,0.0)
