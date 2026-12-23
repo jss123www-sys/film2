@@ -92,6 +92,20 @@ elif SCN==25:                                  # cutaway: the square cover tilts
 elif SCN==40:                                  # debug: top view of the lid text
     nodesk(); worldW(); lite4(); box("g",(0,0,-0.05),(5,5,0.1),pm("gg",(0.2,0.2,0.2),0.9),0.0)
     grp(lambda:cover_w(0.31),(0,0,0.0)); camera((0,0,1.4),(0,0,0),50,8.0)
+elif SCN in (33,34):                           # top-down: the lid dropped on the hole at any angle (33) / the square lid on its diagonal (34)
+    nodesk(); worldW(); road(40,-10,10); lite4(); R=0.31
+    if SCN==33:
+        hole_at(0,0,R); ang=lerp((0,),(2.6,),eo(U))[0]; e=grp(lambda:cover_w(R*1.0),(0,0,0.03+0.12*(1-eo(min(1,U*3))))); e.rotation_euler=(0,0,ang)
+        camera((0.0,-0.35,1.7),(0,0.0,0),34,8.0)
+    else:
+        box("hq",(0,0,0.012),(2*R*1.25,2*R*1.25,0.02),pm("frQ",(0.10,0.08,0.06),0.9),0.0); box("hq2",(0,0,0.016),(2*R*0.98,2*R*0.98,0.03),pm("gapM",(0.004,0.004,0.004),0.9),0.0)
+        k=eo(U); e=grp(lambda:cover_sqw(R),(0,0,0.03+0.0)); e.rotation_euler=(math.radians(10)*k,math.radians(6)*k,math.radians(45)*(0.2+0.8*k)); e.location=(0,0,0.06-0.05*k)
+        camera((0.0,-0.5,1.6),(0,0.0,0),34,8.0)
+elif SCN==37:                                  # wide: the worker walks to the open hole, truck parked behind
+    nodesk(); worldW(); street_bg(0.0); lite4(); street_cover(2.6,-1.3,0.31)
+    rig,end=human("man",(lerp((-2.8,),(0.6,),eo(U))[0],-3.0,0.0),90,"16_15",60,460,"wk",hivis=True); hardhat(rig)
+    FR=1+int(U*120); S.frame_set(FR)
+    camera((-1.5,-8.5,1.5),(0.8,-1.3,0.8),30,8.0)
 elif SCN==26:                                  # triangle cover must be turned to match its triangular hole, on a real street
     nodesk(); worldW(); road(40,-10,10); lite4()
     Rc=0.34
@@ -101,10 +115,10 @@ elif SCN==26:                                  # triangle cover must be turned t
         th=0.034; M=ironW(); tri_prism(Rc*0.97,th,M); tri_prism(Rc*0.78,th*0.4,M,loc=(0,0,th*0.6)); etext("ביוב",(0,-0.02,th*0.9),0.10,0.004,M,rot=(0,0,0))
     e=grp(_ct,(0,0,lerp((0.13,),(0.02,),d)[0]+0.014)); e.rotation_euler=(0,0,ang)
     camera((0,-0.22,1.55),(0,0.03,0),34,8.0)
-elif SCN in (27,28):                           # a truck wheel presses on the cover (square, then round); the glow marks where the load goes
+elif SCN in (27,28,35,36):                           # a truck wheel presses on the cover (square, then round); the glow marks where the load goes
     nodesk(); worldW(); street_bg(0.0,with_cars=False); lite4()
     R=0.30; cx,cy=1.0,-2.3; k=eo(min(1,U*1.3)); zw=lerp((1.05,),(0.50,),k)[0]
-    street_cover(cx,cy,R,sq=(SCN==27))
+    street_cover(cx,cy,R,sq=(SCN in (27,35)))
     T=pm("tireT",(0.015,0.015,0.016),0.9,bumps=(('noise',400,0.5,None),))
     tor((cx,cy,zw),0.45,0.17,T,rot=(0,math.radians(90),0),seg=64,rs=16); tor((cx,cy,zw),0.31,0.05,T,rot=(0,math.radians(90),0),seg=48,rs=8)
     h=cyl((cx,cy,zw),0.30,0.30,MET("wheelHub",(0.22,0.23,0.25),0.5),rot=(0,math.radians(90),0),seg=48)
@@ -114,18 +128,18 @@ elif SCN in (27,28):                           # a truck wheel presses on the co
     box("arch",(cx,cy,zw+0.75),(0.5,1.5,0.7),pm("truckB",(0.85,0.84,0.8),0.5),0.05)
     box("tbody",(cx,cy-0.1,zw+1.9),(0.55,3.5,1.9),pm("truckB",(0.85,0.84,0.8),0.5),0.05)
     es=5.0*k; sz=lerp((0.12,),(0.36,),k)[0]
-    camera((cx+2.0,cy-1.3,0.8),(cx,cy,0.28),32,5.6)
-    if SCN==27:
+    camera((cx+2.0,cy-1.3,0.8),(cx,cy,0.28),32,5.6) if SCN<35 else camera((cx-0.9,cy-2.1,0.22),(cx,cy,0.15),30,2.5)
+    if SCN in (27,35):
         for sx in (-1,1):
             for sy in (-1,1): sprite("hot",(cx+sx*R,cy+sy*R,0.06),sz,"blob.png",es,rot=(0,0,0))
     else: sprite("ringh",(cx,cy,0.06),2*R*1.06,"ring.png",es*0.45,rot=(0,0,0))
-elif SCN==30:                                  # shekel coins at a vending machine slot: the round one enters, the square one jams
+elif SCN in (30,38):                                  # shekel coins at a vending machine slot: the round one enters, the square one jams
     nodesk(); wenv((0.55,0.6,0.7),(1.0,0.82,0.62),(0.25,0.22,0.2),1.0)
     box("wall",(0,2.0,1.0),(12,0.2,6),pm("wallV",(0.78,0.72,0.6),0.9,bumps=(('noise',80,0.3,None),('noise',500,0.4,None))),0.0)
     box("floorV",(0,-0.5,-0.05),(12,6,0.1),tilemat("tilesV",(0.50,0.48,0.44),(0.42,0.41,0.38),1,0.5),0.0)
     RED=pm("vendR",(0.5,0.03,0.04),0.3,spec=0.8,bumps=(('noise',600,0.1,None),)); DK=pm("vendD",(0.03,0.03,0.035),0.5); GL=pm("vglassM",(0.02,0.03,0.04),0.1,spec=1.0)
     box("vend",(0.1,0.45,1.0),(1.5,0.8,2.0),RED,0.03)
-    box("vbezel",(-0.12,0.05,1.2),(0.92,0.04,1.46),DK,0.02); box("vglass",(-0.12,0.025,1.2),(0.84,0.02,1.38),GL,0.0)
+    box("vbezel",(-0.12,0.05,1.2),(0.92,0.04,1.46),DK,0.02); gl=box("vglass",(-0.12,0.025,1.2),(0.84,0.02,1.38),GL,0.0); GL.blend_method="BLEND" if hasattr(GL,"blend_method") else None; GL.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value=0.12
     rr=random.Random(9); cols=[(0.8,0.1,0.1),(0.1,0.35,0.7),(0.9,0.75,0.1),(0.1,0.5,0.2),(0.85,0.85,0.85),(0.9,0.4,0.05)]
     for row in range(6):
         zz=0.68+row*0.21; box("shelf",(-0.12,0.14,zz-0.1),(0.84,0.2,0.012),MET("shelfM",(0.6,0.6,0.62),0.4),0.0)
@@ -147,8 +161,10 @@ elif SCN==30:                                  # shekel coins at a vending machi
     d=eo(U); shekel((0.58,-0.012,1.15-0.10*d),(math.radians(90),0,0),r=0.024)
     shekel((0.58,-0.012,0.935),(math.radians(90),0,math.radians(34)),sq=True,r=0.024)
     l=light('AREA',(-1.5,-2.5,2.6),900,(1.0,0.85,0.65),size=2.0); aim(l,(0.38,0,1.2)); l2=light('SUN',(0,0,5),1.6,(1.0,0.8,0.55)); l2.rotation_euler=(math.radians(60),0,math.radians(-30))
-    camera(lerp((0.3,-1.4,1.35),(0.52,-0.55,1.15),eo(U)),(0.45,0.0,1.2),40,2.8)
-elif SCN==31:                                  # two carts: square wheels bump, round wheels glide, pushed along the sidewalk
+    if SCN==30: camera(lerp((0.3,-1.4,1.35),(0.52,-0.55,1.15),eo(U)),(0.45,0.0,1.2),40,2.8)
+    else:
+        rig,end=human('man',(0.75,-0.7,0.0),-8,'82_08',30,330,'vm'); S.frame_set(1+int(U*100)); camera((0.05,-3.2,1.5),(0.3,0.0,1.1),34,3.2)
+elif SCN in (31,39):                                  # two carts: square wheels bump, round wheels glide, pushed along the sidewalk
     nodesk(); worldW(); street_bg(0.0,with_cars=False); lite4()
     sw=2.6+0.11; z0=0.1
     def cart(x,y,sq,dist,rr=0.17):
@@ -174,7 +190,7 @@ elif SCN==31:                                  # two carts: square wheels bump, 
         cart(x,yy,sq,dist)
         rig,end=human(ch,(x-0.95,yy,0.0),yaw,"16_15",60,460,tag,scale=1.0)
         rig.location=(x-0.95,yy,z0)
-    camera((0.3,sw-4.2,1.15),(0.0,sw+1.8,0.75),26,6.0)
+    camera((0.3,sw-4.2,1.15),(0.0,sw+1.8,0.75),26,6.0) if SCN==31 else camera((-1.9+U*3.0-0.2,sw-1.9,0.35),(-1.9+U*3.0,sw+1.0,0.28),30,2.5)
 elif SCN==29:                                  # pipes and a pressure tank in a street works yard
     nodesk(); worldW(); street_bg(0.0,with_cars=False); lite4()
     TKM=MET("tankW",(0.70,0.71,0.72),0.32); PP=MET("pipeS",(0.50,0.51,0.54),0.34)
