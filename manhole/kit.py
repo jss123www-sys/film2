@@ -168,6 +168,11 @@ def car_detail(x,y,rz,s,col):
         B("rail",(-0.25,sy*0.62,1.42),(1.3,0.03,0.03),BK,0.01)
         B("wheelstrip",(0,sy*0.91,0.5),(3.2,0.01,0.03),BK)
         B("tlC",(-2.12,sy*0.66,0.72),(0.04,0.32,0.13),pm("tlD",(0.5,0.02,0.02),0.2,spec=1.0),0.01); B("fog",(2.12,sy*0.7,0.5),(0.03,0.08,0.05),emat("fogE",(1,0.9,0.6),2.0))
+    MUD=pm("carMud",(0.14,0.11,0.08),0.95,bumps=(('noise',200,0.6,None),))
+    for sy in (-1,1): B("mud",(0,sy*0.912,0.46),(3.9,0.008,0.14),MUD); B("hlR",(2.13,sy*0.62,0.7),(0.02,0.30,0.14),pm("hlRing",(0.6,0.62,0.65),0.2,spec=1.0),0.01)
+    for dx in (-1.35,1.35):
+        for dy in (-0.93,0.93):
+            for a_ in range(5): B("spoke",(dx,dy,0.31),(0.02,0.012,0.17),CH,0.0,(a_*math.radians(72),0,0))
     for i in range(4): B("gbar",(2.125,0,0.52+i*0.035),(0.012,0.62,0.012),CH)
     B("wiper",(0.72,0.25,1.0),(0.03,0.5,0.01),BK,0.0,(0,math.radians(-28),math.radians(14))); B("ant",(-0.95,0.5,1.55),(0.012,0.012,0.35),BK)
     B("stripeH",(0.1,0,0.945),(2.2,1.62,0.004),pm("carS",tuple(min(1,v*1.25) for v in col),0.2,spec=1.0))
@@ -187,10 +192,10 @@ def tree_f(x,y,h=5.0,seed=1):
         a_=q*2*math.pi/5+rr.uniform(-0.3,0.3); L=rr.uniform(1.1,1.7); tilt=math.radians(rr.uniform(28,45))
         zc=h*0.46+rr.uniform(0,0.4)
         cyl((x+0.5*L*math.sin(tilt)*math.cos(a_),y+0.5*L*math.sin(tilt)*math.sin(a_),zc+0.5*L*math.cos(tilt)),0.06,L,B_,rot=(math.sin(a_)*tilt*-1,math.cos(a_)*tilt,0),seg=8)
-    G=[pm("leafF%d"%i_,c,0.75,bumps=(('noise',35,0.8,None),('noise',300,0.5,None))) for i_,c in enumerate(((0.045,0.15,0.035),(0.07,0.20,0.045),(0.035,0.11,0.03),(0.11,0.24,0.05)))]
-    for i in range(140):
+    G=[pm("leafF%d"%i_,c,0.75,bumps=(('noise',35,0.8,None),('noise',300,0.5,None))) for i_,c in enumerate(((0.045,0.15,0.035),(0.07,0.20,0.045),(0.035,0.11,0.03),(0.11,0.24,0.05),(0.16,0.28,0.05),(0.06,0.17,0.07)))]
+    for i in range(260):
         a=rr.uniform(0,6.28); rad=rr.uniform(0,1.9)**0.85; z=h*0.74+rr.uniform(-1.0,1.7)*(1-rad/2.6)
-        sph((x+rad*math.cos(a),y+rad*math.sin(a)*0.85,z),(rr.uniform(0.22,0.42),rr.uniform(0.22,0.42),rr.uniform(0.18,0.34)),G[i%4],8)
+        sph((x+rad*math.cos(a),y+rad*math.sin(a)*0.85,z),(rr.uniform(0.13,0.30),rr.uniform(0.13,0.30),rr.uniform(0.11,0.24)),G[i%6],8)
 def palm(x,y,h=6.0,seed=1):
     """date palm: ringed trunk + 14 arching fronds"""
     rr=random.Random(seed); T=pm("palmT",(0.34,0.27,0.19),0.9,bumps=(('noise',60,0.8,None),)); F=pm("frondG",(0.09,0.24,0.06),0.7,bumps=(('noise',80,0.4,None),))

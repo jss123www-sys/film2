@@ -38,7 +38,11 @@ def human(ch,loc,yaw,clip,src0,src1,tag,scale=1.0,hivis=False,inplace=True):
                 for ms in o.material_slots:
                     m=ms.material; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
                     for l in list(b.inputs["Base Color"].links): nt.links.remove(l)
-                    b.inputs["Base Color"].default_value=(1.0,0.38,0.02,1); b.inputs["Roughness"].default_value=0.6
+                    b.inputs["Base Color"].default_value=(1.0,0.38,0.02,1); b.inputs["Roughness"].default_value=0.7
+                    wv=nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value=900; wv.inputs["Distortion"].default_value=3.0
+                    nz=nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value=60; nz.inputs["Detail"].default_value=8
+                    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type='RGBA'; mx.inputs[6].default_value=(1.0,0.30,0.01,1); mx.inputs[7].default_value=(1.0,0.45,0.03,1); nt.links.new(nz.outputs["Fac"],mx.inputs[0]); nt.links.new(mx.outputs[2],b.inputs["Base Color"])
+                    bp=nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value=0.6; bp.inputs["Distance"].default_value=0.002; nt.links.new(wv.outputs["Fac"],bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"],b.inputs["Normal"])
     return rig,end
 def attach(rig,obj,bone,frame=1):
     sc=bpy.context.scene; con=obj.constraints.new('CHILD_OF'); con.target=rig; con.subtarget=bone
@@ -163,7 +167,10 @@ elif SCN in (30,38):                                  # shekel coins at a vendin
     box("vplate",(0.58,0.03,1.15),(0.26,0.04,0.95),PL,0.01)
     box("lcd",(0.58,0.0,1.52),(0.2,0.02,0.07),emat("lcdE",(0.2,0.9,0.3),1.5),0.0)
     for r_ in range(4):
-        for c_ in range(3): box("key",(0.51+c_*0.07,0.0,1.38-r_*0.07),(0.05,0.015,0.05),pm("keyM",(0.85,0.85,0.8),0.4),0.005)
+        for c_ in range(3):
+            box("key",(0.51+c_*0.07,0.0,1.38-r_*0.07),(0.05,0.015,0.05),pm("keyM",(0.82,0.81,0.76),0.3,spec=0.8,bumps=(('noise',900,0.25,None),)),0.008)
+            etext("123456789*0#"[r_*3+c_],(0.51+c_*0.07,-0.0105,1.38-r_*0.07),0.032,0.002,pm("keyT",(0.03,0.03,0.04),0.5),rot=(math.radians(90),0,0))
+            box("keyRim",(0.51+c_*0.07,0.004,1.38-r_*0.07),(0.058,0.012,0.058),pm("keyRimM",(0.05,0.05,0.06),0.6),0.004)
     box("slotP",(0.58,0.0,1.03),(0.1,0.02,0.16),DK,0.01); box("slot",(0.58,-0.002,1.03),(0.006,0.02,0.1),pm("slotM",(0.002,0.002,0.002),0.9),0.0)
     box("retp",(0.58,0.0,0.82),(0.1,0.02,0.06),DK,0.01); box("flap",(-0.12,0.05,0.28),(0.5,0.03,0.2),DK,0.02)
     box("stripe",(0.1,0.0,1.93),(1.4,0.02,0.1),pm("vendS",(0.95,0.85,0.2),0.5),0.0)

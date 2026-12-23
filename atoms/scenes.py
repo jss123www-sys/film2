@@ -24,7 +24,7 @@ def lattice(nx=26,ny=34,sp=0.52,jit=0.0,seed=1,skip=(),tint=1.0,z0=0.0,cx=0.0,cy
             sph((x+rr.uniform(-jit,jit),y+rr.uniform(-jit,jit),z0+rr.uniform(-jit,jit)*0.5),(0.21,0.21,0.19),G,16)
     return
 def orange_atom(loc,r=0.24,es=3.0):
-    return sph(loc,(r,r,r*0.95),pemit("orangeA",(1.0,0.28,0.02),es*0.45),24)
+    return sph(loc,(r,r,r*0.95),emat("orangeA",(1.0,0.3,0.03),es*0.35,rough=0.22),32)
 def macro_black():
     macro_set()
     l=light('AREA',(-3,-5,5),260,(0.9,0.95,1.0),size=4); aim(l,(0,0,0)); l=light('AREA',(5,2,3),110,(1.0,0.6,0.3),size=3); aim(l,(0,0,0))
@@ -128,7 +128,7 @@ elif SCN in (8,9):   # letters filled by orange atoms; 9 = complete word, pull b
     n=len(wc); k=n if SCN==9 else int(n*ss2(U))
     skip={ (int(round((x/sp)+30/2-0.5*0)),0) for x,y in []}
     lattice(40,40,0.52,0.0,6)
-    OR=pemit("orangeA",(1.0,0.28,0.02),1.6)
+    OR=emat("orangeA",(1.0,0.3,0.03),1.2,rough=0.22)
     for q,(x,y) in enumerate(wc):
         if q<k: sph((x,y,0.2),(0.26,0.26,0.25),OR,16)
         elif q==k: sph((x-0.5*(1-ss2((U*n)%1)),y-0.3,0.2),(0.26,0.26,0.25),OR,16)
@@ -155,7 +155,7 @@ elif SCN==11:   # steel chamber on the desk, pump pipe, gauge: air sucked out
     for q in range(6): box("pipe",(2.4+q*0.0,0.8,1.0+q*0.0),(0.01,0.01,0.01),S_,0.0)
     cyl((2.6,0.8,1.0),0.2,5.0,worn("pipeS",(0.78,0.42,0.22),0.25,dark=(0.4,0.2,0.1),scale=10,metal=0.9),rot=(0,math.radians(90),0),seg=16); box("pump",(5.4,0.8,0.9),(1.6,1.4,1.8),worn("pumpB",(0.1,0.25,0.5),0.4),0.1)
     gauge((-3.2,-0.5,1.4),"000",neg=False,k=0.8)
-    cp=lerp((3.4,-8.6,3.8),(0.8,-7.0,3.4),eo(U)); camera(cp,(1.2,0.8,2.2),lens=34,fstop=5.0,focus=8.5)
+    cp=lerp((4.5,-12.0,4.4),(1.6,-10.0,3.8),eo(U)); camera(cp,(1.4,0.8,2.2),lens=32,fstop=5.0,focus=11.5)
 elif SCN==12:   # current map: a cyan arc of current leaks from the tip and hops over atoms, drawing a glowing bump line behind
     macro_black(); lattice(34,20,0.52,0.0,8,skip={(17,10)},cy=1.0)
     CY=pemit("curC",CYAN,5.0); n=60
@@ -169,10 +169,10 @@ elif SCN==13:   # grain of salt next to the clock: the atoms would take many uni
     desk(w=40,dd=26); setdress(); sunblinds(0.3); lights(0.6); rimstrips(0.6,cx=0.5)
     SW=worn("saltW",(0.95,0.95,0.93),0.35,dark=(0.8,0.82,0.85),scale=40,bumps=(('noise',600,0.5,None),))
     box("grain",(0,-0.8,0.45),(0.9,0.9,0.9),SW,0.08,rot=(0.2,0.1,0.5)); [box("g2",(1.2+q*0.5,-0.6+q*0.2,0.07),(0.14,0.14,0.14),SW,0.03,rot=(0.3,0.2,q)) for q in range(6)]
-    cp=lerp((2.4,-5.0,2.0),(0.6,-3.2,1.2),eo(U)); camera(cp,(0.0,-0.8,0.5),lens=50,fstop=2.8,focus=4.4)
+    cp=lerp((2.6,-7.2,2.4),(0.9,-5.4,1.5),eo(U)); camera(cp,(0.0,-0.8,0.45),lens=50,fstop=3.2,focus=6.2)
 elif SCN==14:   # sneeze: the finished letters are blown off the lattice
     macro_black(); sp=0.52; wc=cells_world(cells,sp,-WW*sp/2,-1.6); lattice(40,40,0.52,0.0,6)
-    OR=pemit("orangeA",(1.0,0.28,0.02),1.6); k_=ss2(max(0.0,(U-0.3)/0.7)); rr7=random.Random(9)
+    OR=emat("orangeA",(1.0,0.3,0.03),1.2,rough=0.22); k_=ss2(max(0.0,(U-0.3)/0.7)); rr7=random.Random(9)
     for q,(x,y) in enumerate(wc):
         vx=rr7.uniform(-1,1); vy=rr7.uniform(0.3,2.0); sph((x+vx*k_*7,y+vy*k_*9,0.2+rr7.uniform(0.5,3)*k_),(0.26,0.26,0.25),OR,16)
     light('AREA',(0,-2.0,3.5),180,(1.0,0.5,0.15),size=5)
