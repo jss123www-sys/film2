@@ -79,3 +79,9 @@
 - Hands: posed from references with correct fingers when pointing or holding; no twisted wrists; 5 fingers or no hand.
 - AUTOMATIC PRE-RENDER CHECK: common/charcheck.py (run with CHARCHECK=1 [CCF=<frame>] NORENDER=1 F=<frame> python3 film.py): FAILS on static armatures (key bones move < 0.01 between frame 1 and CCF) and on wrist twist > 75 deg or finger chains != 5. Currently handshakes real_person (hold_pose) FAILS it by design -> must be replaced with animated clips before any sample/render. Run it on every scene before stills AND before the sample.
 - PINNED COMMENT UPDATE (Levi 22.12 13:49): a pinned comment does NOT have to be a debate, and never a blunt "people split in two camps... which are you?" framing. Vary the types and keep it natural (still log the type per video).
+
+## Approval rule update (Levi via coordinator, 23.12.2026 22:17 UTC)
+- Line B may approve its own script, stills and 10-second sample. It stops at the 10 s sample: the FULL render still waits for Levi's explicit yes.
+- Be stricter than Levi: more improvement rounds than the usual 4-5 per video before passing a stage; mark a stage done only when honestly good.
+- When a 10 s sample is ready: send it to the coordinator as an attached file with an honest list of what is still weak, then go straight on to the next video's sample WITHOUT waiting for his answer. He later says per sample what to improve or whether to go to the full video.
+- Order for line B: manhole and atoms name now, then handshakes (the people need real movement), then the mirror.
