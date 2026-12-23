@@ -157,7 +157,16 @@ def street_bg(xs=0.0,sw_y=2.6,with_cars=True):
     if with_cars: pcar(xs-5.5,sw_y-1.35,0.0,(0.72,0.72,0.74)); pcar(xs+1.0,sw_y-1.35,0.0,(0.12,0.2,0.4)); pcar(xs+8.5,sw_y-1.35,0.0,(0.6,0.12,0.1))
 def lite4():
     S2=light('SUN',(0,0,10),4.5,(1.0,0.70,0.42)); S2.rotation_euler=(math.radians(72),0,math.radians(-48))
-def worldW(): wenv((0.32,0.52,0.92),(1.0,0.80,0.58),(0.25,0.22,0.2),1.15)
+def worldW(hdr=None,rot=0.0,es=1.0):
+    hdr=hdr or os.environ.get("HDRI","aarfontein_dusk")
+    p=os.path.join(MD,"..","library","assets","street","hdri",hdr+"_1k.hdr")
+    if not os.path.exists(p): return wenv((0.32,0.52,0.92),(1.0,0.80,0.58),(0.25,0.22,0.2),1.15)
+    w=S.world; w.use_nodes=True; nt=w.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc=nt.nodes.new("ShaderNodeTexCoord"); mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value=(0,0,rot)
+    ev=nt.nodes.new("ShaderNodeTexEnvironment"); ev.image=bpy.data.images.load(p,check_existing=True)
+    bg=nt.nodes.new("ShaderNodeBackground"); bg.inputs["Strength"].default_value=es; out=nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(tc.outputs["Generated"],mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"],ev.inputs["Vector"]); nt.links.new(ev.outputs["Color"],bg.inputs["Color"]); nt.links.new(bg.outputs["Background"],out.inputs["Surface"])
 
 # ---------------- library assets (Poly Haven CC0, fetched on the runner into library/assets/street)
 LIBA=os.path.join(MD,"..","library","assets","street")

@@ -14,4 +14,4 @@ scenes_pre:130: DeprecationWarning: 'Material.use_nodes' is expected to be remov
 <string>:15: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 <string>:5: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 <string>:3: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-00:47.978  render           | Saved: 'stills_r5/10.png'
+00:53.623  render           | Saved: 'stills_r6/10.png'

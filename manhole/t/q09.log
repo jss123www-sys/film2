@@ -9,59 +9,60 @@
 <string>:90: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 <string>:53: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 <string>:100: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-kit:167: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-16:36:10 | INFO: Data are loaded, start creating Blender stuff
-16:36:10 | INFO: Blender create Mesh node street_lamp_02_stem_mesh
-16:36:10 | INFO: glTF import finished in 0.16s
-16:36:10 | INFO: Data are loaded, start creating Blender stuff
-16:36:10 | INFO: Blender create Mesh node Cylinder.003
-16:36:10 | INFO: Blender create Mesh node Cylinder.002
-16:36:10 | INFO: Blender create Mesh node Cylinder
-16:36:10 | INFO: Blender create Mesh node Cylinder.001
-16:36:10 | INFO: Blender create Mesh node Cylinder.005
-16:36:10 | INFO: Blender create Mesh node Cylinder.007
-16:36:10 | INFO: Blender create Mesh node Cylinder.008
-16:36:10 | INFO: Blender create Mesh node Cylinder.006
-16:36:10 | INFO: glTF import finished in 0.17s
-16:36:10 | INFO: Data are loaded, start creating Blender stuff
-16:36:10 | INFO: Blender create Mesh node Cylinder.003
-16:36:10 | INFO: Blender create Mesh node Cylinder.002
-16:36:10 | INFO: Blender create Mesh node Cylinder
-16:36:10 | INFO: Blender create Mesh node Cylinder.001
-16:36:10 | INFO: Blender create Mesh node Cylinder.005
-16:36:10 | INFO: Blender create Mesh node Cylinder.007
-16:36:10 | INFO: Blender create Mesh node Cylinder.008
-16:36:10 | INFO: Blender create Mesh node Cylinder.006
-16:36:11 | INFO: glTF import finished in 0.14s
-16:36:11 | INFO: Data are loaded, start creating Blender stuff
-16:36:11 | INFO: Blender create Mesh node Cylinder.001
-16:36:11 | INFO: Blender create Mesh node Cylinder.024
-16:36:11 | INFO: Blender create Mesh node Cylinder.026
-16:36:11 | INFO: Blender create Mesh node Cylinder.025
-16:36:11 | INFO: Blender create Mesh node BezierCurve.040
-16:36:11 | INFO: Blender create Mesh node Cylinder.006
-16:36:11 | INFO: Blender create Mesh node Cylinder.007
-16:36:11 | INFO: Blender create Mesh node Cylinder.009
-16:36:11 | INFO: Blender create Mesh node Cylinder.008
-16:36:11 | INFO: Blender create Mesh node BezierCurve.002
-16:36:11 | INFO: glTF import finished in 0.31s
-16:36:11 | INFO: Data are loaded, start creating Blender stuff
-16:36:11 | INFO: Blender create Mesh node bench.002
-16:36:11 | INFO: glTF import finished in 0.10s
-16:36:11 | INFO: Data are loaded, start creating Blender stuff
-16:36:11 | INFO: Blender create Mesh node Plane.002
-16:36:11 | INFO: Blender create Mesh node Plane.054
-16:36:11 | INFO: Blender create Mesh node Plane.128
-16:36:11 | INFO: Blender create Mesh node Plane.090
-16:36:11 | INFO: glTF import finished in 0.15s
-16:36:11 | INFO: Data are loaded, start creating Blender stuff
-16:36:11 | INFO: Blender create Mesh node Circle.010
-16:36:12 | INFO: glTF import finished in 0.56s
-16:36:12 | INFO: Data are loaded, start creating Blender stuff
-16:36:12 | INFO: Blender create Mesh node RetopoFlow.006
-16:36:12 | INFO: glTF import finished in 0.28s
+kit:164: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+kit:176: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+16:47:57 | INFO: Data are loaded, start creating Blender stuff
+16:47:57 | INFO: Blender create Mesh node street_lamp_02_stem_mesh
+16:47:57 | INFO: glTF import finished in 0.15s
+16:47:57 | INFO: Data are loaded, start creating Blender stuff
+16:47:57 | INFO: Blender create Mesh node Cylinder.003
+16:47:57 | INFO: Blender create Mesh node Cylinder.002
+16:47:57 | INFO: Blender create Mesh node Cylinder
+16:47:57 | INFO: Blender create Mesh node Cylinder.001
+16:47:57 | INFO: Blender create Mesh node Cylinder.005
+16:47:57 | INFO: Blender create Mesh node Cylinder.007
+16:47:57 | INFO: Blender create Mesh node Cylinder.008
+16:47:57 | INFO: Blender create Mesh node Cylinder.006
+16:47:57 | INFO: glTF import finished in 0.19s
+16:47:57 | INFO: Data are loaded, start creating Blender stuff
+16:47:57 | INFO: Blender create Mesh node Cylinder.003
+16:47:57 | INFO: Blender create Mesh node Cylinder.002
+16:47:57 | INFO: Blender create Mesh node Cylinder
+16:47:57 | INFO: Blender create Mesh node Cylinder.001
+16:47:57 | INFO: Blender create Mesh node Cylinder.005
+16:47:57 | INFO: Blender create Mesh node Cylinder.007
+16:47:57 | INFO: Blender create Mesh node Cylinder.008
+16:47:57 | INFO: Blender create Mesh node Cylinder.006
+16:47:57 | INFO: glTF import finished in 0.20s
+16:47:58 | INFO: Data are loaded, start creating Blender stuff
+16:47:58 | INFO: Blender create Mesh node Cylinder.001
+16:47:58 | INFO: Blender create Mesh node Cylinder.024
+16:47:58 | INFO: Blender create Mesh node Cylinder.026
+16:47:58 | INFO: Blender create Mesh node Cylinder.025
+16:47:58 | INFO: Blender create Mesh node BezierCurve.040
+16:47:58 | INFO: Blender create Mesh node Cylinder.006
+16:47:58 | INFO: Blender create Mesh node Cylinder.007
+16:47:58 | INFO: Blender create Mesh node Cylinder.009
+16:47:58 | INFO: Blender create Mesh node Cylinder.008
+16:47:58 | INFO: Blender create Mesh node BezierCurve.002
+16:47:58 | INFO: glTF import finished in 0.45s
+16:47:58 | INFO: Data are loaded, start creating Blender stuff
+16:47:58 | INFO: Blender create Mesh node bench.002
+16:47:58 | INFO: glTF import finished in 0.11s
+16:47:58 | INFO: Data are loaded, start creating Blender stuff
+16:47:58 | INFO: Blender create Mesh node Plane.002
+16:47:58 | INFO: Blender create Mesh node Plane.054
+16:47:58 | INFO: Blender create Mesh node Plane.128
+16:47:58 | INFO: Blender create Mesh node Plane.090
+16:47:58 | INFO: glTF import finished in 0.15s
+16:47:58 | INFO: Data are loaded, start creating Blender stuff
+16:47:58 | INFO: Blender create Mesh node Circle.010
+16:47:59 | INFO: glTF import finished in 0.56s
+16:47:59 | INFO: Data are loaded, start creating Blender stuff
+16:47:59 | INFO: Blender create Mesh node RetopoFlow.006
+16:47:59 | INFO: glTF import finished in 0.28s
 scenes_pre:130: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 scenes_pre:121: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 <string>:5: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 <string>:3: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-01:29.322  render           | Saved: 'stills_r5/09.png'
+01:38.200  render           | Saved: 'stills_r6/09.png'

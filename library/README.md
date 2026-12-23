@@ -101,3 +101,16 @@ that way), then call the function. Every material already passes the "no shiny C
 | צלילה עמוקה "Powers of Ten" (רצפה→גרגירים→חיידקים, בלי קאט) | v1 | 8 | השלב האמצעי (גרגירים) קצר; אפשר שכבת סדק באריח | fivesec/scenes.py, סצנה 4 (סקלת עולם M=D0/dist) |
 | שעון עצר | v2 | 7 | ספרות בגופן מכני | fivesec/scenes.py |
 | לוח שנה עם דפים עפים | v2 | 7 | דפים חוזרים קצת; לגוון זווית | fivesec/scenes.py |
+
+## Street set (manhole video, 23.12.2026) — code in manhole/kit.py + manhole/scenes4.py
+| Part | Version | Score | What's missing | Code / files |
+|---|---|---|---|---|
+| Cast-iron manhole lid, round/square/triangular, worn, embossed Hebrew text (RTL checked from above) | v1 | 6 | no real photo reference; text is DejaVu not cast lettering; rust is procedural | kit.py `cover_w() cover_sqw() ironW()` |
+| Israeli apartment facade (balconies, shutters, AC, solar boiler) | v1 | 5 | flat plaster, no cornices or real window frames | kit.py `facade()` |
+| Parked car | v2 | 4 | still toy-like; needs a real car model (none in Poly Haven) | kit.py `pcar()` |
+| Street: asphalt/patches, curb, brick sidewalk, zebra, red curb paint | v2 | 6 | real textures from library, no puddles/oil stains | kit.py `street_bg()` |
+| Library glTF import + textures helper | v1 | 7 | | kit.py `asset() imgtex() worldW()` |
+| Poly Haven CC0 pack (hydrant, street lamps, bins, bench, shrubs, barriers, asphalt, pavements, plaster, rust, 8 HDRIs 1k) | v1 | - | trees too heavy (46-958 MB) so skipped | library/assets/street/ (MANIFEST.tsv, MANIFEST2.tsv), library/tools/fetch_polyhaven.py fetch_ph2.py |
+| Shekel coin (gold ring, silver centre, rim, engraved sign) and vending machine | v1 | 5 | coin engraving simplified; machine front plain | scenes4.py SCN 30 |
+| Hi-vis worker with manhole hook (mocap pick-up clip, Child-of hook) | v1 | 5 | clip is a generic pick-up, hook pose hand-placed | scenes4.py `worker_shot()` |
+| Two carts, square vs round wheels (bounce computed) | v1 | 6 | simple boxes | scenes4.py SCN 31 |
