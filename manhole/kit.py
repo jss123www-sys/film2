@@ -84,7 +84,7 @@ def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
                 if i%2==0: box("shopw",(cx,y-0.01,1.4),(bay*0.8,0.04,2.0),WIN(),0.0); box("shutB",(cx,y-0.04,2.9),(bay*0.8,0.08,0.24),SH,0.0)
                 else: box("door",(cx,y-0.01,1.1),(1.1,0.06,2.2),pm("doorM",(0.3,0.32,0.34),0.5),0.0)
                 continue
-            box("win",(cx,y-0.01,z+1.65),(1.5,0.05,1.3),WIN(),0.0); box("wfr",(cx,y-0.03,z+1.65),(1.62,0.03,1.42),FR,0.0) if False else None
+            box("win",(cx,y-0.01,z+1.65),(1.5,0.05,1.3),WIN(),0.0); box("wfr",(cx,y-0.015,z+1.65),(1.66,0.03,1.46),FR,0.0); box("wmull",(cx,y-0.05,z+1.65),(0.05,0.03,1.3),FR,0.0); box("wlint",(cx,y-0.06,z+2.35),(1.8,0.12,0.1),CONC,0.0)
             box("wsill",(cx,y-0.08,z+0.95),(1.7,0.16,0.07),FR,0.0)
             sh=rr.random()
             if sh<0.5: box("shut",(cx,y-0.05,z+1.65+rr.uniform(0.15,0.65)),(1.5,0.06,rr.uniform(0.2,0.7)),SH,0.0)         # tris half raised
@@ -92,7 +92,9 @@ def facade(x,y,w,floors,fh=3.0,col=(0.82,0.76,0.64),bay=3.3,seed=1,shops=True):
                 box("balc",(cx+bay*0.0,y-0.55,z+0.06),(bay*0.9,1.1,0.12),CONC,0.0); box("rail",(cx,y-1.08,z+0.62),(bay*0.9,0.04,1.0),pm("railM",(0.25,0.25,0.27),0.5),0.0)
                 if rr.random()<0.5: box("laundry",(cx+0.2,y-0.9,z+1.0),(0.7,0.02,0.5),pm("clothM",(0.8,0.3,0.25),0.9),0.0)
             if rr.random()<0.25: box("ac",(cx+0.9,y-0.3,z+0.5),(0.8,0.35,0.5),pm("acM",(0.85,0.85,0.84),0.6),0.02)
-    box("roofB",(x,y+d/2,H+0.15),(w+0.1,d+0.1,0.3),CONC,0.0)
+    box("roofB",(x,y+d/2,H+0.15),(w+0.1,d+0.1,0.3),CONC,0.0); box("cornice",(x,y-0.15,H),(w+0.3,0.4,0.2),CONC,0.0)
+    for f_ in range(1,floors): box("band",(x,y-0.04,f_*fh+0.05),(w,0.1,0.12),CONC,0.0)
+    box("plinth",(x,y-0.04,0.3),(w,0.1,0.6),pm("plinthM",(0.35,0.33,0.3),0.9,bumps=(('noise',200,0.5,None),)),0.0)
     for k in range(2):                         # solar boiler: tank + panel
         bx=x-w/2+3+k*4.0
         cyl((bx,y+3,H+0.7),0.28,1.2,pm("tankSW",(0.85,0.86,0.88),0.4),rot=(0,math.radians(90),0),seg=24); box("panel",(bx,y+3.9,H+0.5),(1.2,1.4,0.06),pm("panelB",(0.05,0.09,0.18),0.2),0.0,rot=(math.radians(-25),0,0))
