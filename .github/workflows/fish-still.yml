@@ -5,6 +5,9 @@ on:
       models: { description: 'model keywords', default: 'car,bench,bin,trash,garbage,bollard,hydrant,barrier,cone,lamp,street,pylon,bicycle,bike,scooter,tree,bush,shrub,fence,sign,mailbox,bus,truck,van,traffic' }
       textures: { description: 'texture keywords', default: 'asphalt 02,asphalt 04,asphalt 05,pavement,sidewalk,plaster,concrete,cobblestone,paving,curb,kerb,stucco' }
       hdri: { description: 'hdri keywords (enables ph2 mode)', default: '' }
+      refcats: { description: 'commons categories | separated (enables refs mode)', default: '' }
+      reffiles: { description: 'commons File: titles | separated', default: '' }
+      refdir: { description: 'output dir', default: 'library/refs/manhole' }
       branch: { description: 'branch to commit into', default: 'claude/great-clarke-h9jvqs' }
 jobs:
   f:
@@ -15,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.branch }}' }
       - run: |
+          if [ -n "${{ inputs.refcats }}${{ inputs.reffiles }}" ]; then python3 library/tools/fetch_commons.py "${{ inputs.refdir }}" "${{ inputs.refcats }}" "${{ inputs.reffiles }}" 25; du -sh "${{ inputs.refdir }}"; git config user.name film-bot && git config user.email bot@users.noreply.github.com; git add library && git commit -qm "library: Commons reference photos" && git push -q origin HEAD:${{ inputs.branch }}; exit 0; fi
           if [ -n "${{ inputs.hdri }}" ]; then python3 library/tools/fetch_ph2.py library/assets/street "${{ inputs.models }}" "${{ inputs.hdri }}" "${{ inputs.textures }}" 90; else python3 library/tools/fetch_polyhaven.py library/assets/street "${{ inputs.models }}" "${{ inputs.textures }}"; fi
           du -sh library/assets/street; cat library/assets/street/MANIFEST.tsv | wc -l
           git config user.name film-bot && git config user.email bot@users.noreply.github.com
