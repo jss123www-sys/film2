@@ -17,11 +17,18 @@ for t in titles:
     if t in seen: continue
     seen.add(t)
     try:
-        r=api(action="query",titles=t,prop="imageinfo",iiprop="url|extmetadata",iiurlwidth="1400"); pg=list(r["query"]["pages"].values())[0]; ii=pg["imageinfo"][0]; em=ii.get("extmetadata",{})
+        time.sleep(2); r=api(action="query",titles=t,prop="imageinfo",iiprop="url|extmetadata",iiurlwidth="1400"); pg=list(r["query"]["pages"].values())[0]; ii=pg["imageinfo"][0]; em=ii.get("extmetadata",{})
         lic=em.get("LicenseShortName",{}).get("value","?"); auth=em.get("Artist",{}).get("value","?")[:60]; u=ii.get("thumburl") or ii["url"]
         fn=t.replace("File:","").replace(" ","_").replace("/","_")
-        req=urllib.request.Request(u,headers=UA); 
-        with urllib.request.urlopen(req,timeout=90) as rr, open(os.path.join(OUT,fn),"wb") as f: shutil.copyfileobj(rr,f)
-        log.append((fn,lic,auth,ii.get("descriptionurl",""))); time.sleep(1.2)
+        dst=os.path.join(OUT,fn)
+        if not os.path.exists(dst):
+            for att in range(6):
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=90) as rr, open(dst,"wb") as f: shutil.copyfileobj(rr,f)
+                    break
+                except Exception as e2:
+                    if "429" in str(e2): time.sleep(20*(att+1))
+                    else: raise
+        log.append((fn,lic,auth,ii.get("descriptionurl",""))); time.sleep(5)
     except Exception as e: log.append((t,"FAIL",str(e)[:80],""))
 open(os.path.join(OUT,"LICENSES.tsv"),"w").write("\n".join("\t".join(map(str,r)) for r in log)+"\n"); print("\n".join("\t".join(map(str,r)) for r in log))
