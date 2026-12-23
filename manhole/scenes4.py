@@ -9,10 +9,19 @@ def street_cover(x,y,r=0.3,sq=False):
     if sq: grp(lambda:cover_sqw(r),(x,y,0.025)); box("frameQ",(x,y,0.012),(2*r*1.25,2*r*1.25,0.02),pm("frQ",(0.10,0.08,0.06),0.9),0.0)
     else:
         grp(lambda:cover_w(r),(x,y,0.025)); cyl((x,y,0.01),r*1.28,0.02,pm("frR",(0.10,0.08,0.06),0.9,bumps=(('noise',200,0.4,None),)),seg=64); cyl((x,y,0.012),r*1.04,0.022,pm("gapM",(0.004,0.004,0.004),0.9),seg=64)
+def round_stuff(x0,y0):
+    C=pm("conc",(0.55,0.54,0.5),0.9,bumps=(('noise',250,0.5,None),))
+    for (dx,dz) in ((0,0.45),(1.0,0.45),(0.5,1.3)):               # stacked concrete pipes
+        o=tor((x0+dx,y0,dz),0.45,0.12,C,rot=(math.radians(90),0,0),seg=40,rs=10); cyl((x0+dx,y0,dz),0.55,0.6,C,rot=(math.radians(90),0,0),seg=40)
+        cyl((x0+dx,y0-0.31,dz),0.34,0.02,pm("pipeIn",(0.01,0.01,0.01),0.9),rot=(math.radians(90),0,0),seg=40)
+    TB=pm("tabM",(0.75,0.7,0.6),0.5); cyl((x0+3.2,y0+0.3,0.72),0.45,0.04,TB,seg=40); cyl((x0+3.2,y0+0.3,0.36),0.04,0.72,pm("tabL",(0.1,0.1,0.1),0.5),seg=8)
+    for a_ in (0.6,2.7,4.4): cyl((x0+3.2+0.8*math.cos(a_),y0+0.3+0.8*math.sin(a_),0.23),0.18,0.04,pm("stool",(0.7,0.12,0.1),0.5),seg=24); cyl((x0+3.2+0.8*math.cos(a_),y0+0.3+0.8*math.sin(a_),0.11),0.03,0.22,pm("tabL",(0.1,0.1,0.1),0.5),seg=8)
+    tor((x0-1.2,y0-0.2,0.35),0.28,0.1,pm("tireC",(0.012,0.012,0.013),0.85),rot=(math.radians(80),0,0),seg=32,rs=10)    # tire leaning
+    for i in range(3): cyl((x0-2.0-i*0.5,y0+0.1,0.15),0.17,0.3,pm("pail%d"%i,[(0.8,0.7,0.1),(0.7,0.15,0.1),(0.1,0.3,0.6)][i],0.5),seg=24)
 if SCN==21:                                    # hook: a street corner full of round things
-    nodesk(); worldW(); street_bg(0.0); lite4()
-    street_cover(1.0,-2.3,0.31)
-    camera(lerp((0.7,-4.6,1.0),(1.0,-4.2,1.15),eo(U)),(1.0,1.5,1.0),28,8.0)
+    nodesk(); worldW(); street_bg(0.0); lite4(); round_stuff(-1.7,-5.0)
+    street_cover(0.5,-7.3,0.31)
+    camera(lerp((-1.0,-9.8,1.1),(0.4,-9.0,1.4),eo(U)),(0.3,-1.0,0.8),26,10.0)
 elif SCN==22:                                  # hero: the worn cover in low sun
     nodesk(); worldW(); street_bg(0.0); lite4()
     street_cover(1.0,-2.0,0.31)
@@ -56,14 +65,16 @@ def worker_shot(clip,src0,src1,yaw,wloc,tilt,spin,lift_dz,hole_off,cam,tgt):
     C=Vector((P.x,P.y,0))+f*0.30; C.z=max(0.06,P.z-lift_dz)
     hole_at(C.x+hole_off[0],C.y+hole_off[1])
     e=grp(lambda:cover_w(0.31),tuple(C)); e.rotation_euler=(math.radians(tilt)*(-f.y),math.radians(tilt)*f.x,math.radians(spin))
-    hook(tuple(P),tuple(C-f*0.12))
+    P2=rig.matrix_world@rig.pose.bones["hand_l"].tail
+    d=(C-f*0.10)-P; d.normalize(); Pa=Vector(P)-d*0.55
+    hook(tuple(Pa),tuple(C-f*0.10))
     camera(cam,tgt,32,3.4); return rig
 if SCN==23:                                    # worker lifts the round cover with a hook
     nodesk(); worldW(); street_bg(0.0); lite4()
     worker_shot("80_08",190,190+480,70,(0.2,-2.2,0.0),22,35,0.12,(0,0),(0.4,-5.2,1.35),(0.8,-2.1,0.55))
 elif SCN==24:                                  # he turns it and sets it back at an angle
     nodesk(); worldW(); street_bg(0.0); lite4()
-    worker_shot("69_72",60,60+480,110,(0.5,-1.9,0.0),12,80,0.10,(0,0),(0.9,-5.0,1.35),(0.9,-2.0,0.55))
+    worker_shot("69_72",60,60+480,110,(0.5,-1.9,0.0),55,80,0.10,(0,0),(3.0,-4.4,0.8),(0.9,-2.0,0.5))
 elif SCN==25:                                  # cutaway: the square cover tilts and falls into the shaft; the street stays visible above
     nodesk(); wenv((0.32,0.52,0.92),(1.0,0.80,0.58),(0.3,0.28,0.26),1.0)
     R=3.1; cutblock(False,R,sq=True)
@@ -78,6 +89,9 @@ elif SCN==25:                                  # cutaway: the square cover tilts
     l=light('SUN',(0,0,10),4.0,(1.0,0.75,0.5)); l.rotation_euler=(math.radians(70),0,math.radians(-40))
     l=light('AREA',(0,-9,9),9000,(1.0,0.9,0.75),size=8.0); aim(l,(0,1,-2)); l=light('AREA',(0,-16,8),6000,(1.0,0.95,0.9),size=10.0); aim(l,(0,0,-1))
     camera(lerp((0,-23,1.2),(2,-21,0.6),eo(U)),(0,1,-2.2),34,9.0)
+elif SCN==40:                                  # debug: top view of the lid text
+    nodesk(); worldW(); lite4(); box("g",(0,0,-0.05),(5,5,0.1),pm("gg",(0.2,0.2,0.2),0.9),0.0)
+    grp(lambda:cover_w(0.31),(0,0,0.0)); camera((0,0,1.4),(0,0,0),50,8.0)
 elif SCN==26:                                  # triangle cover must be turned to match its triangular hole, on a real street
     nodesk(); worldW(); road(40,-10,10); lite4()
     Rc=0.34
@@ -107,28 +121,33 @@ elif SCN in (27,28):                           # a truck wheel presses on the co
     else: sprite("ringh",(cx,cy,0.06),2*R*1.06,"ring.png",es*0.45,rot=(0,0,0))
 elif SCN==30:                                  # shekel coins at a vending machine slot: the round one enters, the square one jams
     nodesk(); wenv((0.55,0.6,0.7),(1.0,0.82,0.62),(0.25,0.22,0.2),1.0)
-    S.view_settings.exposure=0.0
-    box("wall",(0,2.0,1.0),(12,0.2,6),pm("wallV",(0.78,0.72,0.6),0.9,bumps=(('noise',80,0.3,None),)),0.0)
+    box("wall",(0,2.0,1.0),(12,0.2,6),pm("wallV",(0.78,0.72,0.6),0.9,bumps=(('noise',80,0.3,None),('noise',500,0.4,None))),0.0)
     box("floorV",(0,-0.5,-0.05),(12,6,0.1),tilemat("tilesV",(0.50,0.48,0.44),(0.42,0.41,0.38),1,0.5),0.0)
-    RED=pm("vendR",(0.55,0.04,0.05),0.35,spec=0.8)
-    box("vend",(0,0.4,0.95),(1.1,0.7,1.9),RED,0.03)
-    box("vglass",(-0.12,0.04,1.2),(0.62,0.02,0.9),pm("vglassM",(0.02,0.04,0.06),0.12,spec=1.0),0.0)
-    box("vplate",(0.38,0.03,1.1),(0.2,0.04,0.55),MET("plateS",(0.55,0.56,0.58),0.35),0.01)
-    for px in (0.38,):
-        for sy,zz in ((0,1.28),(0,1.03)): box("slot",(px,0.0,zz),(0.006,0.03,0.07),pm("slotM",(0.002,0.002,0.002),0.9),0.0)
-    box("coinfrm",(0.38,0.0,1.45),(0.12,0.02,0.04),pm("lcd",(0.05,0.35,0.15),0.4),0.0)
+    RED=pm("vendR",(0.5,0.03,0.04),0.3,spec=0.8,bumps=(('noise',600,0.1,None),)); DK=pm("vendD",(0.03,0.03,0.035),0.5); GL=pm("vglassM",(0.02,0.03,0.04),0.1,spec=1.0)
+    box("vend",(0.1,0.45,1.0),(1.5,0.8,2.0),RED,0.03)
+    box("vbezel",(-0.12,0.05,1.2),(0.92,0.04,1.46),DK,0.02); box("vglass",(-0.12,0.025,1.2),(0.84,0.02,1.38),GL,0.0)
+    rr=random.Random(9); cols=[(0.8,0.1,0.1),(0.1,0.35,0.7),(0.9,0.75,0.1),(0.1,0.5,0.2),(0.85,0.85,0.85),(0.9,0.4,0.05)]
+    for row in range(6):
+        zz=0.68+row*0.21; box("shelf",(-0.12,0.14,zz-0.1),(0.84,0.2,0.012),MET("shelfM",(0.6,0.6,0.62),0.4),0.0)
+        for cx in range(8):
+            c=rr.choice(cols); box("prod",(-0.5+cx*0.105,0.15,zz),(0.08,0.07,0.15),pm("prod%d"%int(c[0]*100+c[1]*10),c,0.35),0.01)
+    PL=MET("plateS",(0.55,0.56,0.58),0.35)
+    box("vplate",(0.58,0.03,1.15),(0.26,0.04,0.95),PL,0.01)
+    box("lcd",(0.58,0.0,1.52),(0.2,0.02,0.07),emat("lcdE",(0.2,0.9,0.3),1.5),0.0)
+    for r_ in range(4):
+        for c_ in range(3): box("key",(0.51+c_*0.07,0.0,1.38-r_*0.07),(0.05,0.015,0.05),pm("keyM",(0.85,0.85,0.8),0.4),0.005)
+    box("slotP",(0.58,0.0,1.03),(0.1,0.02,0.16),DK,0.01); box("slot",(0.58,-0.002,1.03),(0.006,0.02,0.1),pm("slotM",(0.002,0.002,0.002),0.9),0.0)
+    box("retp",(0.58,0.0,0.82),(0.1,0.02,0.06),DK,0.01); box("flap",(-0.12,0.05,0.28),(0.5,0.03,0.2),DK,0.02)
+    box("stripe",(0.1,0.0,1.93),(1.4,0.02,0.1),pm("vendS",(0.95,0.85,0.2),0.5),0.0)
     SIL=MET("shekS",(0.62,0.63,0.66),0.28); GLD=MET("shekG",(0.82,0.60,0.18),0.3)
-    def shekel(loc,rot,r=0.0115,sq=False,name="coin"):
+    def shekel(loc,rot,r=0.0115,sq=False):
         e=grp(lambda:(
-            (box("sqc",(0,0,0),(r*2,r*2,0.0018),GLD,0.0006) if sq else (cyl((0,0,0),r,0.0018,GLD,seg=48),cyl((0,0,0.0001),r*0.70,0.0019,SIL,seg=40),tor((0,0,0.0009),r*0.98,0.00055,GLD,seg=48,rs=6))),
-            etext("₪",(0,0.0,0.0011),r*0.9,0.0003,GLD if not sq else GLD)),loc); e.rotation_euler=rot; return e
-    # round coin sliding into the upper slot (descends with U), square coin jammed at the lower slot
-    d=eo(U); shekel((0.38,-0.014,1.37-0.08*d),(math.radians(90),0,0),r=0.024)
-    shekel((0.38,-0.012,1.06),(math.radians(90),0,math.radians(34)),sq=True,r=0.024)
-    rig,end=human("man",(0.95,-0.55,0.0),-5,"82_08",30,30+300,"vm")
-    FR=1+int(U*120); S.frame_set(FR)
+            (box("sqc",(0,0,0),(r*2,r*2,0.0018),GLD,0.0006) if sq else (cyl((0,0,0),r,0.002,GLD,seg=48),cyl((0,0,0.0001),r*0.70,0.0023,SIL,seg=40),tor((0,0,0.001),r*0.97,0.0006,GLD,seg=48,rs=6),tor((0,0,0.0012),r*0.71,0.0003,GLD,seg=40,rs=6))),
+            etext("₪",(0,0.0,0.0015),r*0.95,0.0004,GLD)),loc); e.rotation_euler=rot; return e
+    d=eo(U); shekel((0.58,-0.012,1.15-0.10*d),(math.radians(90),0,0),r=0.024)
+    shekel((0.58,-0.012,0.935),(math.radians(90),0,math.radians(34)),sq=True,r=0.024)
     l=light('AREA',(-1.5,-2.5,2.6),900,(1.0,0.85,0.65),size=2.0); aim(l,(0.38,0,1.2)); l2=light('SUN',(0,0,5),1.6,(1.0,0.8,0.55)); l2.rotation_euler=(math.radians(60),0,math.radians(-30))
-    camera((0.42,-0.5,1.24),(0.385,0.0,1.2),50,2.6)
+    camera(lerp((0.3,-1.4,1.35),(0.52,-0.55,1.15),eo(U)),(0.45,0.0,1.2),40,2.8)
 elif SCN==31:                                  # two carts: square wheels bump, round wheels glide, pushed along the sidewalk
     nodesk(); worldW(); street_bg(0.0,with_cars=False); lite4()
     sw=2.6+0.11; z0=0.1
