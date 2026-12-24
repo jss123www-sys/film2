@@ -14,21 +14,21 @@ jobs:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          mkdir -p manhole/fr_s
+          mkdir -p manhole/fr_s2
           for r in ${{ inputs.runs }}; do
             for p in 1 2 3; do
               gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?per_page=100&page=$p" --jq '.artifacts[].id' > ids.txt
               [ -s ids.txt ] || break
-              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d manhole/fr_s && rm a.zip; done < ids.txt
+              while read id; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -oq a.zip -d manhole/fr_s2 && rm a.zip; done < ids.txt
             done
           done
-          ls manhole/fr_s | grep -c "^f"; cat manhole/fr_s/t*.txt | sort -n | awk '{s+=$2} END {print "frames",NR,"avg s",s/NR}'
+          ls manhole/fr_s2 | grep -c "^f"; cat manhole/fr_s2/t*.txt | sort -n | awk '{s+=$2} END {print "frames",NR,"avg s",s/NR}'
       - run: |
           export DEBIAN_FRONTEND=noninteractive
           for i in 1 2 3; do timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 install -y -q --no-install-recommends ffmpeg fonts-dejavu-core libraqm0 libfribidi0 && break; timeout 240 sudo -E apt-get -o DPkg::Lock::Timeout=60 update -q || true; sleep 5; done
           pip install -q pillow numpy
-          cd manhole && python3 mux_s.py && mkdir -p ../out && cp manhole_sample.mp4 ../out/ && cd ../out
-          for t in 0.3 1.2 2.5 3.8 5.0 6.2 7.5 8.8 9.7; do ffmpeg -v error -y -ss $t -i manhole_sample.mp4 -frames:v 1 -q:v 3 s$t.jpg || true; done
+          cd manhole && python3 mux2.py && mkdir -p ../out && cp manhole_partA.mp4 manhole_partB.mp4 ../out/ && cd ../out
+          for t in 0.3 1.2 2.5 4.0 5.5 6.5 7.5 9.0 10.5; do ffmpeg -v error -y -ss $t -i manhole_partA.mp4 -frames:v 1 -q:v 3 s$t.jpg || true; done
           ffmpeg -v error -y -pattern_type glob -i 's*.jpg' -vf "scale=240:-1,tile=9x1" -frames:v 1 sheet.jpg || true
           git config --global user.name film-bot && git config --global user.email bot@users.noreply.github.com
           git init -q -b ${{ inputs.branch }} && git add . && git commit -qm s

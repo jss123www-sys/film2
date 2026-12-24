@@ -18,8 +18,58 @@ def round_stuff(x0,y0):
     for a_ in (0.6,2.7,4.4): cyl((x0+3.2+0.8*math.cos(a_),y0+0.3+0.8*math.sin(a_),0.23),0.18,0.04,pm("stool",(0.7,0.12,0.1),0.5),seg=24); cyl((x0+3.2+0.8*math.cos(a_),y0+0.3+0.8*math.sin(a_),0.11),0.03,0.22,pm("tabL",(0.1,0.1,0.1),0.5),seg=8)
     tor((x0-1.2,y0-0.2,0.35),0.28,0.1,pm("tireC",(0.012,0.012,0.013),0.85),rot=(math.radians(80),0,0),seg=32,rs=10)    # tire leaning
     for i in range(3): cyl((x0-2.0-i*0.5,y0+0.1,0.15),0.17,0.3,pm("pail%d"%i,[(0.8,0.7,0.1),(0.7,0.15,0.1),(0.1,0.3,0.6)][i],0.5),seg=24)
+
+# ======================= round 13: narration-driven scenes (41..45), T = seconds inside the shot (DUR env) =======================
+DUR=float(os.environ.get("DUR","2.0")); TT=U*DUR
+def sstep(a,b,x): t=max(0.0,min(1.0,(x-a)/(b-a))); return t*t*(3-2*t)
+def lid_pose(R,loc,eul,mat_fn=None,sq=False,spin=0.0,parent_eul=(0,0,0)):
+    """lid (round or square) with an outer pivot: parent_eul tilts it, spin turns it about its own axis"""
+    e=grp((lambda:cover_sqw(R)) if sq else (lambda:cover_w(R)),(0,0,0)); e.rotation_euler=eul
+    o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o; o.location=loc; o.rotation_euler=parent_eul; return e,o
+def stress_overlay(c,half,sq,A_c,A_k,sig=0.30,ring=0.0,z=0.002):
+    """transparent emissive stress map on a plane over the lid: centre push (yellow-white), four corner glows (red), or an even ring"""
+    bpy.ops.mesh.primitive_plane_add(size=2*half,location=(0,0,0)); pl=bpy.context.active_object; pl.name="stress"; pl.location=c
+    m=bpy.data.materials.new("stressM"); m.use_nodes=True; nt=m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    N=lambda t,**k:(lambda q:(q,[setattr(q,a,b) for a,b in k.items()])[0])(nt.nodes.new(t))
+    tc=N("ShaderNodeTexCoord"); sp=N("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"],sp.inputs[0])
+    def mth(op,a,b=0.0,cl=False):
+        q=N("ShaderNodeMath",operation=op,use_clamp=cl)
+        for i,v in enumerate((a,b)):
+            if isinstance(v,bpy.types.NodeSocket): nt.links.new(v,q.inputs[i])
+            else: q.inputs[i].default_value=v
+        return q.outputs[0]
+    px=mth("MULTIPLY",mth("SUBTRACT",sp.outputs[0],0.5),2.0); py=mth("MULTIPLY",mth("SUBTRACT",sp.outputs[1],0.5),2.0)
+    def gauss(cx,cy,sg):
+        dx=mth("SUBTRACT",px,cx); dy=mth("SUBTRACT",py,cy); d2=mth("ADD",mth("MULTIPLY",dx,dx),mth("MULTIPLY",dy,dy))
+        return mth("EXPONENT",mth("MULTIPLY",d2,-1.0/(sg*sg)))
+    gc=mth("MULTIPLY",gauss(0,0,0.34),A_c)
+    corners=[(-0.86,-0.86),(0.86,-0.86),(-0.86,0.86),(0.86,0.86)]
+    if sq:
+        kk=None
+        for (cx,cy),a in zip(corners,A_k):
+            g=mth("MULTIPLY",gauss(cx,cy,sig),a); kk=g if kk is None else mth("ADD",kk,g)
+    else:
+        r=mth("SQRT",mth("ADD",mth("MULTIPLY",px,px),mth("MULTIPLY",py,py)))
+        band=mth("EXPONENT",mth("MULTIPLY",mth("MULTIPLY",mth("SUBTRACT",r,0.86),mth("SUBTRACT",r,0.86)),-1.0/(0.16*0.16)))
+        kk=mth("MULTIPLY",band,A_k[0])
+    kk=mth("MINIMUM",kk,1.0); gc=mth("MINIMUM",gc,1.0)
+    ek=N("ShaderNodeEmission"); ec=N("ShaderNodeEmission"); tr=N("ShaderNodeBsdfTransparent")
+    ek.inputs["Color"].default_value=(1.0,0.04,0.02,1) if sq else (0.10,0.65,1.0,1); ek.inputs["Strength"].default_value=9.0
+    ec.inputs["Color"].default_value=(1.0,0.85,0.25,1); ec.inputs["Strength"].default_value=9.0
+    m1=N("ShaderNodeMixShader"); nt.links.new(kk,m1.inputs[0]); nt.links.new(tr.outputs[0],m1.inputs[1]); nt.links.new(ek.outputs[0],m1.inputs[2])
+    m2=N("ShaderNodeMixShader"); nt.links.new(gc,m2.inputs[0]); nt.links.new(m1.outputs[0],m2.inputs[1]); nt.links.new(ec.outputs[0],m2.inputs[2])
+    o=N("ShaderNodeOutputMaterial"); nt.links.new(m2.outputs[0],o.inputs[0]); pl.data.materials.append(m); pl.visible_shadow=False; return pl
+def press_pad(c,depth):
+    """a dark rubber push-pad coming down on the lid with a short stem"""
+    cyl((c[0],c[1],c[2]+0.28+depth),0.07,0.045,pm("padM",(0.03,0.03,0.035),0.8),seg=32); cyl((c[0],c[1],c[2]+0.62+depth),0.022,0.6,MET("padS",(0.5,0.5,0.55),0.3),seg=16)
+def bounce(t,t0,amp=0.03,k=14.0,w=26.0):
+    """damped bounce after an impact at t0"""
+    return 0.0 if t<t0 else amp*math.exp(-k*(t-t0))*abs(math.sin(w*(t-t0)))
+
 if SCN==21:                                    # hook: a street corner full of round things
-    nodesk(); worldW(); street_bg(0.0); lite4(); round_stuff(-1.7,-5.0)
+    nodesk(); worldW(); street_bg(0.0); lite4()
+    if not os.environ.get('S2'): round_stuff(-1.7,-5.0)
     street_cover(0.5,-7.3,0.31)
     camera(lerp((-1.0,-9.8,1.1),(0.4,-9.0,1.4),eo(U)),(0.3,-1.0,0.8),26,10.0)
 elif SCN==22:                                  # hero: the worn cover in low sun
@@ -227,6 +277,65 @@ elif SCN==29:                                  # pipes and a pressure tank in a 
 elif SCN==32:                                  # end: the same street corner, pulling back
     nodesk(); worldW(); street_bg(0.0); lite4(); street_cover(1.0,-2.3,0.31)
     camera(lerp((0.9,-4.6,1.0),(1.4,-8.4,2.4),eo(U)),(1.0,1.5,1.0),28,8.0)
+elif SCN==41:                                    # hook: a lid rolls on its edge through the street, wobbles, tips and rings down flat
+    nodesk(); worldW(); street_bg(0.0); lite4(); street_cover(2.4,-7.3,0.31)
+    Rl=0.31; t=TT; roll_end=0.95; x0,x1=-2.2,0.7
+    p=sstep(0,roll_end,t); xx=x0+(x1-x0)*(1-(1-p)**1.8) if t<roll_end else x1+0.08*sstep(roll_end,1.4,t)
+    spin=-(xx-x0)/Rl; yaw=0.0; th=math.radians(90)
+    if t>=roll_end:
+        f=sstep(roll_end,1.38,t); th=math.radians(90)*(1-f**1.6); yaw=2.6*f*(1-f*0.5)
+    wob=math.radians(2.5)*math.sin(2*math.pi*7*t)*min(1.0,t/roll_end)*(1 if t<roll_end else 0.5)
+    zc=Rl*math.sin(th)+0.045+bounce(t,1.38,0.05)
+    e=grp(lambda:cover_w(Rl),(0,0,0)); e.rotation_euler=(0,0,spin if t<roll_end else spin)
+    o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o; o.location=(xx,-7.3,zc); o.rotation_euler=(th+wob,0,yaw)
+    camera(((xx-0.1 if t<roll_end else x1-0.1),-8.9,0.38+0.25*sstep(roll_end,1.5,t)),(xx+0.4,-7.3,0.25),30,3.6)
+elif SCN==42:                                  # "one: it can't fall through the hole" - the lid drops edge-on, jams on both sides of the rim, tips over and settles flat
+    nodesk(); worldW(); road(40,-10,10); lite4(); hole_at(0,0,0.30)
+    Rl=0.325; t=TT; zs=0.125+0.0
+    zz=0.62-(0.62-zs)*(sstep(0.35,0.95,t)**1.6) if t<1.05 else zs+bounce(t,1.05,0.035,10.0,24.0)
+    th=math.radians(90)
+    cx,cz,ang=0.0,zz,0.0
+    if t>=1.65:
+        f=sstep(1.65,2.35,t); pivx=-0.30; ang=math.radians(90)*f
+        flat=(pivx+Rl,0.045); cx=0.0*(1-f)+flat[0]*f*0.9; cz=zz*(1-f)+flat[1]*f+Rl*0.0; cz+=bounce(t,2.35,0.03,12.0,26.0)
+    jit=math.radians(3.0)*math.sin(34*t)*math.exp(-6*max(0,t-1.05)) if 1.05<t<1.65 else 0.0
+    e=grp(lambda:cover_w(Rl),(0,0,0)); o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o
+    o.location=(cx,0,cz); e.rotation_euler=(0,0,0); o.rotation_euler=(math.radians(90)-ang,jit,math.radians(90)) if ang<math.radians(90) else (0,0,0)
+    if ang>=math.radians(90): o.rotation_euler=(0,0,math.radians(90))
+    e.rotation_euler=(0,0,0)
+    camera(lerp((0.9,-2.6,0.6),(0.6,-1.7,1.15),sstep(0,2.7,t)),(0.0,0.0,0.18),34,2.6)
+elif SCN==43:                                  # "two: it sits perfectly, however you put it" - lifted by a hook, turned, dropped; three different angles, always fits
+    nodesk(); worldW(); road(40,-10,10); lite4(); hole_at(0,0,0.30); Rl=0.325; t=TT
+    drops=[(0.55,25,0.18,-0.12),(1.75,110,-0.20,0.15),(2.95,205,0.06,-0.22)]   # (landing time, yaw deg, offset x, offset y)
+    z=0.62; yaw=0.0; ox=oy=0.0; tl=0.0
+    for i,(td,yd,dx,dy) in enumerate(drops):
+        tl0=td-0.7 if i==0 else td-1.0
+        if t<td+0.7:
+            u=sstep(tl0,td,t)
+            z=0.045+(0.60)*(1-u**2.2) if t<td else 0.045+bounce(t,td,0.04)
+            yaw=math.radians(yd)*sstep(tl0,td,t)+ (0 if i==0 else math.radians(drops[i-1][1])*(1-sstep(tl0,td,t)))
+            ox=dx*(1-u**1.4); oy=dy*(1-u**1.4); break
+    e=grp(lambda:cover_w(Rl),(0,0,0)); e.rotation_euler=(0,0,yaw); o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o; o.location=(ox,oy,z)
+    o.rotation_euler=(math.radians(6)*math.sin(5*t)*(0.4 if z>0.1 else 0),0,0)
+    hook((ox+0.05,oy,z+0.05+0.0),(ox+0.05,oy-0.9,z+1.0+0.0)) if z>0.08 else None
+    camera(lerp((0.0,-1.15,1.45),(0.25,-1.05,1.2),sstep(0,DUR,t)),(0.0,0.0,0.05),38,1.7)
+elif SCN in (44,45):                           # pressure: a push in the middle; square -> four red corners one per "כאן", circle -> even ring
+    nodesk(); worldW(); road(40,-10,10); lite4(); t=TT; sq=(SCN==44); a=0.34
+    if sq:
+        frame_sq(0,0,0.26); box("hq2",(0,0,0.046),(2*0.31,2*0.31,0.004),pm("gapM",(0.004,0.004,0.004),0.9),0.0); cl=grp(lambda:cover_sqw(a),(0,0,0.095)); cl.rotation_euler=(0,0,math.radians(0))
+        top=0.095+a*0.17/2
+    else:
+        hole_at(0,0,0.31); cl=grp(lambda:cover_w(0.34),(0,0,0.045)); top=0.045+0.34*0.055
+    push=sstep(0.15,0.85,t) if sq else sstep(0.0,0.5,t)
+    press_pad((0,0,top),0.35*(1-push)-(0.02*abs(math.sin(3.5*t)) if push>0.99 else 0.0)) 
+    if sq:
+        kt=[5.17,5.81,6.33,7.04]; kt=[k-0.0 for k in kt]       # the four "כאן" (seconds into line 6)
+        spread=sstep(3.6,5.1,t)*0.05
+        Ak=[min(1.0,spread+ (0.9+0.1*math.sin(18*(t-k))*math.exp(-6*(t-k)) if t>=k else 0.0)*sstep(k-0.02,k+0.10,t)) for k in kt]
+        Ac=push*(0.8+0.2*math.sin(7*t))*(1-0.4*sstep(5.0,7.0,t)); stress_overlay((0,0,top+0.004),a*1.0,True,Ac,Ak,sig=0.32)
+    else:
+        ring=sstep(0.65,2.2,t); Ac=push*(1-0.5*ring); stress_overlay((0,0,top+0.004),0.34,False,Ac,[ring*0.9],0.0)
+    camera(lerp((1.0,-1.35,1.5),(-0.6,-1.45,1.45),sstep(0,DUR,t)) if sq else lerp((0.7,-1.5,1.55),(0.35,-1.25,1.5),sstep(0,DUR,t)),(0,0,0.08),36,1.75)
 elif SCN not in (21,22): raise SystemExit("unknown SCN")
 # ---- round 11 look pass (learned from the angler film): AgX, cool rim opposite the warm key, thin depth haze, drifting dust
 def look_pass():

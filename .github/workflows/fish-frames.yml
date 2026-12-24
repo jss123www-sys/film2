@@ -30,9 +30,9 @@ jobs:
           mkdir -p out
           for k in $(seq 0 $(( ${{ inputs.count }} - 1 ))); do
             f=$(( ${{ matrix.s }} + k ))
-            if [ $f -ge $(SAMPLE=1 python3 -c "import film;print(film.TOTAL)") ]; then break; fi
+            if [ $f -ge $(S2=1 python3 -c "import film;print(film.TOTAL)") ]; then break; fi
             O=$PWD/out/f$(printf %05d $f).png; T0=$(date +%s)
-            SAMPLE=1 F=$f RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O HLIB=$HOME/hlib GRASSN=30000 python3 film.py > log.txt 2>&1 || true
+            S2=1 F=$f RES=${{ inputs.res }} SMP=${{ inputs.smp }} OUT=$O HLIB=$HOME/hlib GRASSN=30000 python3 film.py > log.txt 2>&1 || true
             if [ ! -f $O ]; then tail -8 log.txt; fi
             echo "$f $(( $(date +%s) - T0 ))" | tee -a out/t$(printf %05d ${{ matrix.s }}).txt
           done
