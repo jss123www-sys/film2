@@ -51,11 +51,12 @@ def stress_overlay(c,half,sq,A_c,A_k,sig=0.30,ring=0.0,z=0.002):
             g=mth("MULTIPLY",gauss(cx,cy,sig),a); kk=g if kk is None else mth("ADD",kk,g)
     else:
         r=mth("SQRT",mth("ADD",mth("MULTIPLY",px,px),mth("MULTIPLY",py,py)))
-        band=mth("MULTIPLY",mth("EXPONENT",mth("MULTIPLY",mth("MULTIPLY",mth("SUBTRACT",r,0.92),mth("SUBTRACT",r,0.92)),-1.0/(0.055*0.055))),mth("SUBTRACT",1.0,mth("MINIMUM",mth("MAXIMUM",mth("MULTIPLY",mth("SUBTRACT",r,0.97),25.0),0.0),1.0)))
-        kk=mth("MULTIPLY",band,A_k[0])
+        band=mth("MULTIPLY",mth("EXPONENT",mth("MULTIPLY",mth("MULTIPLY",mth("SUBTRACT",r,0.92),mth("SUBTRACT",r,0.92)),-1.0/(0.075*0.075))),mth("SUBTRACT",1.0,mth("MINIMUM",mth("MAXIMUM",mth("MULTIPLY",mth("SUBTRACT",r,0.97),25.0),0.0),1.0)))
+        fill=mth("MULTIPLY",mth("MINIMUM",mth("MAXIMUM",mth("MULTIPLY",mth("SUBTRACT",ring,r),7.0),0.0),1.0),mth("SUBTRACT",1.0,mth("MINIMUM",mth("MAXIMUM",mth("MULTIPLY",mth("SUBTRACT",r,0.97),25.0),0.0),1.0)))
+        kk=mth("ADD",mth("MULTIPLY",band,A_k[0]),mth("MULTIPLY",fill,0.16))
     kk=mth("MINIMUM",kk,1.0); gc=mth("MINIMUM",gc,1.0)
     ek=N("ShaderNodeEmission"); ec=N("ShaderNodeEmission"); tr=N("ShaderNodeBsdfTransparent")
-    ek.inputs["Color"].default_value=(1.0,0.04,0.02,1) if sq else (0.10,0.65,1.0,1); ek.inputs["Strength"].default_value=9.0
+    ek.inputs["Color"].default_value=(1.0,0.04,0.02,1) if sq else (0.15,0.75,1.0,1); ek.inputs["Strength"].default_value=9.0 if sq else 6.0
     ec.inputs["Color"].default_value=(1.0,0.85,0.25,1); ec.inputs["Strength"].default_value=9.0
     m1=N("ShaderNodeMixShader"); nt.links.new(kk,m1.inputs[0]); nt.links.new(tr.outputs[0],m1.inputs[1]); nt.links.new(ek.outputs[0],m1.inputs[2])
     m2=N("ShaderNodeMixShader"); nt.links.new(gc,m2.inputs[0]); nt.links.new(m1.outputs[0],m2.inputs[1]); nt.links.new(ec.outputs[0],m2.inputs[2])
@@ -343,7 +344,7 @@ elif SCN in (44,45):                           # pressure: a pad pushes the midd
             Ak[ci]=on*(1.0-0.65*nxt)
         stress_overlay((0,0,top+0.004),a*1.0,True,0.0,Ak,sig=0.30)
     else:
-        ring=sstep(0.65,2.2,t); stress_overlay((0,0,top+0.004),0.34,False,0.0,[ring*0.95],0.0)
+        front=sstep(0.4,1.9,t)*1.0; A=sstep(1.3,2.0,t); stress_overlay((0,0,top+0.03),0.34,False,0.0,[A],0.0,front)
     camera(lerp((1.0,-1.35,1.5),(-0.6,-1.45,1.45),sstep(0,DUR,t)) if sq else lerp((0.7,-1.5,1.55),(0.35,-1.25,1.5),sstep(0,DUR,t)),(0,0,0.08),36,1.75)
 elif SCN not in (21,22): raise SystemExit("unknown SCN")
 # ---- round 11 look pass (learned from the angler film): AgX, cool rim opposite the warm key, thin depth haze, drifting dust
