@@ -76,6 +76,8 @@ def hook(P,E):
     o=cyl(tuple(mid),0.012,L,pm("hookM",(0.25,0.25,0.27),0.4),seg=8)
     o.rotation_mode='QUATERNION'; o.rotation_quaternion=Vector((0,0,1)).rotation_difference(d.normalized())
     cyl(tuple(Vector(P)),0.018,0.16,pm("hookH",(0.02,0.02,0.02),0.7),rot=(0,math.radians(90),0),seg=8)
+def walker(x,y,yaw,name="woman"):
+    rg,en=human(name,(x,y,0.0),yaw,"16_15",60,460,"pd"); return rg
 def worker_shot(clip,src0,src1,yaw,wloc,tilt,spin,lift_dz,hole_off,cam,tgt):
     rig,end=human("man",wloc,yaw,clip,src0,src1,"wk",hivis=True); hardhat(rig)
     FR=1+int(U*(min(end,150)-1)); S.frame_set(FR); bpy.context.view_layer.update()
@@ -86,13 +88,13 @@ def worker_shot(clip,src0,src1,yaw,wloc,tilt,spin,lift_dz,hole_off,cam,tgt):
     P2=rig.matrix_world@rig.pose.bones["hand_l"].tail
     d=(C-f*0.30+Vector((0,0,0.06)))-P; d.normalize(); Pa=Vector(P)-d*0.55
     hook(tuple(Pa),tuple(C-f*0.30+Vector((0,0,0.06))))
-    camera(cam,tgt,32,3.4); return rig
+    walker(-3.0+3.0*U,4.2,90); camera(cam,tgt,32,3.4); return rig
 if SCN==23:                                    # worker lifts the round cover with a hook
     nodesk(); worldW(); street_bg(0.0); lite4()
     worker_shot("80_08",190,190+480,70,(0.2,-2.2,0.0),22,35,0.12,(0,0),(0.4,-5.2,1.35),(0.8,-2.1,0.55))
 elif SCN==24:                                  # he turns it and sets it back at an angle
     nodesk(); worldW(); street_bg(0.0); lite4()
-    worker_shot("69_72",60,60+480,110,(0.5,-1.9,0.0),55,80,0.10,(0,0),(3.0,-4.4,0.8),(0.9,-2.0,0.5))
+    worker_shot("69_72",60,60+480,110,(0.5,-1.9,0.0),35,80,0.10,(0,0),(1.9,-5.0,1.0),(1.1,-1.9,0.75))
 elif SCN==25:                                  # cutaway: the square cover tilts and falls into the shaft; the street stays visible above
     nodesk(); wenv((0.32,0.52,0.92),(1.0,0.80,0.58),(0.3,0.28,0.26),1.0)
     R=3.1; cutblock(False,R,sq=True)

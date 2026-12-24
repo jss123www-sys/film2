@@ -142,7 +142,7 @@ def _rc_load():
     objs=[o for o in dt.objects if o is not None]
     keep=[]
     for o in objs:
-        if o.type=='FONT' or o.name.startswith(("plate","txt")) or o.name in ("caliper.002","caliper.003"): bpy.data.objects.remove(o,do_unlink=True); continue
+        if o.type=='FONT' or o.name.startswith(("plate","txt","caliper")): bpy.data.objects.remove(o,do_unlink=True); continue
         keep.append(o)
     _RC["objs"]=keep
     return keep
@@ -162,6 +162,11 @@ def pcar_real(x,y,rz=0.0,col=(0.55,0.6,0.65),s=1.0):
         if c.type=='MESH':
             for i,sl in enumerate(c.material_slots):
                 if sl.material and sl.material.name=="carpaint": sl.link="OBJECT"; sl.material=pm_
+    MB=pm("mirB",(0.01,0.01,0.012),0.3,spec=0.8)
+    for sy in (-1,1):
+        arm=box("mirArm",(0,0,0),(0.10,0.05,0.03),pm_,0.01); arm.parent=em; arm.location=(0.62,sy*0.95,0.99)
+        hs=box("mirHs",(0,0,0),(0.12,0.05,0.11),pm_,0.03); hs.parent=em; hs.location=(0.58,sy*1.03,1.0)
+        gl=box("mirGl",(0,0,0),(0.01,0.04,0.09),MB,0.0); gl.parent=em; gl.location=(0.515,sy*1.03,1.0)
     bpy.context.view_layer.update()
     return em
 
@@ -262,7 +267,7 @@ def street_bg(xs=0.0,sw_y=2.6,with_cars=True):
     asset('metal_trash_can',(xs+4.1,sw_y+0.8,0),0.95); asset('metal_trash_can',(xs+4.7,sw_y+0.8,0),0.95); asset('fire_hydrant',(xs+2.0,sw_y+0.45,0),0.85); asset('painted_wooden_bench',(xs-2.0,sw_y+3.4,0),0.9,math.pi); asset('shrub_03',(xs-0.3,sw_y+3.2,0),0.9); asset('shrub_01',(xs+6.4,sw_y+3.2,0),1.0); asset('concrete_road_barrier',(xs-9.0,-1.5,0),0.8,0.1); bicycle(xs-4,sw_y+1.7,0.3)
     if with_cars: pcar(xs-5.5,sw_y-1.35,0.0,(0.72,0.72,0.74)); pcar(xs+1.0,sw_y-1.35,0.0,(0.12,0.2,0.4)); pcar(xs+8.5,sw_y-1.35,0.0,(0.6,0.12,0.1))
 def lite4():
-    S2=light('SUN',(0,0,10),4.5,(1.0,0.70,0.42)); S2.rotation_euler=(math.radians(72),0,math.radians(-48))
+    S2=light('SUN',(0,0,10),6.5,(1.0,0.66,0.36)); S2.rotation_euler=(math.radians(38),0,math.radians(-48))
 def worldW(hdr=None,rot=0.0,es=1.0):
     hdr=hdr or os.environ.get("HDRI","aarfontein_dusk")
     p=os.path.join(MD,"..","library","assets","street","hdri",hdr+"_1k.hdr")
