@@ -51,7 +51,7 @@ def stress_overlay(c,half,sq,A_c,A_k,sig=0.30,ring=0.0,z=0.002):
             g=mth("MULTIPLY",gauss(cx,cy,sig),a); kk=g if kk is None else mth("ADD",kk,g)
     else:
         r=mth("SQRT",mth("ADD",mth("MULTIPLY",px,px),mth("MULTIPLY",py,py)))
-        band=mth("EXPONENT",mth("MULTIPLY",mth("MULTIPLY",mth("SUBTRACT",r,0.86),mth("SUBTRACT",r,0.86)),-1.0/(0.16*0.16)))
+        band=mth("MULTIPLY",mth("EXPONENT",mth("MULTIPLY",mth("MULTIPLY",mth("SUBTRACT",r,0.92),mth("SUBTRACT",r,0.92)),-1.0/(0.055*0.055))),mth("SUBTRACT",1.0,mth("MINIMUM",mth("MAXIMUM",mth("MULTIPLY",mth("SUBTRACT",r,0.97),25.0),0.0),1.0)))
         kk=mth("MULTIPLY",band,A_k[0])
     kk=mth("MINIMUM",kk,1.0); gc=mth("MINIMUM",gc,1.0)
     ek=N("ShaderNodeEmission"); ec=N("ShaderNodeEmission"); tr=N("ShaderNodeBsdfTransparent")
@@ -220,8 +220,8 @@ elif SCN in (30,38):                                  # shekel coins at a vendin
     box("lcd",(0.58,0.0,1.52),(0.2,0.02,0.07),emat("lcdE",(0.2,0.9,0.3),1.5),0.0)
     for r_ in range(4):
         for c_ in range(3):
-            box("key",(0.51+c_*0.07,0.0,1.38-r_*0.07),(0.05,0.015,0.05),pm("keyM",(0.82,0.81,0.76),0.3,spec=0.8,bumps=(('noise',900,0.25,None),)),0.008)
-            etext("123456789*0#"[r_*3+c_],(0.51+c_*0.07,-0.0105,1.38-r_*0.07),0.032,0.002,pm("keyT",(0.03,0.03,0.04),0.5),rot=(math.radians(90),0,0))
+            box("key",(0.51+c_*0.07,0.0,1.38-r_*0.07),(0.05,0.015,0.05),pm("keyM",(0.46,0.43,0.36),0.55,spec=0.4,bumps=(('noise',900,0.35,None),('noise',60,0.25,None))),0.008)
+            etext("123456789*0#"[r_*3+c_],(0.51+c_*0.07,-0.0079,1.38-r_*0.07),0.028,0.0002,pm("keyT",(0.02,0.02,0.025),0.8),rot=(math.radians(90),0,0))
             box("keyRim",(0.51+c_*0.07,0.004,1.38-r_*0.07),(0.058,0.012,0.058),pm("keyRimM",(0.05,0.05,0.06),0.6),0.004)
     box("slotP",(0.58,0.0,1.03),(0.1,0.02,0.16),DK,0.01); box("slot",(0.58,-0.002,1.03),(0.006,0.02,0.1),pm("slotM",(0.002,0.002,0.002),0.9),0.0)
     box("retp",(0.58,0.0,0.82),(0.1,0.02,0.06),DK,0.01); box("flap",(-0.12,0.05,0.28),(0.5,0.03,0.2),DK,0.02)
@@ -234,7 +234,7 @@ elif SCN in (30,38):                                  # shekel coins at a vendin
     d=eo(U); shekel((0.58,-0.012,1.15-0.10*d),(math.radians(90),0,0),r=0.024)
     shekel((0.58,-0.012,0.935),(math.radians(90),0,math.radians(34)),sq=True,r=0.024)
     l=light('AREA',(-1.5,-2.5,2.6),900,(1.0,0.85,0.65),size=2.0); aim(l,(0.38,0,1.2)); l2=light('SUN',(0,0,5),1.6,(1.0,0.8,0.55)); l2.rotation_euler=(math.radians(60),0,math.radians(-30))
-    if SCN==30: camera(lerp((0.3,-1.4,1.35),(0.52,-0.55,1.15),eo(U)),(0.45,0.0,1.2),40,2.8)
+    if SCN==30: camera(lerp((0.3,-1.4,1.35),(0.55,-0.75,1.2),eo(U)),(0.58,0.0,1.2),40,2.8)
     else:
         rig,end=human('man',(0.75,-0.7,0.0),-8,'82_08',30,330,'vm'); S.frame_set(1+int(U*100)); camera((0.05,-3.2,1.5),(0.3,0.0,1.1),34,3.2)
 elif SCN in (31,39):                                  # two carts: square wheels bump, round wheels glide, pushed along the sidewalk
@@ -277,37 +277,36 @@ elif SCN==29:                                  # pipes and a pressure tank in a 
 elif SCN==32:                                  # end: the same street corner, pulling back
     nodesk(); worldW(); street_bg(0.0); lite4(); street_cover(1.0,-2.3,0.31)
     camera(lerp((0.9,-4.6,1.0),(1.4,-8.4,2.4),eo(U)),(1.0,1.5,1.0),28,8.0)
-elif SCN==41:                                    # hook: a lid rolls on its edge through the street, wobbles, tips and rings down flat
-    nodesk(); worldW(); street_bg(0.0); lite4(); street_cover(2.4,-7.3,0.31)
-    Rl=0.31; t=TT; roll_end=0.95; x0,x1=-2.2,0.7
-    p=sstep(0,roll_end,t); xx=x0+(x1-x0)*(1-(1-p)**1.8) if t<roll_end else x1+0.08*sstep(roll_end,1.4,t)
+elif SCN==41:                                  # hook: a lid rolls on its edge across the frame, wobbles, tips and rings down flat ON the open hole
+    nodesk(); worldW(); street_bg(0.0); lite4(); HX=1.0; hole_at(HX,-7.3,0.30)
+    Rl=0.31; t=TT; roll_end=1.0; x0,x1=HX-0.66,HX-0.12
+    p=sstep(0,roll_end,t); xx=x0+(x1-x0)*(1-(1-p)**1.7) if t<roll_end else x1+0.12*sstep(roll_end,1.4,t)
     spin=-(xx-x0)/Rl; yaw=0.0; th=math.radians(90)
     if t>=roll_end:
-        f=sstep(roll_end,1.38,t); th=math.radians(90)*(1-f**1.6); yaw=2.6*f*(1-f*0.5)
+        f=sstep(roll_end,1.4,t); th=math.radians(90)*(1-f**1.5); yaw=1.5*f*(1-f*0.6)
     wob=math.radians(2.5)*math.sin(2*math.pi*7*t)*min(1.0,t/roll_end)*(1 if t<roll_end else 0.5)
-    zc=Rl*math.sin(th)+0.045+bounce(t,1.38,0.05)
-    e=grp(lambda:cover_w(Rl),(0,0,0)); e.rotation_euler=(0,0,spin if t<roll_end else spin)
+    zc=Rl*math.sin(th)+0.05+bounce(t,1.4,0.04)
+    e=grp(lambda:cover_w(Rl),(0,0,0)); e.rotation_euler=(0,0,spin)
     o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o; o.location=(xx,-7.3,zc); o.rotation_euler=(th+wob,0,yaw)
-    camera(((xx-0.1 if t<roll_end else x1-0.1),-8.9,0.38+0.25*sstep(roll_end,1.5,t)),(xx+0.4,-7.3,0.25),30,3.6)
-elif SCN==42:                                  # "one: it can't fall through the hole" - the lid drops edge-on, jams on both sides of the rim, tips over and settles flat
-    nodesk(); worldW(); road(40,-10,10); lite4(); hole_at(0,0,0.30)
-    Rl=0.325; t=TT; zs=0.125+0.0
-    zz=0.62-(0.62-zs)*(sstep(0.35,0.95,t)**1.6) if t<1.05 else zs+bounce(t,1.05,0.035,10.0,24.0)
-    th=math.radians(90)
-    cx,cz,ang=0.0,zz,0.0
+    camx=lerp((HX-0.2,),(HX,),sstep(0,1.5,t))[0]
+    camera((camx+0.2,-9.5,0.5+0.05*sstep(roll_end,1.5,t)),(camx,-7.3,0.34),28,3.0)
+elif SCN==42:                                  # "one: it can't fall through" - standing on its edge at the rim it tips in, jams on both sides of the rim, then lies flat
+    nodesk(); worldW(); street_bg(0.0); lite4(); hole_at(1.0,-7.3,0.30); Rl=0.325; t=TT; HX=1.0
+    # phase 1 (0-0.55): upright on the road at the rim; 2 (0.55-1.1): leans in and slides down edge-on; 3: jams; 4 (1.65-2.35): tips over flat on the opening
+    zs=0.125; lean=math.radians(18)*sstep(0.55,0.95,t)*(1-sstep(1.0,1.15,t))
+    px=HX-0.40*(1-sstep(0.55,1.0,t)); zz=Rl-(Rl-zs)*sstep(0.7,1.05,t)
+    if t>=1.05: zz=zs+bounce(t,1.05,0.035,10.0,24.0); px=HX
+    ang=0.0; cx,cz=px,zz
     if t>=1.65:
-        f=sstep(1.65,2.35,t); pivx=-0.30; ang=math.radians(90)*f
-        flat=(pivx+Rl,0.045); cx=0.0*(1-f)+flat[0]*f*0.9; cz=zz*(1-f)+flat[1]*f+Rl*0.0; cz+=bounce(t,2.35,0.03,12.0,26.0)
+        f=sstep(1.65,2.35,t); ang=math.radians(90)*f; cx=HX+(-0.0)*f; cz=zz*(1-f)+0.05*f+bounce(t,2.35,0.03,12.0,26.0)
     jit=math.radians(3.0)*math.sin(34*t)*math.exp(-6*max(0,t-1.05)) if 1.05<t<1.65 else 0.0
-    e=grp(lambda:cover_w(Rl),(0,0,0)); o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o
-    o.location=(cx,0,cz); e.rotation_euler=(0,0,0); o.rotation_euler=(math.radians(90)-ang,jit,math.radians(90)) if ang<math.radians(90) else (0,0,0)
-    if ang>=math.radians(90): o.rotation_euler=(0,0,math.radians(90))
-    e.rotation_euler=(0,0,0)
-    camera(lerp((0.9,-2.6,0.6),(0.6,-1.7,1.15),sstep(0,2.7,t)),(0.0,0.0,0.18),34,2.6)
-elif SCN==43:                                  # "two: it sits perfectly, however you put it" - lifted by a hook, turned, dropped; three different angles, always fits
+    e=grp(lambda:cover_w(Rl),(0,0,0)); o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o; o.location=(cx,-7.3,cz)
+    o.rotation_euler=(jit,-(lean) if ang==0 else 0,0); e.rotation_euler=(0,math.radians(90)-ang,0)
+    camera(lerp((HX+0.9,-9.4,0.55),(HX+0.55,-8.9,1.0),sstep(0,2.7,t)),(HX,-7.3,0.2),34,2.6)
+elif SCN==43:                                  # "two: it sits perfectly, however you put it" - gloved hands on a T-handle lift it by the hook, turn it, drop it three times
     nodesk(); worldW(); road(40,-10,10); lite4(); hole_at(0,0,0.30); Rl=0.325; t=TT
-    drops=[(0.55,25,0.18,-0.12),(1.75,110,-0.20,0.15),(2.95,205,0.06,-0.22)]   # (landing time, yaw deg, offset x, offset y)
-    z=0.62; yaw=0.0; ox=oy=0.0; tl=0.0
+    drops=[(0.55,25,0.18,-0.12),(1.75,110,-0.20,0.15),(2.95,205,0.06,-0.22)]
+    z=0.62; yaw=0.0; ox=oy=0.0
     for i,(td,yd,dx,dy) in enumerate(drops):
         tl0=td-0.7 if i==0 else td-1.0
         if t<td+0.7:
@@ -316,25 +315,35 @@ elif SCN==43:                                  # "two: it sits perfectly, howeve
             yaw=math.radians(yd)*sstep(tl0,td,t)+ (0 if i==0 else math.radians(drops[i-1][1])*(1-sstep(tl0,td,t)))
             ox=dx*(1-u**1.4); oy=dy*(1-u**1.4); break
     e=grp(lambda:cover_w(Rl),(0,0,0)); e.rotation_euler=(0,0,yaw); o=bpy.data.objects.new("pv",None); S.collection.objects.link(o); e.parent=o; o.location=(ox,oy,z)
-    o.rotation_euler=(math.radians(6)*math.sin(5*t)*(0.4 if z>0.1 else 0),0,0)
-    hook((ox+0.05,oy,z+0.05+0.0),(ox+0.05,oy-0.9,z+1.0+0.0)) if z>0.08 else None
-    camera(lerp((0.0,-1.15,1.45),(0.25,-1.05,1.2),sstep(0,DUR,t)),(0.0,0.0,0.05),38,1.7)
-elif SCN in (44,45):                           # pressure: a push in the middle; square -> four red corners one per "כאן", circle -> even ring
+    if z>0.07:   # hook in the lid slot, straight steel rod up to a T-handle, two gloved hands (the arms come in from the top of the frame)
+        slot=Vector((ox+0.0,oy+0.20,z+0.03)); top=slot+Vector((0.0,-0.30,0.62)); d=top-slot
+        rod=cyl(tuple((slot+top)/2),0.016,d.length,MET("hookRod",(0.55,0.56,0.6),0.25),seg=12); rod.rotation_mode='QUATERNION'; rod.rotation_quaternion=Vector((0,0,1)).rotation_difference(d.normalized())
+        cyl(tuple(slot+Vector((0,0,0.0))),0.03,0.02,MET("hookTip",(0.5,0.5,0.55),0.3),seg=12)
+        cyl(tuple(top),0.018,0.34,pm("tHandle",(0.02,0.02,0.02),0.7),rot=(0,math.radians(90),0),seg=12)
+        GL=pm("glove",(0.16,0.16,0.17),0.85,bumps=(('noise',500,0.5,None),)); SL=pm("sleeve",(1.0,0.38,0.02),0.7)
+        for sx in (-1,1):
+            g=top+Vector((sx*0.10,0,0)); sph(tuple(g),(0.06,0.05,0.05),GL,16)
+            for fk in range(4): sph(tuple(g+Vector((sx*(-0.015+fk*0.012),-0.03,-0.018))),(0.014,0.02,0.014),GL,8)
+            cyl(tuple(g+Vector((sx*0.02,0.20,0.115))),0.035,0.40,SL,rot=(math.radians(-60),0,0),seg=16)
+    camera(lerp((0.0,-1.25,1.5),(0.25,-1.15,1.3),sstep(0,DUR,t)),(0.0,-0.05,0.18),38,1.8)
+elif SCN in (44,45):                           # pressure: a pad pushes the middle; square -> each corner lights on its own "כאן"; circle -> thin even ring on the rim
     nodesk(); worldW(); road(40,-10,10); lite4(); t=TT; sq=(SCN==44); a=0.34
     if sq:
-        frame_sq(0,0,0.26); box("hq2",(0,0,0.046),(2*0.31,2*0.31,0.004),pm("gapM",(0.004,0.004,0.004),0.9),0.0); cl=grp(lambda:cover_sqw(a),(0,0,0.095)); cl.rotation_euler=(0,0,math.radians(0))
+        frame_sq(0,0,0.26); box("hq2",(0,0,0.046),(2*0.31,2*0.31,0.004),pm("gapM",(0.004,0.004,0.004),0.9),0.0); cl=grp(lambda:cover_sqw(a),(0,0,0.095))
         top=0.095+a*0.17/2
     else:
         hole_at(0,0,0.31); cl=grp(lambda:cover_w(0.34),(0,0,0.045)); top=0.045+0.34*0.055
     push=sstep(0.15,0.85,t) if sq else sstep(0.0,0.5,t)
-    press_pad((0,0,top),0.35*(1-push)-(0.02*abs(math.sin(3.5*t)) if push>0.99 else 0.0)) 
+    dep=0.45*(1-push)+(0.012*abs(math.sin(3.5*t)) if push>0.99 else 0.0)
+    cyl((0,0,top+0.0225+dep),0.07,0.045,pm("padM",(0.03,0.03,0.035),0.8),seg=32); cyl((0,0,top+0.0225+dep+0.45),0.022,0.9,MET("padS",(0.5,0.5,0.55),0.3),seg=16)
     if sq:
-        kt=[5.17,5.81,6.33,7.04]; kt=[k-0.0 for k in kt]       # the four "כאן" (seconds into line 6)
-        spread=sstep(3.6,5.1,t)*0.05
-        Ak=[min(1.0,spread+ (0.9+0.1*math.sin(18*(t-k))*math.exp(-6*(t-k)) if t>=k else 0.0)*sstep(k-0.02,k+0.10,t)) for k in kt]
-        Ac=push*(0.8+0.2*math.sin(7*t))*(1-0.4*sstep(5.0,7.0,t)); stress_overlay((0,0,top+0.004),a*1.0,True,Ac,Ak,sig=0.32)
+        kt=[5.17,5.81,6.33,7.04]; order=[0,1,3,2]; Ak=[0.0]*4
+        for n_,ci in enumerate(order):
+            on=sstep(kt[n_]-0.03,kt[n_]+0.08,t); nxt=sstep(kt[n_+1]-0.03,kt[n_+1]+0.08,t) if n_<3 else 0.0
+            Ak[ci]=on*(1.0-0.65*nxt)
+        stress_overlay((0,0,top+0.004),a*1.0,True,0.0,Ak,sig=0.30)
     else:
-        ring=sstep(0.65,2.2,t); Ac=push*(1-0.5*ring); stress_overlay((0,0,top+0.004),0.34,False,Ac,[ring*0.9],0.0)
+        ring=sstep(0.65,2.2,t); stress_overlay((0,0,top+0.004),0.34,False,0.0,[ring*0.95],0.0)
     camera(lerp((1.0,-1.35,1.5),(-0.6,-1.45,1.45),sstep(0,DUR,t)) if sq else lerp((0.7,-1.5,1.55),(0.35,-1.25,1.5),sstep(0,DUR,t)),(0,0,0.08),36,1.75)
 elif SCN not in (21,22): raise SystemExit("unknown SCN")
 # ---- round 11 look pass (learned from the angler film): AgX, cool rim opposite the warm key, thin depth haze, drifting dust

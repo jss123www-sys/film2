@@ -30,5 +30,5 @@ for part,(a,b) in zip("AB",[(0,film.NA),(film.NA,film.TOTAL)]):
         if z>1.0: big=im.resize((int(W*z),int(H*z)),Image.LANCZOS); x=int((W*z-W)/2); y=int((H*z-H)/2); im=big.crop((x,y,x+W,y+H))
         im=caption(im,t); im.save("out_s2/%s%05d.jpg"%(part,F-a),quality=93)
     t0=film.PARTS["AB".index(part)][1]; dur=(b-a)/FPS
-    subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate","30","-i","out_s2/"+part+"%05d.jpg","-ss",f"{t0:.3f}","-t",f"{dur:.3f}","-i","narration/full-take1.mp3","-af","loudnorm=I=-14:TP=-1:LRA=7","-c:v","libx264","-pix_fmt","yuv420p","-crf","18","-c:a","aac","-b:a","192k","-shortest","manhole_part%s.mp4"%part],check=True)
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate","30","-i","out_s2/"+part+"%05d.jpg","-ss",f"{t0:.3f}","-t",f"{dur:.3f}","-i","narration/full-take1.mp3","-i","sfx_%s.wav"%part,"-filter_complex","[1:a]loudnorm=I=-15:TP=-1.5:LRA=7[n];[2:a]volume=0.6[s];[n][s]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]","-map","0:v","-map","[a]","-c:v","libx264","-pix_fmt","yuv420p","-crf","18","-c:a","aac","-b:a","192k","-t",f"{dur:.3f}","manhole_part%s.mp4"%part],check=True)
 print("done")
