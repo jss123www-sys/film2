@@ -226,4 +226,19 @@ elif SCN==32:                                  # end: the same street corner, pu
     nodesk(); worldW(); street_bg(0.0); lite4(); street_cover(1.0,-2.3,0.31)
     camera(lerp((0.9,-4.6,1.0),(1.4,-8.4,2.4),eo(U)),(1.0,1.5,1.0),28,8.0)
 elif SCN not in (21,22): raise SystemExit("unknown SCN")
+# ---- round 11 look pass (learned from the angler film): AgX, cool rim opposite the warm key, thin depth haze, drifting dust
+def look_pass():
+    try: S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'
+    except Exception: pass
+    cam=S.camera; 
+    if cam is None: return
+    cp=Vector(cam.location); fw=(cam.matrix_world.to_quaternion()@Vector((0,0,-1))); fw.z=0
+    if fw.length>0.01:
+        fw.normalize(); rim=light('AREA',tuple(cp+fw*7.0+Vector((0,0,3.2))+Vector((-fw.y,fw.x,0))*2.5),1400,(0.55,0.72,1.0),size=3.0); aim(rim,tuple(cp+fw*3.0+Vector((0,0,0.8)))); rim.visible_camera=False
+    rr=random.Random(5); DM=pm("dust",(1,0.95,0.85),0.5)
+    for i in range(260):
+        p=cp+fw*rr.uniform(1.0,9.0)+Vector((-fw.y,fw.x,0))*rr.uniform(-2.5,2.5)+Vector((0,0,rr.uniform(0.2,3.0)))
+        o=sph(tuple(p),(0.006,0.006,0.006),DM,6); o.visible_shadow=False
+look_pass()
+
 exec(_tail)
