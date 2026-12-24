@@ -139,12 +139,12 @@ elif SCN in (8,9):   # letters filled by orange atoms; 9 = complete word, pull b
 elif SCN==10:   # tweezers vs sharpened needle: needle tip ends in ONE atom, tweezers jaws are thousands of atoms wide
     macro_black(); lattice(30,24,0.52,0.0,7,cx=0,cy=2.0)
     M=worn("tw",(0.55,0.6,0.7),0.15,metal=1.0)
-    for sx in (-1,1): box("jaw",(sx*(1.6-0.7*ss2(U)),-1.0,2.2),(0.9,0.5,3.2),M,0.05,rot=(0,math.radians(sx*-14),0))
+    for sx in (-1,1): box("jaw",(sx*(2.6-1.4*ss2(U)),-1.0,2.0),(1.4,0.9,3.6),M,0.08,rot=(0,math.radians(sx*-10),0))
     cone=cyl((0.0,-1.0,2.0),0.01,0.01,M,seg=3); cone.hide_render=True
     bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=0.5,radius2=0.0,depth=2.8,location=(0.0,-1.0,1.9)); cc=bpy.context.object; cc.data.materials.append(M); cc.rotation_euler=(math.pi,0,0)
     sph((0.0,-1.0,0.45),(0.12,0.12,0.12),M,16); orange_atom((0.0,-1.0,0.2),0.2,3.5)
     light('POINT',(0.0,-1.6,0.7),60,(1.0,0.4,0.1),size=0.3)
-    cp=lerp((-1.2,-6.0,2.0),(0.0,-4.4,1.2),eo(U)); camera(cp,(0.0,-1.0,0.9),lens=50,fstop=2.4,focus=4.8)
+    cp=lerp((-2.0,-12.0,3.4),(0.0,-9.2,2.4),eo(U)); camera(cp,(0.0,-1.0,1.5),lens=40,fstop=5.6,focus=9.5)
 elif SCN==11:   # steel chamber on the desk, pump pipe, gauge: air sucked out
     desk(w=40,dd=26); setdress(); sunblinds(0.3); lights(0.6); rimstrips(0.6,cx=0.5)
     S_=worn("steelC",(0.5,0.52,0.56),0.3,dark=(0.2,0.2,0.24),scale=14,metal=0.9)
