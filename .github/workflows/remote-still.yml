@@ -1,0 +1,31 @@
+name: remote-still
+# line B machines run one python scene from bunker3d (public); the picture lands on a branch here
+on:
+  workflow_dispatch:
+    inputs:
+      script: { default: 'achoo/scene.py' }
+      variants: { default: '["blast","pre"]' }
+      res: { default: '1080' }
+      smp: { default: '64' }
+      tag: { default: 'a' }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    strategy: { fail-fast: false, matrix: { v: '${{ fromJSON(inputs.variants) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: levimtrenk-jpg/bunker3d, ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && break || sleep 20; done
+          sudo apt-get install -y -qq libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libgomp1 libxkbcommon0
+          for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
+          git fetch -q --depth 1 origin pigeon-assets && git archive FETCH_HEAD | tar -x -C pigeon
+          mkdir -p /tmp/hlib && git fetch -q --depth 1 origin humans-lib && git archive FETCH_HEAD | tar -x -C /tmp/hlib
+          mkdir -p /tmp/o && python3 ${{ inputs.script }} /tmp/o/${{ matrix.v }}.png ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.v }} | grep -vE "^Fra|Saved"
+          python3 -c "from PIL import Image; Image.open('/tmp/o/${{ matrix.v }}.png').convert('RGB').save('/tmp/o/${{ matrix.v }}.jpg', quality=95)"; rm /tmp/o/*.png
+      - run: |
+          cd /tmp/o && git init -q -b x && git add . && git -c user.name=film-bot -c user.email=bot@users.noreply.github.com commit -qm still
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:still-${{ inputs.tag }}-${{ matrix.v }}
