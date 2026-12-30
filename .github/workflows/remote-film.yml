@@ -28,7 +28,7 @@ jobs:
           for i in 1 2 3; do pip install -q bpy==5.3.0 pillow numpy scipy scikit-image numba && break || sleep 15; done
           get() { for i in 1 2 3; do git fetch -q --depth 1 origin $1 && git archive FETCH_HEAD $3 | tar -x -C $2 && break || sleep 10; done; }
           mkdir -p /tmp/hlib dandruff/people; get pigeon-assets pigeon; get humans-lib /tmp/hlib; get dandruff-people dandruff/people; get manhole-assets manhole; cp -n /tmp/hlib/boy.blend /tmp/hlib/man.blend dandruff/people/
-          mkdir -p /tmp/o && FRM=${{ inputs.frm }} STEP=${{ inputs.step }} THR=${{ inputs.thr }} python3 ${{ inputs.dir }}/film.py /tmp/o ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true
+          mkdir -p /tmp/o; for k in 1 2 3; do FRM=${{ inputs.frm }} STEP=${{ inputs.step }} THR=${{ inputs.thr }} python3 ${{ inputs.dir }}/film.py /tmp/o ${{ inputs.res }} ${{ inputs.smp }} ${{ matrix.g }}/20 "${{ inputs.only }}" ${{ inputs.still }} 2>&1 | grep -v "^Fra\|Saved\|CUEW" || true; echo "round $k: $(ls /tmp/o | wc -l)"; done
           python3 -c "
           from PIL import Image; import glob, os
           for f in glob.glob('/tmp/o/*.png'): Image.open(f).convert('RGB').save(f[:-3] + 'jpg', quality=96, subsampling=0); os.remove(f)"
